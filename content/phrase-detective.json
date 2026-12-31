@@ -1,0 +1,3282 @@
+[
+ {
+  "slug": "case-false-friends-at-the-cafe",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "title": "False friends at the café",
+   "questions": [
+    {
+     "prompt": "A Spanish colleague says she is embarazada. What has she told you?",
+     "language": "spanish",
+     "phrase": "embarazada",
+     "translation": "pregnant",
+     "pronunciation": "em-bah-rah-SAH-dah",
+     "answer": "She is pregnant",
+     "distractors": [
+      "She is embarrassed",
+      "She is exhausted",
+      "She is running late"
+     ],
+     "explanation": "Embarazada looks like “embarrassed” but means “pregnant”. For embarrassed, say avergonzada."
+    },
+    {
+     "prompt": "A German friend offers you a Gift. Why should you say no?",
+     "language": "german",
+     "phrase": "Gift",
+     "translation": "poison",
+     "pronunciation": "gift",
+     "answer": "It is poison",
+     "distractors": [
+      "It is stolen",
+      "It is a joke",
+      "It is very expensive"
+     ],
+     "explanation": "In modern German, Gift means “poison”. Both words go back to “giving”; think of a dose."
+    },
+    {
+     "prompt": "In Italy you ask for a pizza with peperoni. What arrives on it?",
+     "language": "italian",
+     "phrase": "peperoni",
+     "translation": "bell peppers",
+     "pronunciation": "peh-peh-ROH-nee",
+     "answer": "Bell peppers",
+     "distractors": [
+      "Spicy sausage",
+      "Black pepper",
+      "Pickles"
+     ],
+     "explanation": "Peperoni are sweet peppers. For something like American pepperoni, ask for salame piccante."
+    },
+    {
+     "prompt": "A French recipe asks for raisin. What should you buy?",
+     "language": "french",
+     "phrase": "raisin",
+     "translation": "grapes",
+     "pronunciation": "reh-ZAN",
+     "answer": "Fresh grapes",
+     "distractors": [
+      "Dried grapes",
+      "Resin",
+      "Radishes"
+     ],
+     "explanation": "Raisin is a grape. The dried kind is raisin sec, literally “dry grape”."
+    },
+    {
+     "prompt": "A Swedish friend tastes your coffee and says it is bra. What do they think of it?",
+     "language": "swedish",
+     "phrase": "bra",
+     "translation": "good",
+     "pronunciation": "brah",
+     "answer": "It is good",
+     "distractors": [
+      "It is cold",
+      "It is too strong",
+      "It is expensive"
+     ],
+     "explanation": "Bra is the everyday Swedish word for “good”. Jättebra, “giant good”, is even better."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-good-morning-world",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "title": "Good morning, world",
+   "questions": [
+    {
+     "prompt": "What does the Hawaiian greeting aloha also mean?",
+     "language": "hawaiian",
+     "phrase": "aloha",
+     "translation": "love, affection",
+     "pronunciation": "ah-LOH-hah",
+     "answer": "Love",
+     "distractors": [
+      "Sunshine",
+      "Ocean",
+      "Welcome drink"
+     ],
+     "explanation": "Aloha covers hello, goodbye, love and compassion. It is as much an attitude as a greeting."
+    },
+    {
+     "prompt": "Which greeting would you use in the evening in Italy?",
+     "language": "italian",
+     "phrase": "Buonasera",
+     "translation": "Good evening",
+     "pronunciation": "bwoh-nah-SEH-rah",
+     "answer": "Buonasera",
+     "distractors": [
+      "Buongiorno",
+      "Buon appetito",
+      "Buon viaggio"
+     ],
+     "explanation": "Buonasera takes over some time in the afternoon. The hour varies from region to region."
+    },
+    {
+     "prompt": "Namaste literally means what?",
+     "language": "sanskrit",
+     "phrase": "namaste",
+     "translation": "I bow to you",
+     "pronunciation": "nuh-muh-STAY",
+     "answer": "I bow to you",
+     "distractors": [
+      "Peace be with you",
+      "Good health",
+      "Long life"
+     ],
+     "explanation": "It joins namas, “bow”, and te, “to you”. The gesture with joined palms says it without words."
+    },
+    {
+     "prompt": "What does shalom mean, besides hello and goodbye?",
+     "language": "hebrew",
+     "phrase": "שלום",
+     "translation": "peace",
+     "pronunciation": "shah-LOHM",
+     "answer": "Peace",
+     "distractors": [
+      "Friend",
+      "Truth",
+      "Morning"
+     ],
+     "explanation": "Its root also gives words for “whole” and “complete”. Arabic salām is a close relative."
+    },
+    {
+     "prompt": "In Japan, konnichiwa is best used when?",
+     "language": "japanese",
+     "phrase": "こんにちは",
+     "translation": "good day, hello",
+     "pronunciation": "kon-nee-chee-wah",
+     "answer": "During the day",
+     "distractors": [
+      "Late at night",
+      "Only on the telephone",
+      "When leaving work"
+     ],
+     "explanation": "It comes from a phrase that began “as for today…”. In the morning people say ohayō, and at night konbanwa."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-lost-on-the-menu",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "title": "Lost on the menu",
+   "questions": [
+    {
+     "prompt": "What is in a French dish described as aux pommes de terre?",
+     "language": "french",
+     "phrase": "pommes de terre",
+     "translation": "potatoes",
+     "pronunciation": "pom duh TAIR",
+     "answer": "Potatoes",
+     "distractors": [
+      "Apples",
+      "Earthworms",
+      "Truffles"
+     ],
+     "explanation": "A potato is an “earth apple” in French. Dutch aardappel is built the same way."
+    },
+    {
+     "prompt": "Tapas on a Spanish menu are what?",
+     "language": "spanish",
+     "phrase": "tapas",
+     "translation": "small dishes",
+     "pronunciation": "TAH-pahs",
+     "answer": "Small dishes to share",
+     "distractors": [
+      "Fried potatoes",
+      "Desserts",
+      "Soups"
+     ],
+     "explanation": "Tapa means “lid”. One story says the first ones were slices of bread or ham laid over a glass."
+    },
+    {
+     "prompt": "In India, a menu offers dahi. What is it?",
+     "language": "hindi",
+     "phrase": "दही",
+     "translation": "yogurt, curd",
+     "pronunciation": "duh-HEE",
+     "answer": "Yogurt",
+     "distractors": [
+      "Lentils",
+      "Flatbread",
+      "Tea"
+     ],
+     "explanation": "Dahi is set curd, eaten plain, sweetened or whisked into lassi. Lentils are dāl."
+    },
+    {
+     "prompt": "What does the Italian dish name tiramisù literally say?",
+     "language": "italian",
+     "phrase": "tiramisù",
+     "translation": "pull me up",
+     "pronunciation": "tee-rah-mee-SOO",
+     "answer": "Pick me up",
+     "distractors": [
+      "Coffee cream",
+      "Little cake",
+      "Sweet dream"
+     ],
+     "explanation": "Tira-mi-su means “pull me up”, a fair promise from coffee, sugar and eggs."
+    },
+    {
+     "prompt": "In Japan, what do you say before you start eating?",
+     "language": "japanese",
+     "phrase": "いただきます",
+     "translation": "I humbly receive",
+     "pronunciation": "ee-tah-dah-kee-mahss",
+     "answer": "Itadakimasu",
+     "distractors": [
+      "Sayonara",
+      "Arigatō",
+      "Moshi moshi"
+     ],
+     "explanation": "It thanks everything and everyone that made the meal, from the cook to the fish."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-little-animals",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "title": "Little animals",
+   "questions": [
+    {
+     "prompt": "What sound does a rooster make in French?",
+     "language": "french",
+     "phrase": "cocorico",
+     "translation": "cock-a-doodle-doo",
+     "pronunciation": "koh-koh-ree-KOH",
+     "answer": "Cocorico",
+     "distractors": [
+      "Kikeriki",
+      "Kukuruyuk",
+      "Chicchirichì"
+     ],
+     "explanation": "Kikeriki is German, kukuruyuk Indonesian and chicchirichì Italian. The bird is the same."
+    },
+    {
+     "prompt": "German Schildkröte is literally a “shield toad”. Which animal is it?",
+     "language": "german",
+     "phrase": "Schildkröte",
+     "translation": "turtle, tortoise",
+     "pronunciation": "SHILT-krur-tuh",
+     "answer": "Turtle",
+     "distractors": [
+      "Armadillo",
+      "Snail",
+      "Crab"
+     ],
+     "explanation": "German names animals like a careful child: Faultier, “lazy animal”, is a sloth."
+    },
+    {
+     "prompt": "Which animal is a “river horse” in ancient Greek?",
+     "language": "greek",
+     "phrase": "ἱπποπόταμος",
+     "translation": "hippopotamus",
+     "pronunciation": "hip-poh-POH-tah-mos",
+     "answer": "Hippopotamus",
+     "distractors": [
+      "Crocodile",
+      "Otter",
+      "Seahorse"
+     ],
+     "explanation": "Híppos is horse and potamós is river. Mesopotamia, “between rivers”, uses the second half."
+    },
+    {
+     "prompt": "Afrikaans kameelperd is a “camel horse”. Which animal is it?",
+     "language": "afrikaans",
+     "phrase": "kameelperd",
+     "translation": "giraffe",
+     "pronunciation": "kah-MEEL-pert",
+     "answer": "Giraffe",
+     "distractors": [
+      "Ostrich",
+      "Zebra",
+      "Antelope"
+     ],
+     "explanation": "Early European writers also saw a mixture. The giraffe's scientific name still includes camelopardalis."
+    },
+    {
+     "prompt": "Orangutan comes from Malay. What does it mean?",
+     "language": "malay",
+     "phrase": "orang hutan",
+     "translation": "forest person",
+     "pronunciation": "OH-rahng HOO-tahn",
+     "answer": "Person of the forest",
+     "distractors": [
+      "Orange monkey",
+      "King of trees",
+      "Old man"
+     ],
+     "explanation": "Orang is “person” and hutan is “forest”. The colour orange is a coincidence."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-numbers-that-don-t-add-up",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "Numbers that don't add up",
+   "questions": [
+    {
+     "prompt": "French quatre-vingts literally means “four twenties”. What number is it?",
+     "language": "french",
+     "phrase": "quatre-vingts",
+     "translation": "eighty",
+     "pronunciation": "kah-truh VAN",
+     "answer": "80",
+     "distractors": [
+      "24",
+      "42",
+      "84"
+     ],
+     "explanation": "Counting in twenties is an old habit in Europe. Ninety-nine is quatre-vingt-dix-neuf."
+    },
+    {
+     "prompt": "In German, einundzwanzig is spoken “one and twenty”. Which number is it?",
+     "language": "german",
+     "phrase": "einundzwanzig",
+     "translation": "twenty-one",
+     "pronunciation": "INE-oont-tsvan-tsikh",
+     "answer": "21",
+     "distractors": [
+      "12",
+      "120",
+      "201"
+     ],
+     "explanation": "English did this too: the nursery rhyme bakes four and twenty blackbirds in a pie."
+    },
+    {
+     "prompt": "In South Asia, one lakh is how many?",
+     "language": "hindi",
+     "phrase": "लाख",
+     "translation": "one hundred thousand",
+     "pronunciation": "laakh",
+     "answer": "100,000",
+     "distractors": [
+      "10,000",
+      "1,000,000",
+      "10,000,000"
+     ],
+     "explanation": "A hundred lakh make one crore, ten million. Commas move too: 1,00,000."
+    },
+    {
+     "prompt": "Danish halvtreds means “half third times twenty”. What is it?",
+     "language": "danish",
+     "phrase": "halvtreds",
+     "translation": "fifty",
+     "pronunciation": "hal-TRESS",
+     "answer": "50",
+     "distractors": [
+      "30",
+      "60",
+      "70"
+     ],
+     "explanation": "It is short for halvtredsindstyve, two and a half times twenty."
+    },
+    {
+     "prompt": "Why is the number four often avoided in East Asian buildings?",
+     "language": "mandarin",
+     "phrase": "四 / 死",
+     "translation": "four / death",
+     "pronunciation": "sih",
+     "answer": "It sounds like “death”",
+     "distractors": [
+      "It is a royal number",
+      "It means “broken”",
+      "It is hard to write"
+     ],
+     "explanation": "In Mandarin sì, “four”, and sǐ, “death”, differ only in tone. Lifts may jump from 3 to 5."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-around-the-clock",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "title": "Around the clock",
+   "questions": [
+    {
+     "prompt": "What is a German Feierabend?",
+     "language": "german",
+     "phrase": "Feierabend",
+     "translation": "end of the working day",
+     "pronunciation": "FY-er-ah-bent",
+     "answer": "The end of the working day",
+     "distractors": [
+      "A public holiday",
+      "A dinner party",
+      "A fireworks show"
+     ],
+     "explanation": "Literally “celebration evening”, it marks the point where work stops and your own time begins."
+    },
+    {
+     "prompt": "What does Spanish mañana mean, apart from “tomorrow”?",
+     "language": "spanish",
+     "phrase": "mañana",
+     "translation": "morning, tomorrow",
+     "pronunciation": "mah-NYAH-nah",
+     "answer": "Morning",
+     "distractors": [
+      "Later",
+      "Never",
+      "Yesterday"
+     ],
+     "explanation": "Mañana por la mañana is “tomorrow morning”. The context does the work."
+    },
+    {
+     "prompt": "In Hindi, kal can mean yesterday. What else can it mean?",
+     "language": "hindi",
+     "phrase": "कल",
+     "translation": "yesterday or tomorrow",
+     "pronunciation": "kul",
+     "answer": "Tomorrow",
+     "distractors": [
+      "Today",
+      "Always",
+      "Next week"
+     ],
+     "explanation": "Kal is one day away in either direction. The verb tells you which."
+    },
+    {
+     "prompt": "On which day does a Portuguese speaker say segunda-feira?",
+     "language": "portuguese",
+     "phrase": "segunda-feira",
+     "translation": "Monday",
+     "pronunciation": "seh-GOON-dah FAY-rah",
+     "answer": "Monday",
+     "distractors": [
+      "Tuesday",
+      "Sunday",
+      "Friday"
+     ],
+     "explanation": "Portuguese numbers its weekdays, with Sunday as the first. Monday is therefore “second fair”."
+    },
+    {
+     "prompt": "A Dutch invitation is for half drie. When should you arrive?",
+     "language": "dutch",
+     "phrase": "half drie",
+     "translation": "half past two",
+     "pronunciation": "hahlf DREE",
+     "answer": "2:30",
+     "distractors": [
+      "3:30",
+      "1:30",
+      "3:00"
+     ],
+     "explanation": "Dutch counts towards the next hour: “half three” is halfway to three. In Britain “half three” means 3:30."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-one-word-no-translation",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "One word, no translation",
+   "questions": [
+    {
+     "prompt": "What does the Portuguese word saudade describe?",
+     "language": "portuguese",
+     "phrase": "saudade",
+     "translation": "deep longing",
+     "pronunciation": "sow-DAH-duh",
+     "answer": "A deep longing for something absent",
+     "distractors": [
+      "Joy at a reunion",
+      "Fear of the sea",
+      "Pride in one's country"
+     ],
+     "explanation": "It is the mood of fado music. Brazil marks a Day of Saudade on 30 January."
+    },
+    {
+     "prompt": "Danish and Norwegian hygge is about what?",
+     "language": "danish",
+     "phrase": "hygge",
+     "translation": "cosy togetherness",
+     "pronunciation": "HOO-guh",
+     "answer": "Cosy, relaxed togetherness",
+     "distractors": [
+      "Strict tidiness",
+      "Winter sport",
+      "Healthy eating"
+     ],
+     "explanation": "Candles help but are not required. Denmark is one of the largest consumers of candles per person."
+    },
+    {
+     "prompt": "Japanese komorebi describes what?",
+     "language": "japanese",
+     "phrase": "木漏れ日",
+     "translation": "sunlight through leaves",
+     "pronunciation": "koh-moh-reh-bee",
+     "answer": "Sunlight filtering through leaves",
+     "distractors": [
+      "The smell of rain",
+      "Silence after snow",
+      "The first day of spring"
+     ],
+     "explanation": "The characters say “tree”, “leak” and “sun”."
+    },
+    {
+     "prompt": "Swedish lagom means what?",
+     "language": "swedish",
+     "phrase": "lagom",
+     "translation": "just the right amount",
+     "pronunciation": "LAH-gom",
+     "answer": "Just the right amount",
+     "distractors": [
+      "Far too much",
+      "Very late",
+      "Completely new"
+     ],
+     "explanation": "It is often called a national motto: not too little, not too much."
+    },
+    {
+     "prompt": "German Fernweh is an ache for what?",
+     "language": "german",
+     "phrase": "Fernweh",
+     "translation": "longing for far-off places",
+     "pronunciation": "FAIRN-vay",
+     "answer": "Far-away places",
+     "distractors": [
+      "Lost youth",
+      "Home",
+      "An old love"
+     ],
+     "explanation": "It is the opposite of Heimweh, homesickness. It strikes hardest near departure boards."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-signs-and-warnings",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "title": "Signs and warnings",
+   "questions": [
+    {
+     "prompt": "A door in Spain says EMPUJE. What should you do?",
+     "language": "spanish",
+     "phrase": "empuje",
+     "translation": "push",
+     "pronunciation": "em-POO-heh",
+     "answer": "Push",
+     "distractors": [
+      "Pull",
+      "Knock",
+      "Wait"
+     ],
+     "explanation": "Tire means “pull”, which is awkward for English speakers who are already a little tired."
+    },
+    {
+     "prompt": "A German door reads KEIN EINGANG. What does it mean?",
+     "language": "german",
+     "phrase": "kein Eingang",
+     "translation": "no entrance",
+     "pronunciation": "kine INE-gahng",
+     "answer": "No entrance",
+     "distractors": [
+      "Exit only at night",
+      "Wet paint",
+      "Free entry"
+     ],
+     "explanation": "Ein- means “in” and aus- means “out”, so Ausgang is the exit. Ausfahrt, for cars, is not a town."
+    },
+    {
+     "prompt": "In France, a sign reads SORTIE DE SECOURS. What is behind the door?",
+     "language": "french",
+     "phrase": "sortie de secours",
+     "translation": "emergency exit",
+     "pronunciation": "sor-TEE duh suh-KOOR",
+     "answer": "An emergency exit",
+     "distractors": [
+      "A first-aid room",
+      "A second-hand shop",
+      "A staff kitchen"
+     ],
+     "explanation": "Secours means “help, rescue”. Au secours! is what you shout."
+    },
+    {
+     "prompt": "In Italy, a shop window says CHIUSO PER FERIE. Why can't you go in?",
+     "language": "italian",
+     "phrase": "chiuso per ferie",
+     "translation": "closed for holidays",
+     "pronunciation": "KYOO-zoh pair FEH-ryeh",
+     "answer": "They are away on holiday",
+     "distractors": [
+      "There was a fire",
+      "They are renovating",
+      "They have moved"
+     ],
+     "explanation": "August is the classic month for this sign, especially around Ferragosto on the 15th."
+    },
+    {
+     "prompt": "In Mexico, which door says CABALLEROS?",
+     "language": "spanish",
+     "phrase": "caballeros",
+     "translation": "gentlemen",
+     "pronunciation": "kah-bah-YEH-ros",
+     "answer": "The men's toilets",
+     "distractors": [
+      "The stables",
+      "The kitchen",
+      "The ticket office"
+     ],
+     "explanation": "A caballero was once a horseman. Knights became gentlemen, and gentlemen got their own door."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-the-slogan-problem",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "The slogan problem",
+   "questions": [
+    {
+     "prompt": "Translators adapt slogans rather than converting them word for word. What is this called?",
+     "language": "latin",
+     "phrase": "trans + creatio",
+     "translation": "creation across",
+     "pronunciation": "trans-kree-AY-shun",
+     "answer": "Transcreation",
+     "distractors": [
+      "Transliteration",
+      "Back-translation",
+      "Subtitling"
+     ],
+     "explanation": "Transcreation keeps the intent, tone and effect, even if every word changes."
+    },
+    {
+     "prompt": "A website must show dates correctly in the US and in India. What is this kind of work called?",
+     "language": "latin",
+     "phrase": "locus",
+     "translation": "place",
+     "pronunciation": "LOH-kus",
+     "answer": "Localisation",
+     "distractors": [
+      "Dictation",
+      "Proofreading",
+      "Interpretation"
+     ],
+     "explanation": "04/05 is April in the US and May in India. Localisation covers dates, currency, images, layout and more."
+    },
+    {
+     "prompt": "In Japan, what does a circle ◯ on a form usually mean?",
+     "language": "japanese",
+     "phrase": "丸",
+     "translation": "circle, correct",
+     "pronunciation": "mah-roo",
+     "answer": "Yes, or correct",
+     "distractors": [
+      "No, or wrong",
+      "Optional",
+      "Cancelled"
+     ],
+     "explanation": "Maru is good and batsu, ✕, is wrong. A tick can even suggest an error in some Japanese settings."
+    },
+    {
+     "prompt": "Which of these languages would force a designer to mirror a page layout?",
+     "language": "arabic",
+     "phrase": "من اليمين إلى اليسار",
+     "translation": "from right to left",
+     "pronunciation": "min al-ya-MEEN ee-lal-ya-SAR",
+     "answer": "Arabic",
+     "distractors": [
+      "Greek",
+      "Thai",
+      "Hindi"
+     ],
+     "explanation": "Arabic reads right to left, so menus, arrows and progress bars should flip too."
+    },
+    {
+     "prompt": "English text translated into German usually does what?",
+     "language": "german",
+     "phrase": "Textlänge",
+     "translation": "text length",
+     "pronunciation": "TEXT-leng-uh",
+     "answer": "Gets longer",
+     "distractors": [
+      "Gets shorter",
+      "Stays the same length",
+      "Loses its verbs"
+     ],
+     "explanation": "Allow up to a third more space. Buttons are the first things to break."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-compound-interest",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "Compound interest",
+   "questions": [
+    {
+     "prompt": "German Handschuh, “hand shoe”, is what?",
+     "language": "german",
+     "phrase": "Handschuh",
+     "translation": "glove",
+     "pronunciation": "HANT-shoo",
+     "answer": "A glove",
+     "distractors": [
+      "A handbag",
+      "A slipper",
+      "A handshake"
+     ],
+     "explanation": "German likes to build new words from old. A thimble is a Fingerhut, a “finger hat”."
+    },
+    {
+     "prompt": "Icelandic tölva joins “number” and “prophetess”. What is it?",
+     "language": "icelandic",
+     "phrase": "tölva",
+     "translation": "computer",
+     "pronunciation": "TURL-vah",
+     "answer": "A computer",
+     "distractors": [
+      "A calendar",
+      "A bank",
+      "A calculator"
+     ],
+     "explanation": "Iceland prefers new native words to borrowed ones. Tala is “number” and völva is a seeress."
+    },
+    {
+     "prompt": "Chinese 火车 is literally “fire vehicle”. What is it?",
+     "language": "mandarin",
+     "phrase": "火车",
+     "translation": "train",
+     "pronunciation": "hwoh-chuh",
+     "answer": "A train",
+     "distractors": [
+      "A fire engine",
+      "A volcano",
+      "A barbecue"
+     ],
+     "explanation": "It dates from the age of steam. The name stayed when the fire went out."
+    },
+    {
+     "prompt": "Finnish lohikäärme contains the words for “salmon” and “snake”. What is it?",
+     "language": "finnish",
+     "phrase": "lohikäärme",
+     "translation": "dragon",
+     "pronunciation": "LOH-hee-kaar-meh",
+     "answer": "A dragon",
+     "distractors": [
+      "An eel",
+      "A crocodile",
+      "A river"
+     ],
+     "explanation": "The first half is probably an old Norse word for “flame” or “dragon”, reshaped into a familiar fish."
+    },
+    {
+     "prompt": "Chinese 电脑 is literally “electric brain”. What is it?",
+     "language": "mandarin",
+     "phrase": "电脑",
+     "translation": "computer",
+     "pronunciation": "dyen-now",
+     "answer": "A computer",
+     "distractors": [
+      "A robot",
+      "A headache",
+      "A light bulb"
+     ],
+     "explanation": "Many modern Chinese words are built this way: a film is “electric shadow”."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-family-matters",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "Family matters",
+   "questions": [
+    {
+     "prompt": "In Hindi, your mother's brother is your what?",
+     "language": "hindi",
+     "phrase": "मामा",
+     "translation": "maternal uncle",
+     "pronunciation": "MAH-mah",
+     "answer": "Māmā",
+     "distractors": [
+      "Chāchā",
+      "Dādā",
+      "Bhāī"
+     ],
+     "explanation": "Hindi gives separate names to uncles on each side. Chāchā is father's younger brother."
+    },
+    {
+     "prompt": "What do Swedish speakers mean by mormor?",
+     "language": "swedish",
+     "phrase": "mormor",
+     "translation": "mother's mother",
+     "pronunciation": "MOR-mor",
+     "answer": "Grandmother on the mother's side",
+     "distractors": [
+      "Any grandmother",
+      "Mother-in-law",
+      "Aunt"
+     ],
+     "explanation": "Morfar is mother's father, and farmor and farfar cover the other side."
+    },
+    {
+     "prompt": "In Japan, you mention your own mother to a colleague. Which word is best?",
+     "language": "japanese",
+     "phrase": "母",
+     "translation": "(my) mother",
+     "pronunciation": "hah-hah",
+     "answer": "Haha",
+     "distractors": [
+      "Okaasan",
+      "Mama-san",
+      "Obaasan"
+     ],
+     "explanation": "Haha is humble, for your own mother. Okaasan is what you call her, or someone else's."
+    },
+    {
+     "prompt": "Korean oppa is used by whom?",
+     "language": "korean",
+     "phrase": "오빠",
+     "translation": "a woman's older brother",
+     "pronunciation": "OP-pah",
+     "answer": "A younger woman, to an older brother or close older man",
+     "distractors": [
+      "A son, to his father",
+      "A man, to his boss",
+      "A child, to a teacher"
+     ],
+     "explanation": "The word depends on the speaker's gender as well. A man says hyeong instead."
+    },
+    {
+     "prompt": "What does the Turkish teyze mean?",
+     "language": "turkish",
+     "phrase": "teyze",
+     "translation": "maternal aunt",
+     "pronunciation": "TAY-zeh",
+     "answer": "Mother's sister",
+     "distractors": [
+      "Father's sister",
+      "Older sister",
+      "Grandmother"
+     ],
+     "explanation": "Father's sister is hala. Teyze is also a warm way to address an older woman you do not know."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-office-hours",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "Office hours",
+   "questions": [
+    {
+     "prompt": "A French colleague asks for your actual address: votre adresse actuelle. What do they want?",
+     "language": "french",
+     "phrase": "actuelle",
+     "translation": "current",
+     "pronunciation": "ak-tu-EL",
+     "answer": "Your current address",
+     "distractors": [
+      "Your real address",
+      "Your office address",
+      "Your web address"
+     ],
+     "explanation": "Actuel means “current”. It is one of the most common false friends in business letters."
+    },
+    {
+     "prompt": "A German email promises something bis Freitag. When will you have it?",
+     "language": "german",
+     "phrase": "bis Freitag",
+     "translation": "by Friday",
+     "pronunciation": "biss FRY-tahk",
+     "answer": "By Friday",
+     "distractors": [
+      "After Friday",
+      "Only on Fridays",
+      "A week on Friday"
+     ],
+     "explanation": "Bis covers both “until” and “by”, which has confused many a delivery date."
+    },
+    {
+     "prompt": "A Spanish contract is said to be actualizado. What has happened to it?",
+     "language": "spanish",
+     "phrase": "actualizado",
+     "translation": "updated",
+     "pronunciation": "ak-twah-lee-SAH-doh",
+     "answer": "It has been updated",
+     "distractors": [
+      "It has been signed",
+      "It has been realised",
+      "It has been cancelled"
+     ],
+     "explanation": "Actualizar is to update. “Actually” is en realidad."
+    },
+    {
+     "prompt": "In Japan, how should you present a business card?",
+     "language": "japanese",
+     "phrase": "名刺",
+     "translation": "business card",
+     "pronunciation": "MAY-shee",
+     "answer": "With both hands",
+     "distractors": [
+      "By sliding it over the table",
+      "Folded in half",
+      "After the meeting, by post"
+     ],
+     "explanation": "The exchange is called meishi kōkan. Read the card with interest, and never write on it in front of its owner."
+    },
+    {
+     "prompt": "An Italian colleague calls the project a “casino”. What do they mean?",
+     "language": "italian",
+     "phrase": "casino",
+     "translation": "mess (informal)",
+     "pronunciation": "kah-ZEE-noh",
+     "answer": "It is a mess",
+     "distractors": [
+      "It is a gamble",
+      "It is very profitable",
+      "It is a party"
+     ],
+     "explanation": "With the stress on -si-, casino is slang for a mess or a racket. The gambling house is casinò, stressed at the end."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-capital-letters",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "Capital letters",
+   "questions": [
+    {
+     "prompt": "Which city's name means “good air” or “fair winds” in Spanish?",
+     "language": "spanish",
+     "phrase": "Buenos Aires",
+     "translation": "fair winds",
+     "pronunciation": "BWEH-nos EYE-res",
+     "answer": "Buenos Aires",
+     "distractors": [
+      "Valparaíso",
+      "Santiago",
+      "Montevideo"
+     ],
+     "explanation": "It honours Our Lady of the Good Air, a patron of sailors."
+    },
+    {
+     "prompt": "Which capital's name means “eastern capital”?",
+     "language": "japanese",
+     "phrase": "東京",
+     "translation": "eastern capital",
+     "pronunciation": "toh-kyoh",
+     "answer": "Tokyo",
+     "distractors": [
+      "Beijing",
+      "Seoul",
+      "Hanoi"
+     ],
+     "explanation": "Beijing is the “northern capital” and Nanjing the “southern” one. Tokyo was called Edo until 1868."
+    },
+    {
+     "prompt": "Which city is the “meeting of muddy waters” in Malay?",
+     "language": "malay",
+     "phrase": "Kuala Lumpur",
+     "translation": "muddy confluence",
+     "pronunciation": "KWAH-lah LOOM-poor",
+     "answer": "Kuala Lumpur",
+     "distractors": [
+      "Jakarta",
+      "Singapore",
+      "Brunei"
+     ],
+     "explanation": "Kuala is where rivers meet and lumpur is mud. Tin miners founded it in the 1850s."
+    },
+    {
+     "prompt": "Addis Ababa means what in Amharic?",
+     "language": "amharic",
+     "phrase": "አዲስ አበባ",
+     "translation": "new flower",
+     "pronunciation": "ah-DEES ah-buh-BAH",
+     "answer": "New flower",
+     "distractors": [
+      "High city",
+      "Holy spring",
+      "Green valley"
+     ],
+     "explanation": "Empress Taytu chose the name in the 1880s, near hot springs she liked to visit."
+    },
+    {
+     "prompt": "Which country's own name for itself is Suomi?",
+     "language": "finnish",
+     "phrase": "Suomi",
+     "translation": "Finland",
+     "pronunciation": "SWOH-mee",
+     "answer": "Finland",
+     "distractors": [
+      "Estonia",
+      "Hungary",
+      "Switzerland"
+     ],
+     "explanation": "A people's own name for its country is an endonym. The outsider's name, here “Finland”, is an exonym."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-punctuation-pursuit",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "Punctuation pursuit",
+   "questions": [
+    {
+     "prompt": "What is ¿ used for in Spanish?",
+     "language": "spanish",
+     "phrase": "¿Qué tal?",
+     "translation": "How are things?",
+     "pronunciation": "keh TAHL",
+     "answer": "It opens a question",
+     "distractors": [
+      "It ends a letter",
+      "It marks a quotation",
+      "It replaces a full stop"
+     ],
+     "explanation": "The Royal Spanish Academy recommended it in 1754, so that readers know the tone from the start."
+    },
+    {
+     "prompt": "In Greek, the mark that looks like ; does what?",
+     "language": "greek",
+     "phrase": ";",
+     "translation": "question mark",
+     "pronunciation": "eh-roh-tee-mah-tee-KOH",
+     "answer": "Asks a question",
+     "distractors": [
+      "Ends a sentence",
+      "Separates a list",
+      "Shows surprise"
+     ],
+     "explanation": "A Greek question ends with a sign identical to our semicolon."
+    },
+    {
+     "prompt": "In Hindi, a sentence traditionally ends with which mark?",
+     "language": "hindi",
+     "phrase": "।",
+     "translation": "full stop",
+     "pronunciation": "KHUH-ree PAA-ee",
+     "answer": "A vertical line ।",
+     "distractors": [
+      "A circle ◦",
+      "A double dot :",
+      "A wavy line"
+     ],
+     "explanation": "It is called khaṛī pāī, “standing line”, and has older roots in Sanskrit verse."
+    },
+    {
+     "prompt": "Which quotation marks are standard in French?",
+     "language": "french",
+     "phrase": "« guillemets »",
+     "translation": "quotation marks",
+     "pronunciation": "ghee-yuh-MEH",
+     "answer": "« »",
+     "distractors": [
+      "“ ”",
+      "„ “",
+      "「 」"
+     ],
+     "explanation": "They are usually called after a printer named Guillaume. Spaces go inside them."
+    },
+    {
+     "prompt": "Chinese and Japanese full stops look like what?",
+     "language": "mandarin",
+     "phrase": "。",
+     "translation": "full stop",
+     "pronunciation": "jyoo-how",
+     "answer": "A small circle",
+     "distractors": [
+      "A square dot",
+      "A short dash",
+      "A triangle"
+     ],
+     "explanation": "The small open circle 。takes as much space as a whole character."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-tone-of-voice",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "title": "Tone of voice",
+   "questions": [
+    {
+     "prompt": "In Mandarin, mā means “mother”. What does mǎ mean?",
+     "language": "mandarin",
+     "phrase": "马",
+     "translation": "horse",
+     "pronunciation": "mah (dipping)",
+     "answer": "Horse",
+     "distractors": [
+      "Father",
+      "Rice",
+      "Moon"
+     ],
+     "explanation": "Four tones and a neutral one do the work that extra letters do elsewhere."
+    },
+    {
+     "prompt": "Which of these languages is tonal?",
+     "language": "vietnamese",
+     "phrase": "Tiếng Việt",
+     "translation": "Vietnamese",
+     "pronunciation": "tyeng vyet",
+     "answer": "Vietnamese",
+     "distractors": [
+      "Indonesian",
+      "Korean",
+      "Tagalog"
+     ],
+     "explanation": "Vietnamese has six tones in the north and five in much of the south."
+    },
+    {
+     "prompt": "Xhosa and Zulu are famous for which kind of sounds?",
+     "language": "xhosa",
+     "phrase": "isiXhosa",
+     "translation": "Xhosa",
+     "pronunciation": "ee-see-KAW-sah",
+     "answer": "Clicks",
+     "distractors": [
+      "Whistles",
+      "Rolled vowels",
+      "Silent consonants"
+     ],
+     "explanation": "Clicks were adopted from neighbouring Khoisan languages. The letters c, q and x each stand for one."
+    },
+    {
+     "prompt": "What is unusual about Silbo Gomero, from the Canary Islands?",
+     "language": "spanish",
+     "phrase": "Silbo Gomero",
+     "translation": "Gomeran whistle",
+     "pronunciation": "SEEL-boh goh-MEH-roh",
+     "answer": "It is whistled",
+     "distractors": [
+      "It has no verbs",
+      "It is written backwards",
+      "It is only sung in church"
+     ],
+     "explanation": "It turns Spanish into whistles that can carry for several kilometres across ravines. Schools on La Gomera teach it."
+    },
+    {
+     "prompt": "Japanese hashi can mean “chopsticks” or “bridge”. What tells them apart in Tokyo?",
+     "language": "japanese",
+     "phrase": "箸 / 橋",
+     "translation": "chopsticks / bridge",
+     "pronunciation": "HAH-shee / hah-SHEE",
+     "answer": "Pitch",
+     "distractors": [
+      "Volume",
+      "Vowel length",
+      "Word order"
+     ],
+     "explanation": "Japanese uses pitch accent. In Osaka the pattern for the two words is roughly reversed."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-borrowed-and-never-returned",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "Borrowed and never returned",
+   "questions": [
+    {
+     "prompt": "English “ketchup” most likely began as what?",
+     "language": "hokkien",
+     "phrase": "膎汁",
+     "translation": "fermented fish sauce",
+     "pronunciation": "kay-tsiap",
+     "answer": "A fish sauce",
+     "distractors": [
+      "A tomato soup",
+      "A fruit jam",
+      "A vinegar"
+     ],
+     "explanation": "Tomatoes were a late addition. The word is usually traced to Hokkien."
+    },
+    {
+     "prompt": "Japanese arubaito, “part-time job”, comes from which language?",
+     "language": "japanese",
+     "phrase": "アルバイト",
+     "translation": "part-time job",
+     "pronunciation": "ah-roo-bye-toh",
+     "answer": "German",
+     "distractors": [
+      "English",
+      "Dutch",
+      "French"
+     ],
+     "explanation": "It is Arbeit, “work”, borrowed around 1900. Young people shorten it to baito."
+    },
+    {
+     "prompt": "The word “algorithm” comes from what?",
+     "language": "arabic",
+     "phrase": "الخوارزمي",
+     "translation": "al-Khwarizmi",
+     "pronunciation": "al-KHWAH-riz-mee",
+     "answer": "A mathematician's name",
+     "distractors": [
+      "A Greek number",
+      "A city in Egypt",
+      "A card game"
+     ],
+     "explanation": "Al-Khwarizmi worked in Baghdad in the 800s. His name says that his roots were in Khwarazm, in Central Asia."
+    },
+    {
+     "prompt": "“Checkmate” comes from a Persian phrase about whom?",
+     "language": "persian",
+     "phrase": "شاه مات",
+     "translation": "the king is helpless",
+     "pronunciation": "shah MAHT",
+     "answer": "The king",
+     "distractors": [
+      "The queen",
+      "The horse",
+      "The army"
+     ],
+     "explanation": "Shāh māt says that the king is at a loss or defeated. Shāh also gave us “chess” and “check”."
+    },
+    {
+     "prompt": "Which of these words did English take from Hindi?",
+     "language": "hindi",
+     "phrase": "लूट",
+     "translation": "loot, plunder",
+     "pronunciation": "loot",
+     "answer": "Loot",
+     "distractors": [
+      "Trophy",
+      "Bounty",
+      "Treasure"
+     ],
+     "explanation": "Lūṭ means plunder. English picked it up in India in the late 1700s, from people busy doing it."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-polite-society",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "title": "Polite society",
+   "questions": [
+    {
+     "prompt": "A Japanese host says your idea is chotto muzukashii, “a little difficult”. What do they probably mean?",
+     "language": "japanese",
+     "phrase": "ちょっと難しい",
+     "translation": "a little difficult",
+     "pronunciation": "choh-toh moo-zoo-kah-shee",
+     "answer": "No",
+     "distractors": [
+      "Yes, with more time",
+      "Please explain again",
+      "It is brilliant"
+     ],
+     "explanation": "A direct refusal can sound harsh, so difficulty stands in. Interpreters listen for this kind of meaning."
+    },
+    {
+     "prompt": "Persian taarof is what?",
+     "language": "persian",
+     "phrase": "تعارف",
+     "translation": "ritual politeness",
+     "pronunciation": "tah-ROHF",
+     "answer": "A custom of polite offers and refusals",
+     "distractors": [
+      "A wedding dance",
+      "A legal contract",
+      "A spice mix"
+     ],
+     "explanation": "A shopkeeper may say it is worth nothing to you. It is courteous, and you should still pay."
+    },
+    {
+     "prompt": "In French, when is tu appropriate?",
+     "language": "french",
+     "phrase": "tu",
+     "translation": "you (informal)",
+     "pronunciation": "tu",
+     "answer": "With friends, family and children",
+     "distractors": [
+      "With a judge",
+      "In a formal letter",
+      "With an unknown shop assistant"
+     ],
+     "explanation": "Vous is safer with strangers. There is even a verb for switching: tutoyer."
+    },
+    {
+     "prompt": "In Thai, men end polite sentences with which word?",
+     "language": "thai",
+     "phrase": "ครับ",
+     "translation": "polite particle",
+     "pronunciation": "khrap",
+     "answer": "Khrap",
+     "distractors": [
+      "Kha",
+      "Mai",
+      "Na"
+     ],
+     "explanation": "Women usually say kha. The particle has no translation, but its absence is noticed."
+    },
+    {
+     "prompt": "In Javanese, what changes when you speak to someone of higher status?",
+     "language": "javanese",
+     "phrase": "krama",
+     "translation": "respectful speech",
+     "pronunciation": "KRAH-mah",
+     "answer": "Much of the vocabulary",
+     "distractors": [
+      "Only the volume",
+      "The alphabet",
+      "The word order only"
+     ],
+     "explanation": "Krama is the respectful level and ngoko the familiar one. “Eat” is dhahar or mangan, depending on whom you address."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-letters-home",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "title": "Letters home",
+   "questions": [
+    {
+     "prompt": "Which writing system was created by scholars under King Sejong?",
+     "language": "korean",
+     "phrase": "한글",
+     "translation": "Hangul",
+     "pronunciation": "hahn-gool",
+     "answer": "Hangul",
+     "distractors": [
+      "Katakana",
+      "Cyrillic",
+      "Devanagari"
+     ],
+     "explanation": "It was published in 1446. Several consonant shapes sketch the position of the tongue and lips."
+    },
+    {
+     "prompt": "Which language is written with the Ge'ez script?",
+     "language": "amharic",
+     "phrase": "አማርኛ",
+     "translation": "Amharic",
+     "pronunciation": "ah-MAR-in-yah",
+     "answer": "Amharic",
+     "distractors": [
+      "Swahili",
+      "Somali",
+      "Hausa"
+     ],
+     "explanation": "Tigrinya uses it as well. Each character stands for a syllable."
+    },
+    {
+     "prompt": "What is unusual about standard Hebrew and Arabic spelling?",
+     "language": "hebrew",
+     "phrase": "ספר",
+     "translation": "book (letters s-f-r)",
+     "pronunciation": "SEH-fer",
+     "answer": "Short vowels are usually left out",
+     "distractors": [
+      "There are no consonants",
+      "Words have no spaces",
+      "Every letter is a capital"
+     ],
+     "explanation": "Readers supply the vowels from context. Children's books and scripture mark them with small signs."
+    },
+    {
+     "prompt": "Braille began in which country?",
+     "language": "french",
+     "phrase": "Louis Braille",
+     "translation": "inventor of braille",
+     "pronunciation": "loo-ee BRAH-yuh",
+     "answer": "France",
+     "distractors": [
+      "Belgium",
+      "Austria",
+      "Italy"
+     ],
+     "explanation": "Louis Braille was fifteen when he worked out the core of his system in 1824."
+    },
+    {
+     "prompt": "Turkish has i with a dot and what else?",
+     "language": "turkish",
+     "phrase": "ı",
+     "translation": "dotless i",
+     "pronunciation": "uh",
+     "answer": "I without a dot",
+     "distractors": [
+      "I with two dots only",
+      "A silent i",
+      "A double i"
+     ],
+     "explanation": "So the capital of i is İ, with the dot. This has caused many software bugs."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-weather-report",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "title": "Weather report",
+   "questions": [
+    {
+     "prompt": "In France it is raining ropes: il pleut des cordes. What is the weather like?",
+     "language": "french",
+     "phrase": "il pleut des cordes",
+     "translation": "it is raining ropes",
+     "pronunciation": "eel pluh day KORD",
+     "answer": "Raining heavily",
+     "distractors": [
+      "Lightly misty",
+      "Hot and dry",
+      "Windy"
+     ],
+     "explanation": "English prefers cats and dogs. Ropes at least resemble rain."
+    },
+    {
+     "prompt": "Which language gave English the word “monsoon”, by way of Portuguese?",
+     "language": "arabic",
+     "phrase": "موسم",
+     "translation": "season",
+     "pronunciation": "MOW-sim",
+     "answer": "Arabic",
+     "distractors": [
+      "Latin",
+      "Zulu",
+      "Russian"
+     ],
+     "explanation": "Mawsim means “season”, the right one for sailing."
+    },
+    {
+     "prompt": "Welsh people say it rains old ladies and what?",
+     "language": "welsh",
+     "phrase": "Mae hi'n bwrw hen wragedd a ffyn",
+     "translation": "it is raining old ladies and sticks",
+     "pronunciation": "my heen BOO-roo hen WRA-geth ah fin",
+     "answer": "Sticks",
+     "distractors": [
+      "Teapots",
+      "Sheep",
+      "Umbrellas"
+     ],
+     "explanation": "Hen wragedd a ffyn, old women and sticks, is a very Welsh kind of downpour."
+    },
+    {
+     "prompt": "What is a tsunami in Japanese, word for word?",
+     "language": "japanese",
+     "phrase": "津波",
+     "translation": "harbour wave",
+     "pronunciation": "tsoo-nah-mee",
+     "answer": "Harbour wave",
+     "distractors": [
+      "Angry sea",
+      "Great wind",
+      "Broken shore"
+     ],
+     "explanation": "“Tidal wave” is misleading in English, since tides have nothing to do with it."
+    },
+    {
+     "prompt": "Hurricane reached English from which part of the world?",
+     "language": "taino",
+     "phrase": "hurakán",
+     "translation": "storm",
+     "pronunciation": "oo-rah-KAHN",
+     "answer": "The Caribbean",
+     "distractors": [
+      "The North Sea",
+      "India",
+      "Polynesia"
+     ],
+     "explanation": "Spanish took huracán from Taíno, whose speakers knew the storms well."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-animal-kingdom-of-idioms",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "Animal kingdom of idioms",
+   "questions": [
+    {
+     "prompt": "In German, someone who is lucky has what?",
+     "language": "german",
+     "phrase": "Schwein haben",
+     "translation": "to have a pig",
+     "pronunciation": "shvine HAH-ben",
+     "answer": "A pig",
+     "distractors": [
+      "A black cat",
+      "A rabbit",
+      "A swan"
+     ],
+     "explanation": "Marzipan pigs are given at New Year for luck."
+    },
+    {
+     "prompt": "A Dutch person sends their cat: de kat sturen. What have they done?",
+     "language": "dutch",
+     "phrase": "de kat sturen",
+     "translation": "to send the cat",
+     "pronunciation": "duh kaht STOO-ruh",
+     "answer": "Not turned up",
+     "distractors": [
+      "Sent a gift",
+      "Sent a spy",
+      "Asked for help"
+     ],
+     "explanation": "If you expected the person and only “the cat” came, you have been stood up."
+    },
+    {
+     "prompt": "In Polish, buying a “cat in a sack” means what?",
+     "language": "polish",
+     "phrase": "kupić kota w worku",
+     "translation": "to buy a cat in a sack",
+     "pronunciation": "KOO-peech KOH-tah v VOR-koo",
+     "answer": "Buying something without checking it",
+     "distractors": [
+      "Getting a bargain",
+      "Keeping a secret",
+      "Adopting a pet"
+     ],
+     "explanation": "English buys a pig in a poke. Many European languages put a cat in the bag instead."
+    },
+    {
+     "prompt": "In Spanish, if you are “between the sword and the wall”, you are where?",
+     "language": "spanish",
+     "phrase": "entre la espada y la pared",
+     "translation": "between the sword and the wall",
+     "pronunciation": "EN-treh lah es-PAH-dah ee lah pah-RED",
+     "answer": "In a difficult position",
+     "distractors": [
+      "In a museum",
+      "In good hands",
+      "At the front of a queue"
+     ],
+     "explanation": "English has a rock and a hard place, or the devil and the deep blue sea."
+    },
+    {
+     "prompt": "In Portuguese, a “friend of the jaguar” is what?",
+     "language": "portuguese",
+     "phrase": "amigo da onça",
+     "translation": "friend of the jaguar",
+     "pronunciation": "ah-MEE-goo dah OHN-sah",
+     "answer": "A false friend",
+     "distractors": [
+      "A brave hunter",
+      "A zoo keeper",
+      "A loyal ally"
+     ],
+     "explanation": "A Brazilian joke about a hunter and his friend made the phrase, and a 1940s cartoon character spread it."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-the-grammar-inspector",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "title": "The grammar inspector",
+   "questions": [
+    {
+     "prompt": "Finnish hän can mean what?",
+     "language": "finnish",
+     "phrase": "hän",
+     "translation": "he or she",
+     "pronunciation": "han",
+     "answer": "Both “he” and “she”",
+     "distractors": [
+      "Only “he”",
+      "“They” only",
+      "“It” only"
+     ],
+     "explanation": "Finnish has a single pronoun for everyone and no grammatical gender. Turkish and Hungarian also do without."
+    },
+    {
+     "prompt": "In which language does the verb normally come first in the sentence?",
+     "language": "irish",
+     "phrase": "Ithim arán",
+     "translation": "I eat bread",
+     "pronunciation": "IH-him ah-RAWN",
+     "answer": "Irish",
+     "distractors": [
+      "Turkish",
+      "Japanese",
+      "Hindi"
+     ],
+     "explanation": "Irish, Welsh and Classical Arabic share this pattern, which a minority of languages use."
+    },
+    {
+     "prompt": "Arabic nouns have a special form for exactly how many things?",
+     "language": "arabic",
+     "phrase": "كتابان",
+     "translation": "two books",
+     "pronunciation": "kee-tah-BAHN",
+     "answer": "Two",
+     "distractors": [
+      "Three",
+      "Seven",
+      "Ten"
+     ],
+     "explanation": "This is the dual. Slovene has one as well, and Old English had dual pronouns."
+    },
+    {
+     "prompt": "In Turkish, how is “in my houses” said?",
+     "language": "turkish",
+     "phrase": "evlerimde",
+     "translation": "in my houses",
+     "pronunciation": "ev-leh-reem-DEH",
+     "answer": "In one word",
+     "distractors": [
+      "In four words",
+      "With a gesture",
+      "With a prefix only"
+     ],
+     "explanation": "Ev-ler-im-de: house, plural, my, in. Each suffix adds one meaning."
+    },
+    {
+     "prompt": "Which language does NOT have a word for “the”?",
+     "language": "russian",
+     "phrase": "дом",
+     "translation": "house, a house, the house",
+     "pronunciation": "dohm",
+     "answer": "Russian",
+     "distractors": [
+      "German",
+      "Spanish",
+      "Greek"
+     ],
+     "explanation": "Context and word order do the job. Latin managed without articles too."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-table-manners",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "Table manners",
+   "questions": [
+    {
+     "prompt": "Before a meal in France you say bon appétit. What do Germans usually say?",
+     "language": "german",
+     "phrase": "Guten Appetit",
+     "translation": "Good appetite",
+     "pronunciation": "GOO-ten ah-peh-TEET",
+     "answer": "Guten Appetit",
+     "distractors": [
+      "Gute Reise",
+      "Gute Besserung",
+      "Gute Nacht"
+     ],
+     "explanation": "Gute Reise is for a journey and gute Besserung for a sick friend."
+    },
+    {
+     "prompt": "In Georgia, what is a tamada?",
+     "language": "georgian",
+     "phrase": "თამადა",
+     "translation": "toastmaster",
+     "pronunciation": "tah-mah-DAH",
+     "answer": "The person who leads the toasts",
+     "distractors": [
+      "A cheese bread",
+      "A wine jar",
+      "A dance"
+     ],
+     "explanation": "At a supra, or feast, the tamada proposes toasts in order. Drinking out of turn is poor form."
+    },
+    {
+     "prompt": "What does the Italian expression al dente mean?",
+     "language": "italian",
+     "phrase": "al dente",
+     "translation": "to the tooth",
+     "pronunciation": "ahl DEN-teh",
+     "answer": "To the tooth",
+     "distractors": [
+      "With sauce",
+      "Boiled twice",
+      "At last"
+     ],
+     "explanation": "Pasta should offer the teeth a little resistance."
+    },
+    {
+     "prompt": "In Ethiopia, what is a gursha?",
+     "language": "amharic",
+     "phrase": "ጉርሻ",
+     "translation": "mouthful",
+     "pronunciation": "goor-SHAH",
+     "answer": "A mouthful of food placed in someone's mouth by hand",
+     "distractors": [
+      "A silver spoon",
+      "A coffee pot",
+      "A blessing before food"
+     ],
+     "explanation": "It is an act of friendship and respect. Injera, the flatbread, is plate and cutlery too."
+    },
+    {
+     "prompt": "German speakers toast with prost. Where does it come from?",
+     "language": "german",
+     "phrase": "Prost!",
+     "translation": "Cheers!",
+     "pronunciation": "prohst",
+     "answer": "Latin, “may it be good for you”",
+     "distractors": [
+      "A brewer's name",
+      "A Slavic word for “beer”",
+      "A Greek god"
+     ],
+     "explanation": "Prosit is Latin for “may it benefit”. Students carried it from the lecture hall to the pub."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-lost-in-the-letters",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "title": "Lost in the letters",
+   "questions": [
+    {
+     "prompt": "Which of these languages has the longest alphabet?",
+     "language": "khmer",
+     "phrase": "អក្សរខ្មែរ",
+     "translation": "Khmer script",
+     "pronunciation": "AHK-sor k-mai",
+     "answer": "Khmer",
+     "distractors": [
+      "Hawaiian",
+      "English",
+      "Greek"
+     ],
+     "explanation": "Khmer has over seventy characters, some no longer used. Hawaiian manages with thirteen letters."
+    },
+    {
+     "prompt": "Which letter do Danish and Norwegian place after Z?",
+     "language": "danish",
+     "phrase": "Æ, Ø, Å",
+     "translation": "ae, oe, aa",
+     "pronunciation": "eh, ur, aw",
+     "answer": "Æ",
+     "distractors": [
+      "Ŵ",
+      "Ñ",
+      "ß"
+     ],
+     "explanation": "Their alphabets end in Æ, Ø and Å. Danish officially adopted Å in 1948."
+    },
+    {
+     "prompt": "The German letter ß stands for which sound?",
+     "language": "german",
+     "phrase": "Straße",
+     "translation": "street",
+     "pronunciation": "SHTRAH-suh",
+     "answer": "A sharp “ss”",
+     "distractors": [
+      "A “b”",
+      "A “z” as in zoo",
+      "A silent letter"
+     ],
+     "explanation": "It is called Eszett. A capital form, ẞ, became official in 2017."
+    },
+    {
+     "prompt": "Old English þ, still used in Icelandic, stands for which sound?",
+     "language": "icelandic",
+     "phrase": "þ",
+     "translation": "thorn",
+     "pronunciation": "thorn",
+     "answer": "“th” as in thing",
+     "distractors": [
+      "“p” as in pen",
+      "“b” as in bee",
+      "“w” as in wet"
+     ],
+     "explanation": "Printers replaced it with y, which is why “ye olde” was always pronounced “the old”."
+    },
+    {
+     "prompt": "In the Welsh word cwm, “valley”, which letter is the vowel?",
+     "language": "welsh",
+     "phrase": "cwm",
+     "translation": "valley",
+     "pronunciation": "koom",
+     "answer": "w",
+     "distractors": [
+      "c",
+      "m",
+      "There is none"
+     ],
+     "explanation": "English borrowed cwm for a hollow on a mountain, and Scrabble players are grateful."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-words-that-changed-sides",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "title": "Words that changed sides",
+   "questions": [
+    {
+     "prompt": "In German, bekommen means what?",
+     "language": "german",
+     "phrase": "bekommen",
+     "translation": "to receive, to get",
+     "pronunciation": "buh-KOM-en",
+     "answer": "To receive",
+     "distractors": [
+      "To become",
+      "To arrive",
+      "To belong"
+     ],
+     "explanation": "A German learner in a restaurant may ask, “When do I become a steak?”"
+    },
+    {
+     "prompt": "Dutch slim means what?",
+     "language": "dutch",
+     "phrase": "slim",
+     "translation": "clever",
+     "pronunciation": "slim",
+     "answer": "Clever",
+     "distractors": [
+      "Thin",
+      "Slippery",
+      "Poor"
+     ],
+     "explanation": "A slim plan is a smart plan. For “thin”, Dutch uses dun or slank."
+    },
+    {
+     "prompt": "Italian camera means what?",
+     "language": "italian",
+     "phrase": "camera",
+     "translation": "room",
+     "pronunciation": "KAH-meh-rah",
+     "answer": "A room",
+     "distractors": [
+      "A camera",
+      "A bedspread",
+      "A friend"
+     ],
+     "explanation": "From Latin for “chamber”. Our camera is short for camera obscura, “dark room”."
+    },
+    {
+     "prompt": "In Polish, ordynarny means what?",
+     "language": "polish",
+     "phrase": "ordynarny",
+     "translation": "vulgar, crude",
+     "pronunciation": "or-dih-NAR-nih",
+     "answer": "Vulgar",
+     "distractors": [
+      "Ordinary",
+      "Orderly",
+      "Medal-winning"
+     ],
+     "explanation": "Calling a host's home “ordinary” this way would end the visit. Say zwykły instead."
+    },
+    {
+     "prompt": "In Norwegian, gift can mean poison. What else can it mean?",
+     "language": "norwegian",
+     "phrase": "gift",
+     "translation": "married; poison",
+     "pronunciation": "yift",
+     "answer": "Married",
+     "distractors": [
+      "Generous",
+      "Wrapped",
+      "Late"
+     ],
+     "explanation": "Norwegians have heard every joke about it."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-festival-calendar",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "title": "Festival calendar",
+   "questions": [
+    {
+     "prompt": "What does Diwali, from Sanskrit dīpāvali, mean?",
+     "language": "sanskrit",
+     "phrase": "दीपावलि",
+     "translation": "row of lamps",
+     "pronunciation": "dee-pah-vuh-lee",
+     "answer": "A row of lamps",
+     "distractors": [
+      "Night of colours",
+      "New harvest",
+      "Family feast"
+     ],
+     "explanation": "Dīpa is “lamp” and āvali is “row”. Small clay lamps line homes across India and far beyond."
+    },
+    {
+     "prompt": "In Mexico, Día de Muertos remembers whom?",
+     "language": "spanish",
+     "phrase": "Día de Muertos",
+     "translation": "Day of the Dead",
+     "pronunciation": "DEE-ah deh MWER-tos",
+     "answer": "Loved ones who have died",
+     "distractors": [
+      "Kings and queens",
+      "Farm animals",
+      "Soldiers only"
+     ],
+     "explanation": "Families build altars with marigolds, photographs and favourite foods in early November."
+    },
+    {
+     "prompt": "What does Hanukkah mean in Hebrew?",
+     "language": "hebrew",
+     "phrase": "חנוכה",
+     "translation": "dedication",
+     "pronunciation": "khah-noo-KAH",
+     "answer": "Dedication",
+     "distractors": [
+      "Candle",
+      "Miracle",
+      "Winter"
+     ],
+     "explanation": "It recalls the rededication of the Temple in Jerusalem. The candlestick is called a hanukkiah."
+    },
+    {
+     "prompt": "Nowruz, the Persian new year, means what?",
+     "language": "persian",
+     "phrase": "نوروز",
+     "translation": "new day",
+     "pronunciation": "noh-ROOZ",
+     "answer": "New day",
+     "distractors": [
+      "Long night",
+      "First snow",
+      "Great fire"
+     ],
+     "explanation": "It falls on the spring equinox and is celebrated from the Balkans to Central Asia."
+    },
+    {
+     "prompt": "Oktoberfest in Munich mostly takes place in which month?",
+     "language": "german",
+     "phrase": "Oktoberfest",
+     "translation": "October festival",
+     "pronunciation": "ok-TOH-ber-fest",
+     "answer": "September",
+     "distractors": [
+      "October",
+      "November",
+      "August"
+     ],
+     "explanation": "It began with a royal wedding in October 1810 and later moved earlier, for warmer evenings."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-a-matter-of-taste",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "A matter of taste",
+   "questions": [
+    {
+     "prompt": "Umami, the fifth taste, comes from a Japanese word meaning what?",
+     "language": "japanese",
+     "phrase": "旨味",
+     "translation": "deliciousness, savoury taste",
+     "pronunciation": "oo-mah-mee",
+     "answer": "Deliciousness",
+     "distractors": [
+      "Saltiness",
+      "Sea",
+      "Balance"
+     ],
+     "explanation": "The chemist Kikunae Ikeda identified it in kombu broth in 1908."
+    },
+    {
+     "prompt": "What does the Korean greeting “Have you eaten?” usually ask?",
+     "language": "korean",
+     "phrase": "밥 먹었어요?",
+     "translation": "Have you eaten?",
+     "pronunciation": "bahp muh-guh-suh-yoh",
+     "answer": "How are you?",
+     "distractors": [
+      "Are you cooking tonight?",
+      "Can you pay?",
+      "Are you on a diet?"
+     ],
+     "explanation": "Similar greetings exist in Chinese, Thai and other Asian languages. “Yes” is a fine answer."
+    },
+    {
+     "prompt": "In Hindi, chāy means what, making “chai tea” repetitive?",
+     "language": "hindi",
+     "phrase": "चाय",
+     "translation": "tea",
+     "pronunciation": "chai",
+     "answer": "Tea",
+     "distractors": [
+      "Spice",
+      "Milk",
+      "Sweet"
+     ],
+     "explanation": "Chai travelled overland from northern China. “Tea” came by sea, from Hokkien."
+    },
+    {
+     "prompt": "Which country's word for “sandwich” is smørrebrød, “buttered bread”?",
+     "language": "danish",
+     "phrase": "smørrebrød",
+     "translation": "open sandwich",
+     "pronunciation": "SMUR-bruhth",
+     "answer": "Denmark",
+     "distractors": [
+      "Belgium",
+      "Austria",
+      "Iceland"
+     ],
+     "explanation": "It is always open and always on dense rye. The knife and fork are not optional."
+    },
+    {
+     "prompt": "Hors d'œuvre literally means what?",
+     "language": "french",
+     "phrase": "hors d'œuvre",
+     "translation": "outside the work",
+     "pronunciation": "or DUHV-ruh",
+     "answer": "Outside the work",
+     "distractors": [
+      "Before the bread",
+      "Small horse",
+      "First bite"
+     ],
+     "explanation": "It was an architect's term for something outside the main plan, and then a cook's."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-the-interpreter-s-booth",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "title": "The interpreter's booth",
+   "questions": [
+    {
+     "prompt": "Speaking a translation while the original speaker is still talking is called what?",
+     "language": "latin",
+     "phrase": "simul",
+     "translation": "at the same time",
+     "pronunciation": "SIH-mul",
+     "answer": "Simultaneous interpreting",
+     "distractors": [
+      "Consecutive interpreting",
+      "Dubbing",
+      "Sight reading"
+     ],
+     "explanation": "Interpreters usually work in pairs and swap about every half hour. The Nuremberg trials made the method famous."
+    },
+    {
+     "prompt": "What is the difference between a translator and an interpreter?",
+     "language": "latin",
+     "phrase": "interpres",
+     "translation": "go-between",
+     "pronunciation": "in-TER-pres",
+     "answer": "A translator writes, an interpreter speaks",
+     "distractors": [
+      "A translator works faster",
+      "An interpreter works only in courts",
+      "There is none"
+     ],
+     "explanation": "The skills overlap less than people expect. Many professionals do only one of the two."
+    },
+    {
+     "prompt": "“Traduttore, traditore” is an Italian pun. What does it say?",
+     "language": "italian",
+     "phrase": "traduttore, traditore",
+     "translation": "translator, traitor",
+     "pronunciation": "trah-doot-TOH-reh trah-dee-TOH-reh",
+     "answer": "Translator, traitor",
+     "distractors": [
+      "Teacher, preacher",
+      "Read, then speak",
+      "Many words, few ideas"
+     ],
+     "explanation": "It is a favourite example of what cannot be translated, because the wordplay is lost."
+    },
+    {
+     "prompt": "How many official languages does the United Nations have?",
+     "language": "french",
+     "phrase": "six langues officielles",
+     "translation": "six official languages",
+     "pronunciation": "see lahng oh-fee-SYEL",
+     "answer": "Six",
+     "distractors": [
+      "Two",
+      "Five",
+      "Twenty-four"
+     ],
+     "explanation": "Arabic, Chinese, English, French, Russian and Spanish. The European Union has twenty-four."
+    },
+    {
+     "prompt": "A client asks for a “back-translation”. What will they receive?",
+     "language": "latin",
+     "phrase": "retro",
+     "translation": "backwards",
+     "pronunciation": "RET-roh",
+     "answer": "The translation put back into the original language",
+     "distractors": [
+      "The text in reverse order",
+      "A cheaper draft",
+      "A recording of the text"
+     ],
+     "explanation": "It lets a client check meaning. It is common in clinical research, where wording can affect safety."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-home-and-away",
+  "difficulty": "medium",
+  "pool": "practice",
+  "data": {
+   "title": "Home and away",
+   "questions": [
+    {
+     "prompt": "Mi casa es su casa means what?",
+     "language": "spanish",
+     "phrase": "mi casa es su casa",
+     "translation": "my house is your house",
+     "pronunciation": "mee KAH-sah es soo KAH-sah",
+     "answer": "My house is your house",
+     "distractors": [
+      "My house is small",
+      "Close the door",
+      "Sell me your house"
+     ],
+     "explanation": "A guest should take it as warmth, not as a legal document."
+    },
+    {
+     "prompt": "In Arabic, ahlan wa sahlan is said when?",
+     "language": "arabic",
+     "phrase": "أهلاً وسهلاً",
+     "translation": "welcome",
+     "pronunciation": "AH-lan wa SAH-lan",
+     "answer": "When welcoming someone",
+     "distractors": [
+      "When saying goodbye",
+      "After sneezing",
+      "When apologising"
+     ],
+     "explanation": "It suggests that you have come to your own people and to easy ground."
+    },
+    {
+     "prompt": "Afrikaans lekker began as “tasty”. How else is it used?",
+     "language": "afrikaans",
+     "phrase": "lekker",
+     "translation": "nice, great",
+     "pronunciation": "LEK-uh",
+     "answer": "For anything good",
+     "distractors": [
+      "Only for meat",
+      "For bad news",
+      "For small children"
+     ],
+     "explanation": "A day, a nap or a person's mood can all be lekker in South Africa."
+    },
+    {
+     "prompt": "What does the Māori phrase kia ora wish you?",
+     "language": "maori",
+     "phrase": "kia ora",
+     "translation": "be well, have life",
+     "pronunciation": "kee-ah OR-ah",
+     "answer": "Life and health",
+     "distractors": [
+      "Money",
+      "Good weather",
+      "A safe voyage"
+     ],
+     "explanation": "It is used for hello, thank you and agreement across New Zealand."
+    },
+    {
+     "prompt": "In Welsh, croeso on a road sign means what?",
+     "language": "welsh",
+     "phrase": "croeso",
+     "translation": "welcome",
+     "pronunciation": "KROY-soh",
+     "answer": "Welcome",
+     "distractors": [
+      "Slow down",
+      "Crossing",
+      "Castle"
+     ],
+     "explanation": "Croeso i Gymru, “Welcome to Wales”, is on signs at the border. Cymru changes its first letter after i."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-small-talk",
+  "difficulty": "easy",
+  "pool": "practice",
+  "data": {
+   "title": "Small talk",
+   "questions": [
+    {
+     "prompt": "What does the Spanish question ¿Qué hora es? ask?",
+     "language": "spanish",
+     "phrase": "¿Qué hora es?",
+     "translation": "What time is it?",
+     "pronunciation": "keh OH-rah es",
+     "answer": "The time",
+     "distractors": [
+      "The price",
+      "Your name",
+      "The way"
+     ],
+     "explanation": "The answer begins with son las for every hour except one o'clock, which takes es la."
+    },
+    {
+     "prompt": "Grazie is “thank you” in Italian. What is the usual reply?",
+     "language": "italian",
+     "phrase": "prego",
+     "translation": "you're welcome",
+     "pronunciation": "PREH-goh",
+     "answer": "Prego",
+     "distractors": [
+      "Ciao",
+      "Scusi",
+      "Basta"
+     ],
+     "explanation": "Prego also means “after you” and “go ahead”, which makes it a very useful word."
+    },
+    {
+     "prompt": "How do you say “please” in German?",
+     "language": "german",
+     "phrase": "bitte",
+     "translation": "please",
+     "pronunciation": "BIT-uh",
+     "answer": "Bitte",
+     "distractors": [
+      "Danke",
+      "Tschüss",
+      "Genau"
+     ],
+     "explanation": "Bitte can also mean “you're welcome”, “here you are” and “pardon?”"
+    },
+    {
+     "prompt": "Swahili hakuna matata means what?",
+     "language": "swahili",
+     "phrase": "hakuna matata",
+     "translation": "there are no troubles",
+     "pronunciation": "hah-KOO-nah mah-TAH-tah",
+     "answer": "No worries",
+     "distractors": [
+      "Good night",
+      "Lion king",
+      "See you soon"
+     ],
+     "explanation": "It existed long before the film. In Kenya and Tanzania people more often say hamna shida."
+    },
+    {
+     "prompt": "In Russian, da means yes. What does nyet mean?",
+     "language": "russian",
+     "phrase": "нет",
+     "translation": "no",
+     "pronunciation": "nyet",
+     "answer": "No",
+     "distractors": [
+      "Maybe",
+      "Never mind",
+      "Now"
+     ],
+     "explanation": "Нет is one of the first words that learners pick up, and one of the most quoted in diplomacy."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-the-travel-desk",
+  "difficulty": "medium",
+  "pool": "practice",
+  "data": {
+   "title": "The travel desk",
+   "questions": [
+    {
+     "prompt": "At a Japanese station you see 出口. What is it?",
+     "language": "japanese",
+     "phrase": "出口",
+     "translation": "exit",
+     "pronunciation": "deh-goo-chee",
+     "answer": "The exit",
+     "distractors": [
+      "The toilets",
+      "The ticket desk",
+      "Platform four"
+     ],
+     "explanation": "出 is “go out” and 口 is “mouth”. The entrance, 入口, is the “enter mouth”."
+    },
+    {
+     "prompt": "Your German train ticket says umsteigen. What must you do?",
+     "language": "german",
+     "phrase": "umsteigen",
+     "translation": "change (trains)",
+     "pronunciation": "OOM-shty-gen",
+     "answer": "Change trains",
+     "distractors": [
+      "Show your passport",
+      "Reserve a seat",
+      "Pay a supplement"
+     ],
+     "explanation": "Einsteigen is to get on, aussteigen to get off and umsteigen to change."
+    },
+    {
+     "prompt": "In Paris you are told to composter your ticket. What does it mean?",
+     "language": "french",
+     "phrase": "composter",
+     "translation": "to stamp, validate",
+     "pronunciation": "kom-pos-TAY",
+     "answer": "Stamp it in the machine",
+     "distractors": [
+      "Recycle it",
+      "Fold it",
+      "Return it"
+     ],
+     "explanation": "The yellow machines were long a feature of French stations. Compost for the garden is a different matter."
+    },
+    {
+     "prompt": "In Portugal, a comboio takes you to Porto. What is it?",
+     "language": "portuguese",
+     "phrase": "comboio",
+     "translation": "train",
+     "pronunciation": "kom-BOY-oo",
+     "answer": "A train",
+     "distractors": [
+      "A group of trucks",
+      "A small plane",
+      "A ferry"
+     ],
+     "explanation": "In Brazil a train is a trem. The two varieties differ on many everyday words."
+    },
+    {
+     "prompt": "A Turkish taxi driver says yavaş yavaş. What is he telling you?",
+     "language": "turkish",
+     "phrase": "yavaş yavaş",
+     "translation": "slowly, slowly",
+     "pronunciation": "yah-VAHSH yah-VAHSH",
+     "answer": "Slowly, slowly",
+     "distractors": [
+      "Hurry up",
+      "Straight on",
+      "Too expensive"
+     ],
+     "explanation": "Doubling a word for effect is common in Turkish."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-double-meanings",
+  "difficulty": "hard",
+  "pool": "practice",
+  "data": {
+   "title": "Double meanings",
+   "questions": [
+    {
+     "prompt": "In Mandarin, a gift of a clock is unlucky. Why?",
+     "language": "mandarin",
+     "phrase": "送钟 / 送终",
+     "translation": "give a clock / attend a dying person",
+     "pronunciation": "song jong",
+     "answer": "It sounds like attending a funeral",
+     "distractors": [
+      "Clocks are too expensive",
+      "It suggests lateness",
+      "Clocks belong to kings"
+     ],
+     "explanation": "“Give a clock” and “see someone off at death” are pronounced alike. Shoes and umbrellas carry risks too."
+    },
+    {
+     "prompt": "Why do many Chinese doors display 福, “fortune”, upside down?",
+     "language": "mandarin",
+     "phrase": "倒 / 到",
+     "translation": "upside down / to arrive",
+     "pronunciation": "dow",
+     "answer": "“Upside down” sounds like “arrived”",
+     "distractors": [
+      "To confuse ghosts",
+      "It is easier to paint",
+      "To mark an empty house"
+     ],
+     "explanation": "“Fortune is upside down” sounds the same as “fortune has arrived”."
+    },
+    {
+     "prompt": "Hawaiian pau hana is what?",
+     "language": "hawaiian",
+     "phrase": "pau hana",
+     "translation": "finished work",
+     "pronunciation": "pow HAH-nah",
+     "answer": "The time after work",
+     "distractors": [
+      "A type of guitar",
+      "A flower necklace",
+      "A fishing boat"
+     ],
+     "explanation": "Pau is “finished” and hana “work”. Bars in Honolulu advertise pau hana hours."
+    },
+    {
+     "prompt": "A Finn describes a person as having sisu. What do they have?",
+     "language": "finnish",
+     "phrase": "sisu",
+     "translation": "inner strength, grit",
+     "pronunciation": "SEE-soo",
+     "answer": "Determination in hard times",
+     "distractors": [
+      "Good manners",
+      "Musical talent",
+      "A large family"
+     ],
+     "explanation": "Sisus means “inside”. Sisu is what you find there when everything else has run out."
+    },
+    {
+     "prompt": "In Tagalog, gigil is the urge to do what?",
+     "language": "tagalog",
+     "phrase": "gigil",
+     "translation": "urge to squeeze something cute",
+     "pronunciation": "GEE-gil",
+     "answer": "Squeeze something unbearably cute",
+     "distractors": [
+      "Laugh in a quiet place",
+      "Spend money",
+      "Tell a secret"
+     ],
+     "explanation": "The Oxford English Dictionary added gigil in 2025."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-science-of-language",
+  "difficulty": "hard",
+  "pool": "practice",
+  "data": {
+   "title": "Science of language",
+   "questions": [
+    {
+     "prompt": "A language with no known relatives is called what?",
+     "language": "basque",
+     "phrase": "Euskara",
+     "translation": "Basque",
+     "pronunciation": "eh-oos-KAH-rah",
+     "answer": "An isolate",
+     "distractors": [
+      "A dialect",
+      "A creole",
+      "A pidgin"
+     ],
+     "explanation": "Basque is the best-known example in Europe. It was there before the Indo-European languages arrived."
+    },
+    {
+     "prompt": "Finnish and Hungarian belong to which family?",
+     "language": "hungarian",
+     "phrase": "Magyar",
+     "translation": "Hungarian",
+     "pronunciation": "MAW-dyar",
+     "answer": "Uralic",
+     "distractors": [
+      "Slavic",
+      "Germanic",
+      "Turkic"
+     ],
+     "explanation": "Their common ancestor is several thousand years back, so speakers cannot understand each other."
+    },
+    {
+     "prompt": "Haitian Creole takes most of its vocabulary from which language?",
+     "language": "french",
+     "phrase": "Kreyòl ayisyen",
+     "translation": "Haitian Creole",
+     "pronunciation": "kreh-YOL ah-ee-SYEN",
+     "answer": "French",
+     "distractors": [
+      "Spanish",
+      "English",
+      "Portuguese"
+     ],
+     "explanation": "Its grammar is its own. It has been an official language of Haiti, beside French, since 1987."
+    },
+    {
+     "prompt": "Malagasy is spoken on Madagascar. Where are its closest relatives?",
+     "language": "malagasy",
+     "phrase": "Malagasy",
+     "translation": "Malagasy",
+     "pronunciation": "mah-lah-GAH-see",
+     "answer": "Borneo",
+     "distractors": [
+      "Tanzania",
+      "Arabia",
+      "India"
+     ],
+     "explanation": "Austronesian sailors crossed the Indian Ocean, which makes it one of the great migrations."
+    },
+    {
+     "prompt": "About how many languages are spoken in the world today?",
+     "language": "latin",
+     "phrase": "lingua",
+     "translation": "tongue, language",
+     "pronunciation": "LING-gwah",
+     "answer": "About 7,000",
+     "distractors": [
+      "About 200",
+      "About 1,500",
+      "About 50,000"
+     ],
+     "explanation": "A large share of them are endangered, and many have never been written down."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-colour-theory",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "Colour theory",
+   "questions": [
+    {
+     "prompt": "Russian goluboy and siniy are two basic words for what?",
+     "language": "russian",
+     "phrase": "голубой / синий",
+     "translation": "light blue / dark blue",
+     "pronunciation": "gah-loo-BOY / SEE-nee",
+     "answer": "Light and dark blue",
+     "distractors": [
+      "Red and pink",
+      "Black and grey",
+      "Yellow and gold"
+     ],
+     "explanation": "Russian speakers learn them as separate colours, much like red and pink in English."
+    },
+    {
+     "prompt": "In Japanese, a green traffic light is called what?",
+     "language": "japanese",
+     "phrase": "青",
+     "translation": "blue",
+     "pronunciation": "ah-oh",
+     "answer": "Blue",
+     "distractors": [
+      "Yellow",
+      "White",
+      "Gold"
+     ],
+     "explanation": "Ao once covered both blue and green. The older use survives in lights, apples and new leaves."
+    },
+    {
+     "prompt": "In German, if someone is “blue”, blau sein, they are what?",
+     "language": "german",
+     "phrase": "blau sein",
+     "translation": "to be blue",
+     "pronunciation": "blow zine",
+     "answer": "Drunk",
+     "distractors": [
+      "Sad",
+      "Cold",
+      "Honest"
+     ],
+     "explanation": "English feels blue when sad. German has other plans for the evening."
+    },
+    {
+     "prompt": "Italian football's national team is nicknamed gli Azzurri. What colour is that?",
+     "language": "italian",
+     "phrase": "azzurro",
+     "translation": "sky blue",
+     "pronunciation": "ah-DZOOR-roh",
+     "answer": "Blue",
+     "distractors": [
+      "Red",
+      "Green",
+      "White"
+     ],
+     "explanation": "The colour comes from the House of Savoy and not from the flag, which has no blue at all."
+    },
+    {
+     "prompt": "In China, which colour is traditional for a wedding?",
+     "language": "mandarin",
+     "phrase": "红",
+     "translation": "red",
+     "pronunciation": "hong",
+     "answer": "Red",
+     "distractors": [
+      "White",
+      "Black",
+      "Purple"
+     ],
+     "explanation": "Red stands for joy and luck. White is linked with mourning, a point that global brands should note."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-body-language",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "Body language",
+   "questions": [
+    {
+     "prompt": "In Bulgaria, a nod of the head traditionally means what?",
+     "language": "bulgarian",
+     "phrase": "не",
+     "translation": "no",
+     "pronunciation": "neh",
+     "answer": "No",
+     "distractors": [
+      "Yes",
+      "Hello",
+      "Thank you"
+     ],
+     "explanation": "A sideways shake means yes. Say da or ne aloud to be sure."
+    },
+    {
+     "prompt": "In Spanish, something that costs “an eye of the face” is what?",
+     "language": "spanish",
+     "phrase": "un ojo de la cara",
+     "translation": "an eye of the face",
+     "pronunciation": "oon OH-hoh deh lah KAH-rah",
+     "answer": "Very expensive",
+     "distractors": [
+      "Beautiful",
+      "Painful",
+      "Fake"
+     ],
+     "explanation": "English gives an arm and a leg."
+    },
+    {
+     "prompt": "In French, “to have long teeth” means to be what?",
+     "language": "french",
+     "phrase": "avoir les dents longues",
+     "translation": "to have long teeth",
+     "pronunciation": "ah-VWAR lay dahn LOHNG",
+     "answer": "Very ambitious",
+     "distractors": [
+      "Very old",
+      "Very hungry",
+      "A vampire"
+     ],
+     "explanation": "In English, being long in the tooth means old, so do not translate it word for word."
+    },
+    {
+     "prompt": "In German, to “press the thumbs” does what?",
+     "language": "german",
+     "phrase": "die Daumen drücken",
+     "translation": "to press the thumbs",
+     "pronunciation": "dee DOW-men DRUE-ken",
+     "answer": "Wishes someone luck",
+     "distractors": [
+      "Threatens someone",
+      "Counts to two",
+      "Shows boredom"
+     ],
+     "explanation": "English speakers cross their fingers. Germans fold them over their thumbs."
+    },
+    {
+     "prompt": "In Hindi, if your “nose is cut”, naak kaṭnā, what has happened?",
+     "language": "hindi",
+     "phrase": "नाक कटना",
+     "translation": "nose to be cut",
+     "pronunciation": "naak KUT-nah",
+     "answer": "You have been disgraced",
+     "distractors": [
+      "You have a cold",
+      "You have lost a race",
+      "You were robbed"
+     ],
+     "explanation": "The nose stands for honour across South Asia. Keeping yours high is a good thing."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-at-the-market",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "title": "At the market",
+   "questions": [
+    {
+     "prompt": "¿Cuánto cuesta? is a question about what?",
+     "language": "spanish",
+     "phrase": "¿Cuánto cuesta?",
+     "translation": "How much does it cost?",
+     "pronunciation": "KWAN-toh KWES-tah",
+     "answer": "Price",
+     "distractors": [
+      "Size",
+      "Colour",
+      "Weight"
+     ],
+     "explanation": "For several items it becomes ¿Cuánto cuestan?"
+    },
+    {
+     "prompt": "At an Indian market, the seller says ek kilo. How much are you getting?",
+     "language": "hindi",
+     "phrase": "एक किलो",
+     "translation": "one kilo",
+     "pronunciation": "ayk KEE-loh",
+     "answer": "One kilo",
+     "distractors": [
+      "Half a kilo",
+      "Two kilos",
+      "Ten kilos"
+     ],
+     "explanation": "Ek, do, tīn: one, two, three. Numbers are the best first words for a shopper."
+    },
+    {
+     "prompt": "A French market stall sells ail. What is it?",
+     "language": "french",
+     "phrase": "ail",
+     "translation": "garlic",
+     "pronunciation": "eye",
+     "answer": "Garlic",
+     "distractors": [
+      "Ale",
+      "Oil",
+      "Eel"
+     ],
+     "explanation": "Three letters and one syllable. Oil is huile and eel is anguille."
+    },
+    {
+     "prompt": "Which of these is a word for “market” in Arabic?",
+     "language": "arabic",
+     "phrase": "سوق",
+     "translation": "market",
+     "pronunciation": "sook",
+     "answer": "Souk",
+     "distractors": [
+      "Riad",
+      "Kasbah",
+      "Medina"
+     ],
+     "explanation": "A riad is a house with a garden courtyard, a kasbah is a fortress and medina means “city”."
+    },
+    {
+     "prompt": "In Italy, un etto of cheese is how much?",
+     "language": "italian",
+     "phrase": "un etto",
+     "translation": "100 grams",
+     "pronunciation": "oon ET-toh",
+     "answer": "100 grams",
+     "distractors": [
+      "1 gram",
+      "500 grams",
+      "1 kilo"
+     ],
+     "explanation": "It is short for ettogrammo, a hectogram. The delicatessen counter runs on it."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-myths-about-language",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "Myths about language",
+   "questions": [
+    {
+     "prompt": "Sign languages around the world are what?",
+     "language": "french",
+     "phrase": "langue des signes",
+     "translation": "sign language",
+     "pronunciation": "lahng day SEEN-yuh",
+     "answer": "Different from country to country",
+     "distractors": [
+      "All the same",
+      "Copies of spoken languages",
+      "Only for spelling words"
+     ],
+     "explanation": "American Sign Language is closer to French than to British Sign Language, because a French teacher helped to found it."
+    },
+    {
+     "prompt": "“Kangaroo” does not mean “I don't understand”. What is it?",
+     "language": "dharug",
+     "phrase": "gangurru",
+     "translation": "a kind of kangaroo",
+     "pronunciation": "GAHNG-oo-roo",
+     "answer": "A species name in Guugu Yimithirr",
+     "distractors": [
+      "A Dutch surname",
+      "A sailor's nickname",
+      "A word for “jump”"
+     ],
+     "explanation": "Linguist John Haviland settled the matter in the 1970s by asking speakers in Queensland."
+    },
+    {
+     "prompt": "President Kennedy's “Ich bin ein Berliner” was understood as what?",
+     "language": "german",
+     "phrase": "Ich bin ein Berliner",
+     "translation": "I am a Berliner",
+     "pronunciation": "ikh bin ine bair-LEE-ner",
+     "answer": "“I am a Berliner”, as he intended",
+     "distractors": [
+      "“I am a doughnut”",
+      "“I love Berlin”",
+      "“I live in Berlin”"
+     ],
+     "explanation": "The doughnut is a legend. The phrasing was right for the point he made, and Berliners themselves call that cake a Pfannkuchen."
+    },
+    {
+     "prompt": "Chinese 危机, “crisis”, is said to join danger and opportunity. What does 机 mean here?",
+     "language": "mandarin",
+     "phrase": "危机",
+     "translation": "crisis",
+     "pronunciation": "way-jee",
+     "answer": "A critical point",
+     "distractors": [
+      "Opportunity",
+      "Machine",
+      "Hope"
+     ],
+     "explanation": "The character is part of the word for “opportunity” but does not carry that meaning alone."
+    },
+    {
+     "prompt": "Do most of the world's people speak only one language?",
+     "language": "swahili",
+     "phrase": "lugha mbili",
+     "translation": "two languages",
+     "pronunciation": "LOO-gah m-BEE-lee",
+     "answer": "No, many use two or more",
+     "distractors": [
+      "Yes, nearly everyone",
+      "Only children speak two",
+      "Only in Europe"
+     ],
+     "explanation": "Estimates vary, but using several languages every day is normal in much of Africa, India and elsewhere."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-titles-and-names",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "title": "Titles and names",
+   "questions": [
+    {
+     "prompt": "In Iceland, a woman named Katrín Jónsdóttir is what?",
+     "language": "icelandic",
+     "phrase": "Jónsdóttir",
+     "translation": "Jón's daughter",
+     "pronunciation": "YOHNS-doh-tir",
+     "answer": "The daughter of a man named Jón",
+     "distractors": [
+      "The wife of Jón",
+      "From a town called Jón",
+      "A doctor"
+     ],
+     "explanation": "Most Icelanders have no family name. The phone book is sorted by first name."
+    },
+    {
+     "prompt": "In Hungary, how is a person's name usually written?",
+     "language": "hungarian",
+     "phrase": "Bartók Béla",
+     "translation": "Béla Bartók",
+     "pronunciation": "BAR-tohk BAY-lah",
+     "answer": "Family name first",
+     "distractors": [
+      "Given name first",
+      "Only one name",
+      "Mother's name first"
+     ],
+     "explanation": "Chinese, Japanese, Korean and Vietnamese share this order."
+    },
+    {
+     "prompt": "The Russian patronymic Ivanovna tells you what?",
+     "language": "russian",
+     "phrase": "Ивановна",
+     "translation": "daughter of Ivan",
+     "pronunciation": "ee-VAH-nuv-nah",
+     "answer": "Her father is Ivan",
+     "distractors": [
+      "Her husband is Ivan",
+      "She was born in January",
+      "She is a doctor"
+     ],
+     "explanation": "First name with patronymic is the respectful way to address a teacher or an older colleague."
+    },
+    {
+     "prompt": "The Indian name Singh is shared by nearly all Sikh men. What does it mean?",
+     "language": "punjabi",
+     "phrase": "ਸਿੰਘ",
+     "translation": "lion",
+     "pronunciation": "sing",
+     "answer": "Lion",
+     "distractors": [
+      "King",
+      "Song",
+      "Brave"
+     ],
+     "explanation": "It comes from Sanskrit siṃha. Sikh women traditionally take Kaur, often explained as “princess”."
+    },
+    {
+     "prompt": "Spanish speakers often use two surnames. Where do they come from?",
+     "language": "spanish",
+     "phrase": "apellidos",
+     "translation": "surnames",
+     "pronunciation": "ah-peh-YEE-dos",
+     "answer": "One from each parent",
+     "distractors": [
+      "Both from the father",
+      "From two godparents",
+      "From a city and a saint"
+     ],
+     "explanation": "Gabriel García Márquez was Señor García Márquez, not Señor Márquez."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-the-untranslated-menu",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "The untranslated menu",
+   "questions": [
+    {
+     "prompt": "Dim sum literally suggests what in Cantonese?",
+     "language": "cantonese",
+     "phrase": "點心",
+     "translation": "touch the heart",
+     "pronunciation": "dim sum",
+     "answer": "Touching the heart",
+     "distractors": [
+      "Steaming basket",
+      "Small plate",
+      "Morning tea"
+     ],
+     "explanation": "The small dishes come with tea, and the meal itself is called yum cha, “drink tea”."
+    },
+    {
+     "prompt": "Biryani takes its name from a Persian word for what?",
+     "language": "persian",
+     "phrase": "بریان",
+     "translation": "fried, roasted",
+     "pronunciation": "beer-YAHN",
+     "answer": "Fried or roasted",
+     "distractors": [
+      "Layered",
+      "Royal",
+      "Yellow"
+     ],
+     "explanation": "Hyderabad, Lucknow and Kolkata each defend their own version."
+    },
+    {
+     "prompt": "Vermicelli means what in Italian?",
+     "language": "italian",
+     "phrase": "vermicelli",
+     "translation": "little worms",
+     "pronunciation": "ver-mee-CHEL-lee",
+     "answer": "Little worms",
+     "distractors": [
+      "Thin hair",
+      "Angel's bread",
+      "Green thread"
+     ],
+     "explanation": "Linguine are “little tongues” and orecchiette “little ears”. Pasta is not for the squeamish."
+    },
+    {
+     "prompt": "Tandoori food is named after what?",
+     "language": "hindi",
+     "phrase": "तंदूर",
+     "translation": "clay oven",
+     "pronunciation": "tun-DOOR",
+     "answer": "A clay oven",
+     "distractors": [
+      "A spice",
+      "A town",
+      "A red dye"
+     ],
+     "explanation": "The word tandūr reached India through Persian. Its relatives go back to ancient Mesopotamia."
+    },
+    {
+     "prompt": "Pad thai means what?",
+     "language": "thai",
+     "phrase": "ผัดไทย",
+     "translation": "Thai-style stir-fry",
+     "pronunciation": "paht tie",
+     "answer": "Thai-style stir-fry",
+     "distractors": [
+      "Sweet noodles",
+      "Street food",
+      "Free lunch"
+     ],
+     "explanation": "It was promoted by the government in the late 1930s and 1940s as a national dish."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-endangered-and-revived",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "title": "Endangered and revived",
+   "questions": [
+    {
+     "prompt": "Which language was revived as a mother tongue after centuries without native speakers?",
+     "language": "hebrew",
+     "phrase": "עברית",
+     "translation": "Hebrew",
+     "pronunciation": "eev-REET",
+     "answer": "Hebrew",
+     "distractors": [
+      "Greek",
+      "Armenian",
+      "Persian"
+     ],
+     "explanation": "Eliezer Ben-Yehuda raised his son in it in the 1880s, inventing words such as “ice cream” as he went."
+    },
+    {
+     "prompt": "Kōhanga reo, begun in 1982, are what?",
+     "language": "maori",
+     "phrase": "kōhanga reo",
+     "translation": "language nest",
+     "pronunciation": "KOH-hah-ngah reh-oh",
+     "answer": "Preschools where children hear only Māori",
+     "distractors": [
+      "Radio stations",
+      "Bird reserves",
+      "Carving schools"
+     ],
+     "explanation": "Elders speak to toddlers in Māori all day. Hawaii soon followed the model."
+    },
+    {
+     "prompt": "Manx, which lost its last traditional native speaker in 1974, comes from where?",
+     "language": "gaelic",
+     "phrase": "Gaelg",
+     "translation": "Manx",
+     "pronunciation": "gilk",
+     "answer": "The Isle of Man",
+     "distractors": [
+      "Malta",
+      "Cornwall",
+      "The Faroe Islands"
+     ],
+     "explanation": "Recordings of Ned Maddrell and others helped learners. There is now a primary school that teaches in Manx."
+    },
+    {
+     "prompt": "What did Kichwa and Quechua speakers' ancestors use to keep records?",
+     "language": "quechua",
+     "phrase": "khipu",
+     "translation": "knot",
+     "pronunciation": "KEE-poo",
+     "answer": "Knotted cords",
+     "distractors": [
+      "Clay tablets",
+      "Painted bark",
+      "Carved bone"
+     ],
+     "explanation": "Khipus recorded numbers and perhaps more. Researchers are still trying to read them."
+    },
+    {
+     "prompt": "Luxembourgish, Irish and Maltese have what in common?",
+     "language": "maltese",
+     "phrase": "Malti",
+     "translation": "Maltese",
+     "pronunciation": "MAHL-tee",
+     "answer": "Each is a national language of an EU country",
+     "distractors": [
+      "All are Celtic",
+      "All are extinct",
+      "All use Greek letters"
+     ],
+     "explanation": "Irish and Maltese are also official EU languages. Luxembourgish is not, even though Luxembourg was a founder."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-digital-tongues",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "title": "Digital tongues",
+   "questions": [
+    {
+     "prompt": "In Spanish chats, jajaja means what?",
+     "language": "spanish",
+     "phrase": "jajaja",
+     "translation": "hahaha",
+     "pronunciation": "hah-hah-hah",
+     "answer": "Laughter",
+     "distractors": [
+      "Agreement",
+      "Goodbye",
+      "Anger"
+     ],
+     "explanation": "J sounds like a strong h. Thais type 555, because five is hâa."
+    },
+    {
+     "prompt": "Why do Thai speakers type 555?",
+     "language": "thai",
+     "phrase": "๕๕๕",
+     "translation": "hahaha",
+     "pronunciation": "hah hah hah",
+     "answer": "Five sounds like “ha”",
+     "distractors": [
+      "It is a lucky number",
+      "It means “busy”",
+      "It is an emergency code"
+     ],
+     "explanation": "Three fives make a good laugh."
+    },
+    {
+     "prompt": "What is the @ sign called in Italian?",
+     "language": "italian",
+     "phrase": "chiocciola",
+     "translation": "snail",
+     "pronunciation": "KYOH-choh-lah",
+     "answer": "Snail",
+     "distractors": [
+      "Monkey",
+      "Ear",
+      "Cinnamon bun"
+     ],
+     "explanation": "The Dutch see a monkey's tail, and Czechs a rolled herring."
+    },
+    {
+     "prompt": "In Japanese chats, what does www mean?",
+     "language": "japanese",
+     "phrase": "笑",
+     "translation": "laugh",
+     "pronunciation": "wah-rah",
+     "answer": "Laughter",
+     "distractors": [
+      "A website",
+      "Boredom",
+      "Applause"
+     ],
+     "explanation": "W is for warau, “laugh”. A row of w's looks like grass, so people also write 草, “grass”."
+    },
+    {
+     "prompt": "French speakers officially call an email what?",
+     "language": "french",
+     "phrase": "courriel",
+     "translation": "email",
+     "pronunciation": "koo-RYEL",
+     "answer": "Courriel",
+     "distractors": [
+      "Mail-poste",
+      "Lettrine",
+      "Ordilettre"
+     ],
+     "explanation": "It blends courrier and électronique and came from Quebec. In France most people still say mail."
+    }
+   ]
+  }
+ },
+ {
+  "slug": "case-history-s-typos",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "title": "History's typos",
+   "questions": [
+    {
+     "prompt": "“Lost in translation”: in 1956, Khrushchev's “We will bury you” was closest to what meaning?",
+     "language": "russian",
+     "phrase": "Мы вас похороним",
+     "translation": "We will bury you",
+     "pronunciation": "mih vahs puh-khuh-ROH-neem",
+     "answer": "We will outlast you",
+     "distractors": [
+      "We will attack you",
+      "We will forgive you",
+      "We will feed you"
+     ],
+     "explanation": "The interpreter was literal. Khrushchev later explained that he meant history would be on his side."
+    },
+    {
+     "prompt": "Michelangelo's Moses has horns because of a word that can mean “horn” or what?",
+     "language": "hebrew",
+     "phrase": "קרן",
+     "translation": "horn; to shine",
+     "pronunciation": "KAH-ran",
+     "answer": "Ray of light",
+     "distractors": [
+      "Beard",
+      "Crown",
+      "Wind"
+     ],
+     "explanation": "Jerome's Latin version said that Moses' face was horned, where others read “shining”."
+    },
+    {
+     "prompt": "Italian astronomer Schiaparelli saw canali on Mars. What did he mean?",
+     "language": "italian",
+     "phrase": "canali",
+     "translation": "channels",
+     "pronunciation": "kah-NAH-lee",
+     "answer": "Channels",
+     "distractors": [
+      "Man-made canals",
+      "Mountains",
+      "Cannons"
+     ],
+     "explanation": "“Canals” suggested builders, and Martians marched into popular imagination."
+    },
+    {
+     "prompt": "The Treaty of Waitangi of 1840 is disputed partly because of what?",
+     "language": "maori",
+     "phrase": "kāwanatanga",
+     "translation": "governance",
+     "pronunciation": "kah-wah-nah-tahng-ah",
+     "answer": "Its English and Māori texts differ",
+     "distractors": [
+      "It was never signed",
+      "The paper was lost",
+      "It was written in French"
+     ],
+     "explanation": "Māori chiefs agreed to kāwanatanga, governance. The English text spoke of sovereignty."
+    },
+    {
+     "prompt": "HSBC spent millions replacing which slogan, after reports it was mistranslated as “Do Nothing”?",
+     "language": "latin",
+     "phrase": "assumere",
+     "translation": "to take up",
+     "pronunciation": "ahs-SOO-meh-reh",
+     "answer": "Assume Nothing",
+     "distractors": [
+      "Just Bank",
+      "Think Again",
+      "Ask Us Anything"
+     ],
+     "explanation": "It was replaced in 2009 by “The world's private bank”. Testing a slogan first costs much less."
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,1787 @@
+[
+ {
+  "slug": "word-karma",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "karma",
+   "language": "sanskrit",
+   "native": "कर्म",
+   "pronunciation": "KAR-muh",
+   "clue": "What goes around comes around.",
+   "meaning": "The sum of a person's actions, seen as shaping their future",
+   "origin": "From Sanskrit karman, “action, deed”, from the root kṛ, “to do”.",
+   "culture": "The idea is shared by Hindu, Buddhist, Jain and Sikh thought. English borrowed the word in the 1800s and slowly loosened it into everyday cosmic justice."
+  }
+ },
+ {
+  "slug": "word-sauna",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "sauna",
+   "language": "finnish",
+   "native": "sauna",
+   "pronunciation": "SOW-nah",
+   "clue": "A small room where you go to sweat on purpose.",
+   "meaning": "A wood-lined room heated for bathing in dry heat and steam",
+   "origin": "From Finnish sauna, an old word that once described a dugout or winter dwelling.",
+   "culture": "Finland has roughly three million saunas for five and a half million people. UNESCO added Finnish sauna culture to its heritage list in 2020."
+  }
+ },
+ {
+  "slug": "word-robot",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "robot",
+   "language": "czech",
+   "native": "robot",
+   "pronunciation": "ROH-bot",
+   "clue": "It debuted on stage before it reached a factory.",
+   "meaning": "A machine able to carry out tasks automatically",
+   "origin": "From Czech robota, “forced labour”.",
+   "culture": "Karel Čapek's 1920 play R.U.R. introduced the word. He credited his brother, the painter Josef Čapek, with suggesting it."
+  }
+ },
+ {
+  "slug": "word-kayak",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "kayak",
+   "language": "inuktitut",
+   "native": "ᖃᔭᖅ",
+   "pronunciation": "KY-ak",
+   "clue": "Reads the same paddling upstream or down.",
+   "meaning": "A narrow covered canoe moved with a double-bladed paddle",
+   "origin": "From Inuit qajaq, a hunter's boat made by stretching skins over a frame.",
+   "culture": "Arctic hunters built each qajaq to the measurements of the person who would paddle it, so no two were quite the same."
+  }
+ },
+ {
+  "slug": "word-tsunami",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "tsunami",
+   "language": "japanese",
+   "native": "津波",
+   "pronunciation": "tsoo-NAH-mee",
+   "clue": "A harbour word for a force from the deep.",
+   "meaning": "A long, powerful sea wave set off by an undersea disturbance",
+   "origin": "From Japanese tsu, “harbour”, and nami, “wave”.",
+   "culture": "Fishermen far out at sea often noticed nothing, then came home to find the harbour destroyed. That is one explanation for the name."
+  }
+ },
+ {
+  "slug": "word-safari",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "safari",
+   "language": "swahili",
+   "native": "safari",
+   "pronunciation": "suh-FAH-ree",
+   "clue": "A journey, now usually with binoculars.",
+   "meaning": "An expedition to watch wild animals",
+   "origin": "From Swahili safari, “journey”, which came from Arabic safar.",
+   "culture": "In Swahili any trip is a safari, including the bus ride home. “Safari njema” simply means “have a good journey”."
+  }
+ },
+ {
+  "slug": "word-bazaar",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "bazaar",
+   "language": "persian",
+   "native": "بازار",
+   "pronunciation": "buh-ZAR",
+   "clue": "Haggle here.",
+   "meaning": "A market of many small shops or stalls",
+   "origin": "From Persian bāzār, “market”.",
+   "culture": "The bazaars of Tabriz and Isfahan were places to trade, pray, bathe and hear the news. Tabriz's is a UNESCO World Heritage Site."
+  }
+ },
+ {
+  "slug": "word-yogurt",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "yogurt",
+   "language": "turkish",
+   "native": "yoğurt",
+   "pronunciation": "YOH-gurt",
+   "clue": "Culture you can eat with a spoon.",
+   "meaning": "A thick food made from fermented milk",
+   "origin": "From Turkish yoğurt, related to a verb meaning “to thicken” or “to knead”.",
+   "culture": "The soft Turkish letter ğ is nearly silent, so the English g has always been a spelling habit rather than a faithful sound."
+  }
+ },
+ {
+  "slug": "word-pyjamas",
+  "difficulty": "hard",
+  "pool": "practice",
+  "data": {
+   "word": "pyjamas",
+   "language": "hindi",
+   "native": "पाजामा",
+   "pronunciation": "puh-JAH-muhz",
+   "clue": "Leg garments that moved into the bedroom.",
+   "meaning": "Loose clothes worn for sleeping",
+   "origin": "From Hindi and Urdu pājāma, from Persian pāy, “leg”, and jāma, “garment”.",
+   "culture": "In South Asia the pajama is respectable daywear. Europeans in India borrowed it for sleeping and carried the habit home."
+  }
+ },
+ {
+  "slug": "word-jungle",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "jungle",
+   "language": "hindi",
+   "native": "जंगल",
+   "pronunciation": "JUNG-gul",
+   "clue": "Law of the ___.",
+   "meaning": "Land overgrown with dense vegetation",
+   "origin": "From Hindi jangal, from Sanskrit jāṅgala, which described dry, uncultivated land.",
+   "culture": "The word travelled from arid scrub to dripping rainforest. The Sanskrit original was closer to the opposite of today's meaning."
+  }
+ },
+ {
+  "slug": "word-shampoo",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "shampoo",
+   "language": "hindi",
+   "native": "चाँपो",
+   "pronunciation": "sham-POO",
+   "clue": "It began as a massage, not a bottle.",
+   "meaning": "A liquid soap for washing hair",
+   "origin": "From Hindi chāmpo, a command form of chāmpnā, “to press or knead”.",
+   "culture": "Sake Dean Mahomed, a traveller from Patna, opened a “shampooing” bath in Brighton in the early 1800s. Head massage came first and soap followed."
+  }
+ },
+ {
+  "slug": "word-veranda",
+  "difficulty": "hard",
+  "pool": "practice",
+  "data": {
+   "word": "veranda",
+   "language": "hindi",
+   "native": "बरामदा",
+   "pronunciation": "vuh-RAN-duh",
+   "clue": "Shade with a view of the street.",
+   "meaning": "A roofed open gallery along the outside of a house",
+   "origin": "English took it from Hindi varaṇḍā. Portuguese varanda is probably part of the same story.",
+   "culture": "Deep verandas keep walls cool and let families sit outside through the monsoon. Builders carried the form from India to Australia."
+  }
+ },
+ {
+  "slug": "word-curry",
+  "difficulty": "easy",
+  "pool": "practice",
+  "data": {
+   "word": "curry",
+   "language": "tamil",
+   "native": "கறி",
+   "pronunciation": "KUR-ee",
+   "clue": "One English word for a thousand dishes.",
+   "meaning": "A spiced dish, usually with a sauce",
+   "origin": "Usually traced to Tamil kaṟi, a word for a sauce or a spiced dish eaten with rice.",
+   "culture": "Few South Asian cooks would group their dishes under one name. Each has its own, from korma to kuzhambu."
+  }
+ },
+ {
+  "slug": "word-mango",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "mango",
+   "language": "malayalam",
+   "native": "മാങ്ങ",
+   "pronunciation": "MANG-goh",
+   "clue": "The king of summer fruit.",
+   "meaning": "A sweet tropical stone fruit with golden flesh",
+   "origin": "Through Portuguese manga, from Malayalam māṅṅa, with Tamil māṅkāy close by.",
+   "culture": "Portuguese traders met the fruit on the Kerala coast around 1500. India is still the world's largest grower."
+  }
+ },
+ {
+  "slug": "word-guru",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "guru",
+   "language": "sanskrit",
+   "native": "गुरु",
+   "pronunciation": "GOO-roo",
+   "clue": "Heavy with wisdom, quite literally.",
+   "meaning": "A teacher or spiritual guide",
+   "origin": "From Sanskrit guru, “heavy, weighty”, and so “venerable”.",
+   "culture": "On Guru Purnima, celebrated on a full moon in mid-year, students across South Asia honour their teachers."
+  }
+ },
+ {
+  "slug": "word-nirvana",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "nirvana",
+   "language": "sanskrit",
+   "native": "निर्वाण",
+   "pronunciation": "nir-VAH-nuh",
+   "clue": "A flame blown out, a mind at rest.",
+   "meaning": "A state of perfect peace and release",
+   "origin": "From Sanskrit nirvāṇa, “blowing out, extinguishing”.",
+   "culture": "In Buddhist teaching what goes out is the fire of craving, hatred and delusion. The image is one of relief, not of darkness."
+  }
+ },
+ {
+  "slug": "word-avatar",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "avatar",
+   "language": "sanskrit",
+   "native": "अवतार",
+   "pronunciation": "AV-uh-tar",
+   "clue": "You may have one online already.",
+   "meaning": "A figure that represents a person, or a deity in earthly form",
+   "origin": "From Sanskrit avatāra, “descent”.",
+   "culture": "In Hindu tradition an avatāra is a god's descent to earth, such as Krishna or Rama. Software designers borrowed the word in the 1980s."
+  }
+ },
+ {
+  "slug": "word-mantra",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "mantra",
+   "language": "sanskrit",
+   "native": "मन्त्र",
+   "pronunciation": "MAN-truh",
+   "clue": "Repeat it until it works.",
+   "meaning": "A word or phrase repeated as an aid to focus",
+   "origin": "From Sanskrit mantra, from man, “to think”, with a suffix that means “instrument”.",
+   "culture": "A mantra is a tool for the mind. Many are over three thousand years old and are still recited with their original pitch accents."
+  }
+ },
+ {
+  "slug": "word-fjord",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "fjord",
+   "language": "norwegian",
+   "native": "fjord",
+   "pronunciation": "fee-YORD",
+   "clue": "Where a glacier once met the sea.",
+   "meaning": "A long, narrow sea inlet between steep cliffs",
+   "origin": "From Norwegian fjord, from Old Norse fjǫrðr. English “ford” and “firth” are relatives.",
+   "culture": "Norway's Sognefjord runs over 200 kilometres inland and, at its deepest, drops about 1,300 metres below sea level."
+  }
+ },
+ {
+  "slug": "word-geyser",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "geyser",
+   "language": "icelandic",
+   "native": "geysir",
+   "pronunciation": "GY-zer",
+   "clue": "Iceland's most punctual export.",
+   "meaning": "A hot spring that throws up jets of water and steam",
+   "origin": "From Geysir, the name of one spring in Iceland, from geysa, “to gush”.",
+   "culture": "One hot spring lent its name to all the others. Today its neighbour Strokkur does the work, erupting every several minutes."
+  }
+ },
+ {
+  "slug": "word-saga",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "saga",
+   "language": "norse",
+   "native": "saga",
+   "pronunciation": "SAH-guh",
+   "clue": "A long story, best told by a fire.",
+   "meaning": "A long tale of heroic or family events",
+   "origin": "From Old Norse saga, “what is said, a story”.",
+   "culture": "Icelanders wrote down their family sagas in the 1200s and 1300s. Modern Icelandic is close enough that readers there still enjoy them."
+  }
+ },
+ {
+  "slug": "word-viking",
+  "difficulty": "easy",
+  "pool": "practice",
+  "data": {
+   "word": "viking",
+   "language": "norse",
+   "native": "víkingr",
+   "pronunciation": "VY-king",
+   "clue": "A job description with a longship.",
+   "meaning": "A Scandinavian seafarer of the 8th to 11th centuries",
+   "origin": "From Old Norse víkingr, a person who went on a sea expedition, or víking.",
+   "culture": "Going “viking” was something people did, not who they were. Most Norse people farmed, fished and stayed at home."
+  }
+ },
+ {
+  "slug": "word-troll",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "troll",
+   "language": "norwegian",
+   "native": "troll",
+   "pronunciation": "trohl",
+   "clue": "It lived under bridges long before the internet.",
+   "meaning": "A large or dangerous being in Scandinavian folklore",
+   "origin": "From Old Norse and Norwegian troll, a giant or monster.",
+   "culture": "In many Norwegian tales sunlight turns trolls to stone, which neatly explains some oddly shaped mountains."
+  }
+ },
+ {
+  "slug": "word-slogan",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "slogan",
+   "language": "gaelic",
+   "native": "sluagh-ghairm",
+   "pronunciation": "SLOH-gun",
+   "clue": "Advertising borrowed it from the battlefield.",
+   "meaning": "A short, memorable phrase used by a brand or campaign",
+   "origin": "From Scottish Gaelic sluagh-ghairm, “army” and “shout”.",
+   "culture": "Highland clans rallied to a shared cry, often the name of a chief or a meeting place. The marketing version came much later."
+  }
+ },
+ {
+  "slug": "word-whisky",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "whisky",
+   "language": "gaelic",
+   "native": "uisge-beatha",
+   "pronunciation": "WISS-kee",
+   "clue": "Its name promises water, and life.",
+   "meaning": "A strong spirit distilled from malted grain",
+   "origin": "From Scottish Gaelic uisge-beatha, “water of life”.",
+   "culture": "Latin aqua vitae and French eau de vie say the same thing. Scotland spells it without an e and Ireland usually adds one."
+  }
+ },
+ {
+  "slug": "word-galore",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "galore",
+   "language": "irish",
+   "native": "go leor",
+   "pronunciation": "guh-LOR",
+   "clue": "Plenty, and always placed after the noun.",
+   "meaning": "In great numbers or amounts",
+   "origin": "From Irish go leor, “enough, plenty”.",
+   "culture": "It keeps its Irish position: we say “cakes galore”, never “galore cakes”."
+  }
+ },
+ {
+  "slug": "word-corgi",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "corgi",
+   "language": "welsh",
+   "native": "corgi",
+   "pronunciation": "KOR-ghee",
+   "clue": "A royal favourite, close to the ground.",
+   "meaning": "A short-legged Welsh herding dog",
+   "origin": "From Welsh cor, “dwarf”, and ci, “dog”, which softens to gi.",
+   "culture": "That c-to-g change is Welsh mutation, where first letters shift with grammar. It hides in plain sight in a dog's name."
+  }
+ },
+ {
+  "slug": "word-penguin",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "penguin",
+   "language": "welsh",
+   "native": "pen gwyn",
+   "pronunciation": "PENG-gwin",
+   "clue": "Its name may mean “white head”, but its head is black.",
+   "meaning": "A flightless seabird of the southern hemisphere",
+   "origin": "Possibly from Welsh pen gwyn, “white head”. The origin is debated.",
+   "culture": "Sailors seem to have used the name for the great auk of the North Atlantic first, then passed it to the birds they met in the south."
+  }
+ },
+ {
+  "slug": "word-kitsch",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "kitsch",
+   "language": "german",
+   "native": "Kitsch",
+   "pronunciation": "kitch",
+   "clue": "Garden gnomes, plastic flamingos, velvet paintings.",
+   "meaning": "Art or objects in cheerfully poor or sentimental taste",
+   "origin": "From German Kitsch, a word from the Munich art trade of the 1800s.",
+   "culture": "Its exact origin is uncertain, but dealers seem to have used it for cheap pictures sold quickly to tourists."
+  }
+ },
+ {
+  "slug": "word-poodle",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "poodle",
+   "language": "german",
+   "native": "Pudel",
+   "pronunciation": "POO-dul",
+   "clue": "Elegant now, but bred to jump in puddles.",
+   "meaning": "A curly-coated breed of dog",
+   "origin": "From German Pudel, short for Pudelhund, “splashing dog”.",
+   "culture": "Those show-ring pompoms began as practical grooming: a lighter coat for swimming, with warmth left over the joints."
+  }
+ },
+ {
+  "slug": "word-muesli",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "muesli",
+   "language": "german",
+   "native": "Müesli",
+   "pronunciation": "MYOOZ-lee",
+   "clue": "A Swiss doctor's breakfast prescription.",
+   "meaning": "A mix of oats, fruit and nuts",
+   "origin": "From Swiss German Müesli, a small form of Mues, “mush, purée”.",
+   "culture": "Zurich physician Maximilian Bircher-Benner served it to patients around 1900. His version was mostly grated apple."
+  }
+ },
+ {
+  "slug": "word-quartz",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "quartz",
+   "language": "german",
+   "native": "Quarz",
+   "pronunciation": "kworts",
+   "clue": "It keeps time on your wrist.",
+   "meaning": "A hard, common crystalline mineral",
+   "origin": "From German Quarz, a miners' word that may be Slavic in origin.",
+   "culture": "Miners in Saxony gave geology several of its names. Cobalt comes from the kobold, a goblin blamed for troublesome ore."
+  }
+ },
+ {
+  "slug": "word-cookie",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "cookie",
+   "language": "dutch",
+   "native": "koekje",
+   "pronunciation": "KUUK-ee",
+   "clue": "Websites keep asking you to accept one.",
+   "meaning": "A small, flat, sweet baked treat",
+   "origin": "From Dutch koekje, “little cake”.",
+   "culture": "Dutch settlers in New Amsterdam, now New York, brought the word. That is why Americans say cookie and the British say biscuit."
+  }
+ },
+ {
+  "slug": "word-yacht",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "yacht",
+   "language": "dutch",
+   "native": "jacht",
+   "pronunciation": "yot",
+   "clue": "Pirates were its original prey.",
+   "meaning": "A medium-sized boat for sailing or cruising",
+   "origin": "From Dutch jacht, short for jachtschip, “hunting ship”.",
+   "culture": "The Dutch built light, fast boats to chase smugglers and pirates. Charles II of England was given one in 1660 and made sailing fashionable."
+  }
+ },
+ {
+  "slug": "word-boss",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "boss",
+   "language": "dutch",
+   "native": "baas",
+   "pronunciation": "boss",
+   "clue": "The person whose name is on your pay slip.",
+   "meaning": "Someone in charge of others at work",
+   "origin": "From Dutch baas, “master”.",
+   "culture": "Americans took to it in the early 1800s, partly because it let them avoid the word “master”."
+  }
+ },
+ {
+  "slug": "word-trek",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "trek",
+   "language": "afrikaans",
+   "native": "trek",
+   "pronunciation": "trek",
+   "clue": "A long walk with a purpose.",
+   "meaning": "A long and difficult journey, usually on foot",
+   "origin": "From Afrikaans trek, from Dutch trekken, “to pull”.",
+   "culture": "It first described a journey by ox-wagon. In Dutch trekken still covers both pulling and travelling."
+  }
+ },
+ {
+  "slug": "word-bistro",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "bistro",
+   "language": "french",
+   "native": "bistro",
+   "pronunciation": "BEE-stroh",
+   "clue": "Red-checked tablecloth, short menu.",
+   "meaning": "A small, informal restaurant",
+   "origin": "From French bistro, first recorded in the 1880s. Its deeper origin is unknown.",
+   "culture": "A popular story credits Russian soldiers shouting bystro, “quickly”, in Paris in 1814. The dates do not fit, so linguists doubt it."
+  }
+ },
+ {
+  "slug": "word-ballet",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "ballet",
+   "language": "french",
+   "native": "ballet",
+   "pronunciation": "BAL-ay",
+   "clue": "On its toes since the French court.",
+   "meaning": "A classical dance form with set steps",
+   "origin": "Through French ballet, from Italian balletto, “little dance”.",
+   "culture": "Louis XIV danced in ballets himself and founded an academy in 1661, so dancers worldwide still count their steps in French."
+  }
+ },
+ {
+  "slug": "word-genre",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "genre",
+   "language": "french",
+   "native": "genre",
+   "pronunciation": "ZHON-ruh",
+   "clue": "Thriller, romance, sci-fi.",
+   "meaning": "A category of art, music or writing",
+   "origin": "From French genre, “kind, sort”, from Latin genus.",
+   "culture": "English borrowed this Latin root more than once. Gender, genus and generic all belong to the same family."
+  }
+ },
+ {
+  "slug": "word-clique",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "clique",
+   "language": "french",
+   "native": "clique",
+   "pronunciation": "kleek",
+   "clue": "A small circle that does not want you.",
+   "meaning": "A close group that keeps others out",
+   "origin": "From French clique, from an older verb meaning “to make a noise”.",
+   "culture": "It is related to applause: the theatre's claque, paid to clap, belongs to the same noisy company."
+  }
+ },
+ {
+  "slug": "word-piano",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "piano",
+   "language": "italian",
+   "native": "pianoforte",
+   "pronunciation": "pee-AN-oh",
+   "clue": "Its full name means “soft-loud”.",
+   "meaning": "A large keyboard instrument with hammers and strings",
+   "origin": "Short for Italian pianoforte, “soft and loud”.",
+   "culture": "Bartolomeo Cristofori built it in Florence around 1700. A harpsichord could not vary its volume by touch, but this could."
+  }
+ },
+ {
+  "slug": "word-opera",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "opera",
+   "language": "italian",
+   "native": "opera",
+   "pronunciation": "OP-er-uh",
+   "clue": "It isn't over until someone sings.",
+   "meaning": "A drama set to music and sung throughout",
+   "origin": "From Italian opera, “work”, from the Latin plural of opus.",
+   "culture": "The form was invented in Florence around 1600 by scholars who were trying to revive ancient Greek drama."
+  }
+ },
+ {
+  "slug": "word-fiasco",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "fiasco",
+   "language": "italian",
+   "native": "fiasco",
+   "pronunciation": "fee-ASS-koh",
+   "clue": "A bottle, and a total flop.",
+   "meaning": "A complete and embarrassing failure",
+   "origin": "From Italian far fiasco, “to make a bottle”, theatre slang for a failed performance.",
+   "culture": "Nobody is certain why a bottle meant failure. One story says glassblowers turned spoiled pieces into plain flasks."
+  }
+ },
+ {
+  "slug": "word-gusto",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "gusto",
+   "language": "italian",
+   "native": "gusto",
+   "pronunciation": "GUS-toh",
+   "clue": "Eat, sing or argue with it.",
+   "meaning": "Keen enjoyment and energy",
+   "origin": "From Italian gusto, “taste”, from Latin gustus.",
+   "culture": "The same Latin root gives us “disgust”, literally a bad taste."
+  }
+ },
+ {
+  "slug": "word-siesta",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "siesta",
+   "language": "spanish",
+   "native": "siesta",
+   "pronunciation": "see-ESS-tuh",
+   "clue": "The sixth hour, spent horizontally.",
+   "meaning": "A short rest in the early afternoon",
+   "origin": "From Spanish siesta, from Latin sexta hora, “sixth hour”.",
+   "culture": "Romans counted hours from dawn, so the sixth hour was noon. The name records a clock nobody uses any more."
+  }
+ },
+ {
+  "slug": "word-plaza",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "plaza",
+   "language": "spanish",
+   "native": "plaza",
+   "pronunciation": "PLAH-zuh",
+   "clue": "Every town's living room.",
+   "meaning": "A public square",
+   "origin": "From Spanish plaza, from Latin platea, “broad street”.",
+   "culture": "Italian piazza, French place and English “place” all grew from the same Latin word."
+  }
+ },
+ {
+  "slug": "word-macho",
+  "difficulty": "medium",
+  "pool": "practice",
+  "data": {
+   "word": "macho",
+   "language": "spanish",
+   "native": "macho",
+   "pronunciation": "MAH-choh",
+   "clue": "Flexing optional.",
+   "meaning": "Showing pride in aggressive masculinity",
+   "origin": "From Spanish macho, “male”.",
+   "culture": "In Spanish it is an everyday word for a male animal. The swagger was added mostly when English borrowed it."
+  }
+ },
+ {
+  "slug": "word-patio",
+  "difficulty": "easy",
+  "pool": "practice",
+  "data": {
+   "word": "patio",
+   "language": "spanish",
+   "native": "patio",
+   "pronunciation": "PAT-ee-oh",
+   "clue": "Where the barbecue lives.",
+   "meaning": "A paved outdoor area next to a house",
+   "origin": "From Spanish patio, “inner courtyard”.",
+   "culture": "The courtyards of Córdoba, filled with flowerpots each May, are on UNESCO's intangible heritage list."
+  }
+ },
+ {
+  "slug": "word-embargo",
+  "difficulty": "hard",
+  "pool": "practice",
+  "data": {
+   "word": "embargo",
+   "language": "spanish",
+   "native": "embargo",
+   "pronunciation": "em-BAR-goh",
+   "clue": "Trade stops here.",
+   "meaning": "An official ban on trade or on publication",
+   "origin": "From Spanish embargar, “to block, to seize”.",
+   "culture": "It first meant holding ships in port. Newsrooms now use it for stories that must wait."
+  }
+ },
+ {
+  "slug": "word-cobra",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "cobra",
+   "language": "portuguese",
+   "native": "cobra",
+   "pronunciation": "KOH-bruh",
+   "clue": "It wears a hood and is no friend.",
+   "meaning": "A venomous snake that spreads its neck",
+   "origin": "From Portuguese cobra de capelo, “snake with a hood”.",
+   "culture": "In Portuguese cobra means any snake. English kept the wrong half of the name."
+  }
+ },
+ {
+  "slug": "word-vodka",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "vodka",
+   "language": "russian",
+   "native": "водка",
+   "pronunciation": "VOD-kuh",
+   "clue": "“Little water”, with quite an effect.",
+   "meaning": "A clear distilled spirit",
+   "origin": "From Russian vodka, a small or affectionate form of voda, “water”.",
+   "culture": "Poland tells the story too, with its own word wódka. Both countries claim the first distillery."
+  }
+ },
+ {
+  "slug": "word-mammoth",
+  "difficulty": "hard",
+  "pool": "practice",
+  "data": {
+   "word": "mammoth",
+   "language": "russian",
+   "native": "мамонт",
+   "pronunciation": "MAM-uth",
+   "clue": "Extinct, enormous, still an adjective.",
+   "meaning": "An extinct woolly elephant, or anything huge",
+   "origin": "From Russian mamont, earlier mamot, perhaps from a Siberian language.",
+   "culture": "People in Siberia found the frozen bodies in river banks. Some believed they were giant burrowing animals that died on reaching sunlight."
+  }
+ },
+ {
+  "slug": "word-tundra",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "tundra",
+   "language": "russian",
+   "native": "тундра",
+   "pronunciation": "TUN-druh",
+   "clue": "Too cold for trees.",
+   "meaning": "A flat, treeless Arctic plain",
+   "origin": "Through Russian tundra, from Sámi tūndâr, “treeless plain”.",
+   "culture": "The Sámi of northern Scandinavia and Russia have hundreds of words for snow, reindeer and the land between them."
+  }
+ },
+ {
+  "slug": "word-sputnik",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "sputnik",
+   "language": "russian",
+   "native": "спутник",
+   "pronunciation": "SPUT-nik",
+   "clue": "It beeped its way around the world in 1957.",
+   "meaning": "An early Soviet artificial satellite",
+   "origin": "From Russian sputnik, “travelling companion”.",
+   "culture": "The word joins s-, “with”, and put’, “path”. It was an ordinary word for a fellow traveller before it went into orbit."
+  }
+ },
+ {
+  "slug": "word-goulash",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "goulash",
+   "language": "hungarian",
+   "native": "gulyás",
+   "pronunciation": "GOO-lash",
+   "clue": "A herdsman's supper, red with paprika.",
+   "meaning": "A Hungarian soup or stew of meat and paprika",
+   "origin": "From Hungarian gulyáshús, “herdsman's meat”.",
+   "culture": "In Hungary gulyás is a soup cooked in a kettle outdoors. The thick stew sold abroad is closer to what Hungarians call pörkölt."
+  }
+ },
+ {
+  "slug": "word-paprika",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "paprika",
+   "language": "hungarian",
+   "native": "paprika",
+   "pronunciation": "PAP-ri-kuh",
+   "clue": "Red, ground and Hungarian.",
+   "meaning": "A red spice made from dried peppers",
+   "origin": "From Hungarian paprika, through Serbian from a Slavic word for pepper.",
+   "culture": "The plant came from the Americas, reached Hungary through the Ottoman world and became the national flavour."
+  }
+ },
+ {
+  "slug": "word-coach",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "coach",
+   "language": "hungarian",
+   "native": "kocsi",
+   "pronunciation": "kohch",
+   "clue": "A village's carriage that became a mentor.",
+   "meaning": "A large passenger vehicle, or a trainer",
+   "origin": "From Hungarian kocsi, “from Kocs”, a village known for its carriages.",
+   "culture": "Oxford students in the 1830s joked that a good tutor “carried” them through an exam, like a coach. Sport borrowed the joke."
+  }
+ },
+ {
+  "slug": "word-kiosk",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "kiosk",
+   "language": "turkish",
+   "native": "köşk",
+   "pronunciation": "KEE-osk",
+   "clue": "Buy a paper, or check in for your flight.",
+   "meaning": "A small open booth or a self-service terminal",
+   "origin": "From Turkish köşk, “pavilion”, from Persian kūshk.",
+   "culture": "Ottoman köşks were elegant garden pavilions. European gardens copied them, and newspaper sellers moved in."
+  }
+ },
+ {
+  "slug": "word-tulip",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "tulip",
+   "language": "turkish",
+   "native": "tülbent",
+   "pronunciation": "TOO-lip",
+   "clue": "A flower dressed in a turban.",
+   "meaning": "A spring flower with a cup-shaped bloom",
+   "origin": "From Turkish tülbent, “muslin, turban”, from Persian dulband.",
+   "culture": "The Turkish name for the flower is lale. Europeans seem to have mixed it up with the turban it resembled, or was worn in."
+  }
+ },
+ {
+  "slug": "word-coffee",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "coffee",
+   "language": "arabic",
+   "native": "قهوة",
+   "pronunciation": "KOF-ee",
+   "clue": "Most mornings begin with it.",
+   "meaning": "A hot drink made from roasted beans",
+   "origin": "Through Turkish kahve, from Arabic qahwa.",
+   "culture": "Sufis in Yemen drank it to stay awake for night prayers in the 1400s. Mokha, their port, is now also a flavour."
+  }
+ },
+ {
+  "slug": "word-algebra",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "algebra",
+   "language": "arabic",
+   "native": "الجبر",
+   "pronunciation": "AL-juh-bruh",
+   "clue": "Find x.",
+   "meaning": "The branch of mathematics that uses letters for numbers",
+   "origin": "From Arabic al-jabr, “the restoring of broken parts”.",
+   "culture": "It comes from the title of al-Khwarizmi's book of about 820. His own name gave us “algorithm”."
+  }
+ },
+ {
+  "slug": "word-zero",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "zero",
+   "language": "arabic",
+   "native": "صفر",
+   "pronunciation": "ZEER-oh",
+   "clue": "Nothing, but it changed everything.",
+   "meaning": "The number that means nothing",
+   "origin": "Through Italian zero, from Arabic ṣifr, “empty”, a translation of Sanskrit śūnya.",
+   "culture": "Indian mathematicians treated zero as a number, Arab scholars carried it west, and ṣifr also became the English word “cipher”."
+  }
+ },
+ {
+  "slug": "word-sofa",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "sofa",
+   "language": "arabic",
+   "native": "صفة",
+   "pronunciation": "SOH-fuh",
+   "clue": "Where the television is watched from.",
+   "meaning": "A long, padded seat with a back and arms",
+   "origin": "From Arabic ṣuffa, a raised platform with carpets and cushions.",
+   "culture": "It was built into the room rather than bought for it. Turkish passed the word on to Europe in the 1600s."
+  }
+ },
+ {
+  "slug": "word-ghoul",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "ghoul",
+   "language": "arabic",
+   "native": "غول",
+   "pronunciation": "gool",
+   "clue": "A desert demon with a taste for graves.",
+   "meaning": "An evil spirit said to rob graves",
+   "origin": "From Arabic ghūl, from a verb meaning “to seize”.",
+   "culture": "In Arabian folklore the ghūl changed shape to lure travellers off the road. The star Algol, “the ghoul”, is named after it."
+  }
+ },
+ {
+  "slug": "word-monsoon",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "monsoon",
+   "language": "arabic",
+   "native": "موسم",
+   "pronunciation": "mon-SOON",
+   "clue": "Half the world waits for it each year.",
+   "meaning": "A seasonal wind that brings heavy rain",
+   "origin": "Through Portuguese monção, from Arabic mawsim, “season”.",
+   "culture": "Arab sailors timed their crossings to India by these winds, going one way in one season and home in the next."
+  }
+ },
+ {
+  "slug": "word-caravan",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "caravan",
+   "language": "persian",
+   "native": "کاروان",
+   "pronunciation": "KA-ruh-van",
+   "clue": "Camels once, holidays now.",
+   "meaning": "A group travelling together, or a home on wheels",
+   "origin": "From Persian kārwān, a company of travellers.",
+   "culture": "Roadside inns called caravanserais stood about a day's walk apart along the Silk Road. English later clipped the word to “van”."
+  }
+ },
+ {
+  "slug": "word-jasmine",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "jasmine",
+   "language": "persian",
+   "native": "یاسمن",
+   "pronunciation": "JAZ-min",
+   "clue": "It scents the evening and the tea.",
+   "meaning": "A climbing plant with fragrant white flowers",
+   "origin": "Through Arabic and French, from Persian yāsaman.",
+   "culture": "Strings of jasmine are worn in the hair across South India. Tunisians give small bouquets of it on summer evenings."
+  }
+ },
+ {
+  "slug": "word-shawl",
+  "difficulty": "medium",
+  "pool": "practice",
+  "data": {
+   "word": "shawl",
+   "language": "persian",
+   "native": "شال",
+   "pronunciation": "shawl",
+   "clue": "Kashmir's gift to cold shoulders.",
+   "meaning": "A piece of fabric worn over the shoulders",
+   "origin": "From Persian shāl, through Urdu.",
+   "culture": "A fine Kashmiri pashmina can take months to weave, and traditional ones pass through a finger ring."
+  }
+ },
+ {
+  "slug": "word-divan",
+  "difficulty": "hard",
+  "pool": "practice",
+  "data": {
+   "word": "divan",
+   "language": "persian",
+   "native": "دیوان",
+   "pronunciation": "dih-VAN",
+   "clue": "A council, a book of poems and a bed.",
+   "meaning": "A long, low seat without a back",
+   "origin": "From Persian dīwān, once “a register or council”.",
+   "culture": "The council sat on cushions along the walls, and the seat took the council's name. Collected poems are called a dīwān too."
+  }
+ },
+ {
+  "slug": "word-karaoke",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "karaoke",
+   "language": "japanese",
+   "native": "カラオケ",
+   "pronunciation": "ka-ree-OH-kee",
+   "clue": "An empty orchestra waiting for you.",
+   "meaning": "Singing along to a recorded backing track",
+   "origin": "From Japanese kara, “empty”, and oke, short for ōkesutora, “orchestra”.",
+   "culture": "Half of the word went from English to Japanese and came back changed. Linguists call that a boomerang word."
+  }
+ },
+ {
+  "slug": "word-emoji",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "emoji",
+   "language": "japanese",
+   "native": "絵文字",
+   "pronunciation": "ih-MOH-jee",
+   "clue": "It looks like “emotion”, but that is a coincidence.",
+   "meaning": "A small picture used in digital messages",
+   "origin": "From Japanese e, “picture”, and moji, “character”.",
+   "culture": "A set of 176 by Shigetaka Kurita, made for NTT DoCoMo in 1999, is held by New York's Museum of Modern Art."
+  }
+ },
+ {
+  "slug": "word-origami",
+  "difficulty": "medium",
+  "pool": "practice",
+  "data": {
+   "word": "origami",
+   "language": "japanese",
+   "native": "折り紙",
+   "pronunciation": "or-ih-GAH-mee",
+   "clue": "No scissors, no glue.",
+   "meaning": "The art of folding paper into shapes",
+   "origin": "From Japanese ori, “fold”, and kami, “paper”.",
+   "culture": "A thousand folded cranes are said to grant a wish. They are often left at the Children's Peace Monument in Hiroshima."
+  }
+ },
+ {
+  "slug": "word-tycoon",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "tycoon",
+   "language": "japanese",
+   "native": "大君",
+   "pronunciation": "ty-KOON",
+   "clue": "From “great lord” to business page.",
+   "meaning": "A wealthy, powerful business person",
+   "origin": "From Japanese taikun, “great lord”, from Chinese roots.",
+   "culture": "Foreigners used the title for the shōgun. Abraham Lincoln's staff made it his nickname, and business took it from there."
+  }
+ },
+ {
+  "slug": "word-sushi",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "sushi",
+   "language": "japanese",
+   "native": "寿司",
+   "pronunciation": "SOO-shee",
+   "clue": "It is about the rice, not the fish.",
+   "meaning": "Vinegared rice served with fish or vegetables",
+   "origin": "From Japanese sushi, linked to an old word for “sour”.",
+   "culture": "It began as a way of preserving fish in fermented rice, which was then thrown away. The fast, fresh version is from 1800s Tokyo."
+  }
+ },
+ {
+  "slug": "word-manga",
+  "difficulty": "easy",
+  "pool": "practice",
+  "data": {
+   "word": "manga",
+   "language": "japanese",
+   "native": "漫画",
+   "pronunciation": "MANG-guh",
+   "clue": "Start at what looks like the last page.",
+   "meaning": "Japanese comics and graphic novels",
+   "origin": "From Japanese man, “whimsical”, and ga, “picture”.",
+   "culture": "The artist Hokusai published sketchbooks called Hokusai Manga from 1814, long before comics took the name."
+  }
+ },
+ {
+  "slug": "word-ketchup",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "ketchup",
+   "language": "hokkien",
+   "native": "膎汁",
+   "pronunciation": "KETCH-up",
+   "clue": "It had fish in it before it had tomatoes.",
+   "meaning": "A thick, sweet and sour tomato sauce",
+   "origin": "Usually traced to Hokkien kê-tsiap, a fermented fish sauce, probably through Malay.",
+   "culture": "English cooks imitated the sauce with mushrooms and walnuts. Tomatoes joined in the early 1800s."
+  }
+ },
+ {
+  "slug": "word-lychee",
+  "difficulty": "hard",
+  "pool": "practice",
+  "data": {
+   "word": "lychee",
+   "language": "cantonese",
+   "native": "荔枝",
+   "pronunciation": "LY-chee",
+   "clue": "Rough red shell, pearly fruit.",
+   "meaning": "A small fruit with sweet white flesh",
+   "origin": "From Chinese lìzhī, close to Cantonese lai-ji.",
+   "culture": "The Tang consort Yang Guifei loved them so much that riders are said to have relayed them fresh across China."
+  }
+ },
+ {
+  "slug": "word-kowtow",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "kowtow",
+   "language": "cantonese",
+   "native": "叩頭",
+   "pronunciation": "kow-TOW",
+   "clue": "Bow so low that you touch the floor.",
+   "meaning": "To act with too much deference",
+   "origin": "From Chinese kòutóu, “knock the head”.",
+   "culture": "At the Qing court the full ceremony meant three kneelings and nine bows. European envoys argued about it at length."
+  }
+ },
+ {
+  "slug": "word-kimchi",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "kimchi",
+   "language": "korean",
+   "native": "김치",
+   "pronunciation": "KIM-chee",
+   "clue": "Koreans say it for the camera.",
+   "meaning": "Spicy fermented vegetables, often cabbage",
+   "origin": "From Korean gimchi, from an older word meaning “soaked vegetables”.",
+   "culture": "Families gather to make a winter's supply together in a custom called gimjang, which UNESCO recognised in 2013."
+  }
+ },
+ {
+  "slug": "word-bamboo",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "bamboo",
+   "language": "malay",
+   "native": "bambu",
+   "pronunciation": "bam-BOO",
+   "clue": "A grass that thinks it is a tree.",
+   "meaning": "A tall, woody, fast-growing grass",
+   "origin": "Through Dutch or Portuguese, probably from Malay bambu.",
+   "culture": "Some species can grow close to a metre in a day. It serves as scaffolding, paper, furniture and dinner."
+  }
+ },
+ {
+  "slug": "word-sarong",
+  "difficulty": "hard",
+  "pool": "practice",
+  "data": {
+   "word": "sarong",
+   "language": "malay",
+   "native": "sarung",
+   "pronunciation": "suh-RONG",
+   "clue": "One cloth, no buttons, many knots.",
+   "meaning": "A length of fabric wrapped around the waist",
+   "origin": "From Malay sarung, “sheath, covering”.",
+   "culture": "Men and women wear versions of it from Yemen to Fiji, and it doubles as a blanket, a cradle or a bag."
+  }
+ },
+ {
+  "slug": "word-gong",
+  "difficulty": "easy",
+  "pool": "practice",
+  "data": {
+   "word": "gong",
+   "language": "malay",
+   "native": "gong",
+   "pronunciation": "gong",
+   "clue": "Dinner is served.",
+   "meaning": "A metal disc that rings when struck",
+   "origin": "From Malay or Javanese gong, which imitates its sound.",
+   "culture": "In a Javanese gamelan orchestra the largest gong is the most respected instrument, and some have names of their own."
+  }
+ },
+ {
+  "slug": "word-batik",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "batik",
+   "language": "javanese",
+   "native": "bathik",
+   "pronunciation": "buh-TEEK",
+   "clue": "Wax first, dye second.",
+   "meaning": "Cloth patterned with wax and dye",
+   "origin": "From Javanese bathik.",
+   "culture": "Indonesians celebrate National Batik Day on 2 October. Some patterns were once reserved for the royal courts."
+  }
+ },
+ {
+  "slug": "word-tattoo",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "tattoo",
+   "language": "samoan",
+   "native": "tatau",
+   "pronunciation": "ta-TOO",
+   "clue": "Permanent, unless you have a laser.",
+   "meaning": "A design made by putting ink into the skin",
+   "origin": "From Polynesian tatau or tatu, recorded by Captain Cook's crew in 1769.",
+   "culture": "A traditional Samoan peʻa covers a man from waist to knee and is applied by hand with combs over several days."
+  }
+ },
+ {
+  "slug": "word-taboo",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "taboo",
+   "language": "tongan",
+   "native": "tapu",
+   "pronunciation": "tuh-BOO",
+   "clue": "Don't even mention it.",
+   "meaning": "Forbidden by custom",
+   "origin": "From Tongan tapu, “sacred, forbidden”.",
+   "culture": "Captain Cook noted it in Tonga in 1777. The idea joins the holy and the prohibited, as Māori tapu still does."
+  }
+ },
+ {
+  "slug": "word-ukulele",
+  "difficulty": "medium",
+  "pool": "practice",
+  "data": {
+   "word": "ukulele",
+   "language": "hawaiian",
+   "native": "ʻukulele",
+   "pronunciation": "yoo-kuh-LAY-lee",
+   "clue": "A jumping flea with four strings.",
+   "meaning": "A small four-stringed guitar",
+   "origin": "From Hawaiian ʻuku, “flea”, and lele, “jump”.",
+   "culture": "Portuguese immigrants brought its ancestor to Hawaii in 1879. The name may describe a player's quick fingers."
+  }
+ },
+ {
+  "slug": "word-aloha",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "aloha",
+   "language": "hawaiian",
+   "native": "aloha",
+   "pronunciation": "uh-LOH-hah",
+   "clue": "Hello and goodbye, on one shirt.",
+   "meaning": "A greeting that also means love and compassion",
+   "origin": "From Hawaiian aloha, “love, affection, peace”.",
+   "culture": "Hawaii has written the “Aloha Spirit” into state law, asking officials to act with kindness and patience."
+  }
+ },
+ {
+  "slug": "word-hula",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "hula",
+   "language": "hawaiian",
+   "native": "hula",
+   "pronunciation": "HOO-luh",
+   "clue": "Hands that tell a story.",
+   "meaning": "A Hawaiian dance with song or chant",
+   "origin": "From Hawaiian hula.",
+   "culture": "Missionaries discouraged it in public in the 1800s. King Kalākaua brought it back, and the Merrie Monarch Festival bears his nickname."
+  }
+ },
+ {
+  "slug": "word-kiwi",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "kiwi",
+   "language": "maori",
+   "native": "kiwi",
+   "pronunciation": "KEE-wee",
+   "clue": "A bird, a fruit and a nation.",
+   "meaning": "A flightless bird of New Zealand",
+   "origin": "From Māori kiwi, probably an imitation of the male's call.",
+   "culture": "New Zealand growers renamed the Chinese gooseberry “kiwifruit” in 1959 to help it sell overseas."
+  }
+ },
+ {
+  "slug": "word-koala",
+  "difficulty": "easy",
+  "pool": "practice",
+  "data": {
+   "word": "koala",
+   "language": "dharug",
+   "native": "gula",
+   "pronunciation": "koh-AH-luh",
+   "clue": "Not a bear. Asleep most of the day.",
+   "meaning": "A tree-living marsupial that eats eucalyptus",
+   "origin": "From Dharug gula, a language of the Sydney area.",
+   "culture": "Dharug also gave English dingo, wallaby and boomerang. Its speakers' descendants are teaching the language again."
+  }
+ },
+ {
+  "slug": "word-dingo",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "dingo",
+   "language": "dharug",
+   "native": "dingu",
+   "pronunciation": "DING-goh",
+   "clue": "Australia's wild dog.",
+   "meaning": "A wild dog of Australia",
+   "origin": "From Dharug dingu, a tame dog. The wild one had a different name, warrigal.",
+   "culture": "Dingoes arrived with seafarers several thousand years ago, so they are relative newcomers to Australia."
+  }
+ },
+ {
+  "slug": "word-wombat",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "wombat",
+   "language": "dharug",
+   "native": "wambad",
+   "pronunciation": "WOM-bat",
+   "clue": "A digger with cube-shaped droppings.",
+   "meaning": "A burrowing Australian marsupial",
+   "origin": "From Dharug wambad.",
+   "culture": "Its pouch faces backwards, so that a digging mother does not fill it with soil."
+  }
+ },
+ {
+  "slug": "word-banana",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "banana",
+   "language": "wolof",
+   "native": "banaana",
+   "pronunciation": "buh-NAH-nuh",
+   "clue": "Yellow, curved, already wrapped.",
+   "meaning": "A long, curved tropical fruit",
+   "origin": "Through Portuguese or Spanish, from a West African language, probably Wolof banaana.",
+   "culture": "The plant was first farmed in New Guinea and Southeast Asia. It took its best-known name from Africa on the way west."
+  }
+ },
+ {
+  "slug": "word-impala",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "impala",
+   "language": "zulu",
+   "native": "impala",
+   "pronunciation": "im-PAH-luh",
+   "clue": "It can leap three metres high.",
+   "meaning": "A graceful African antelope",
+   "origin": "From Zulu impala.",
+   "culture": "Impala are the most numerous antelopes in many southern African parks, where guides treat them as part of the scenery."
+  }
+ },
+ {
+  "slug": "word-tomato",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "tomato",
+   "language": "nahuatl",
+   "native": "tomatl",
+   "pronunciation": "tuh-MAH-toh",
+   "clue": "Is it a fruit? Discuss.",
+   "meaning": "A red, juicy fruit used as a vegetable",
+   "origin": "Through Spanish tomate, from Nahuatl tomatl.",
+   "culture": "Nahuatl nouns often end in -tl, which Spanish turned into -te. Chocolate, avocado and coyote made the same journey."
+  }
+ },
+ {
+  "slug": "word-coyote",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "coyote",
+   "language": "nahuatl",
+   "native": "coyōtl",
+   "pronunciation": "ky-OH-tee",
+   "clue": "A howl in the desert.",
+   "meaning": "A small wild dog of North America",
+   "origin": "Through Spanish, from Nahuatl coyōtl.",
+   "culture": "Coyoacán, the Mexico City district where Frida Kahlo lived, means “place of the coyotes”."
+  }
+ },
+ {
+  "slug": "word-chilli",
+  "difficulty": "medium",
+  "pool": "practice",
+  "data": {
+   "word": "chilli",
+   "language": "nahuatl",
+   "native": "chīlli",
+   "pronunciation": "CHIL-ee",
+   "clue": "Small, red and not to be rubbed in your eyes.",
+   "meaning": "A hot-tasting pepper pod",
+   "origin": "From Nahuatl chīlli, through Spanish.",
+   "culture": "People in Mexico were eating chillies more than six thousand years ago. India met them only after 1500."
+  }
+ },
+ {
+  "slug": "word-puma",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "puma",
+   "language": "quechua",
+   "native": "puma",
+   "pronunciation": "PYOO-muh",
+   "clue": "One cat with too many names.",
+   "meaning": "A large wild cat of the Americas",
+   "origin": "From Quechua puma, through Spanish.",
+   "culture": "It is also called the cougar and the mountain lion. The Inca city of Cusco is said to have been laid out in its shape."
+  }
+ },
+ {
+  "slug": "word-condor",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "condor",
+   "language": "quechua",
+   "native": "kuntur",
+   "pronunciation": "KON-dor",
+   "clue": "It rides the winds of the Andes.",
+   "meaning": "A very large South American vulture",
+   "origin": "From Quechua kuntur, through Spanish.",
+   "culture": "Its wings can span over three metres. In Andean belief it links the upper world of the gods with this one."
+  }
+ },
+ {
+  "slug": "word-llama",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "llama",
+   "language": "quechua",
+   "native": "llama",
+   "pronunciation": "LAH-muh",
+   "clue": "It spits when it is annoyed.",
+   "meaning": "A woolly pack animal of the Andes",
+   "origin": "From Quechua llama, through Spanish.",
+   "culture": "The Inca had no wheeled transport, so llama caravans carried freight along some 40,000 kilometres of road."
+  }
+ },
+ {
+  "slug": "word-quinoa",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "quinoa",
+   "language": "quechua",
+   "native": "kinwa",
+   "pronunciation": "KEEN-wah",
+   "clue": "A supermarket star that isn't quite a grain.",
+   "meaning": "A protein-rich seed from the Andes",
+   "origin": "From Quechua kinwa, through Spanish.",
+   "culture": "Andean farmers have grown it for thousands of years. Its seeds have a bitter, soapy coat that keeps birds away."
+  }
+ },
+ {
+  "slug": "word-hammock",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "hammock",
+   "language": "taino",
+   "native": "hamaka",
+   "pronunciation": "HAM-uk",
+   "clue": "Two trees and an afternoon.",
+   "meaning": "A hanging bed of net or cloth",
+   "origin": "Through Spanish hamaca, from Taíno.",
+   "culture": "Columbus's crew saw them in the Bahamas in 1492. European navies soon adopted them, because they stay level at sea."
+  }
+ },
+ {
+  "slug": "word-canoe",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "canoe",
+   "language": "taino",
+   "native": "kanowa",
+   "pronunciation": "kuh-NOO",
+   "clue": "Paddle on one side, then the other.",
+   "meaning": "A narrow, open boat moved with paddles",
+   "origin": "Through Spanish canoa, from an Arawakan language of the Caribbean.",
+   "culture": "It was among the first words from the Americas to enter a European language, and appears in Columbus's reports."
+  }
+ },
+ {
+  "slug": "word-raccoon",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "raccoon",
+   "language": "powhatan",
+   "native": "aroughcun",
+   "pronunciation": "ra-KOON",
+   "clue": "A masked bandit at the bins.",
+   "meaning": "A North American mammal with a black face mask",
+   "origin": "From Powhatan aroughcun, often explained as “one who scratches with its hands”.",
+   "culture": "John Smith wrote the word down in Virginia around 1608, in several spellings. Powhatan itself stopped being spoken in the 1700s."
+  }
+ },
+ {
+  "slug": "word-piranha",
+  "difficulty": "hard",
+  "pool": "practice",
+  "data": {
+   "word": "piranha",
+   "language": "tupi",
+   "native": "piranha",
+   "pronunciation": "pih-RAH-nuh",
+   "clue": "Small fish, big reputation.",
+   "meaning": "A sharp-toothed South American river fish",
+   "origin": "Through Portuguese, from Old Tupi, probably pirá, “fish”, and a word for “tooth” or “cut”.",
+   "culture": "Tupi was once the common tongue of coastal Brazil and left its mark on thousands of Brazilian place names."
+  }
+ },
+ {
+  "slug": "word-jaguar",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "jaguar",
+   "language": "tupi",
+   "native": "îagûara",
+   "pronunciation": "JAG-wahr",
+   "clue": "The largest cat in the Americas.",
+   "meaning": "A large spotted cat of the Americas",
+   "origin": "Through Portuguese, from Old Tupi îagûara, “beast of prey”.",
+   "culture": "The word originally covered other predators too. When dogs arrived, Tupi speakers used it for them as well."
+  }
+ },
+ {
+  "slug": "word-bagel",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "bagel",
+   "language": "yiddish",
+   "native": "בייגל",
+   "pronunciation": "BAY-gul",
+   "clue": "Boiled, then baked, never without its hole.",
+   "meaning": "A dense ring-shaped bread roll",
+   "origin": "From Yiddish beygl, from an old German word for “ring”.",
+   "culture": "Records from Kraków mention bagels in 1610. A hole let sellers carry them on a string or a stick."
+  }
+ },
+ {
+  "slug": "word-klutz",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "klutz",
+   "language": "yiddish",
+   "native": "קלאָץ",
+   "pronunciation": "kluts",
+   "clue": "Mind the vase.",
+   "meaning": "A clumsy person",
+   "origin": "From Yiddish klots, “wooden block”, from German.",
+   "culture": "Yiddish gave American English a small orchestra of insults, including schmuck, schlemiel and nudnik."
+  }
+ },
+ {
+  "slug": "word-kosher",
+  "difficulty": "medium",
+  "pool": "practice",
+  "data": {
+   "word": "kosher",
+   "language": "yiddish",
+   "native": "כּשר",
+   "pronunciation": "KOH-shur",
+   "clue": "Fit to eat, or simply above board.",
+   "meaning": "Prepared under Jewish dietary law, or legitimate",
+   "origin": "Through Yiddish kosher, from Hebrew kāshēr, “fit, proper”.",
+   "culture": "Jewish law covers far more than food. A scroll, a contract or a ritual bath can also be kosher."
+  }
+ },
+ {
+  "slug": "word-amen",
+  "difficulty": "easy",
+  "pool": "practice",
+  "data": {
+   "word": "amen",
+   "language": "hebrew",
+   "native": "אמן",
+   "pronunciation": "ah-MEN",
+   "clue": "The last word, in many languages.",
+   "meaning": "A word of agreement at the end of a prayer",
+   "origin": "From Hebrew āmēn, “truly, so be it”.",
+   "culture": "Jews, Christians and Muslims all say it, which makes it one of the most widely shared words on Earth."
+  }
+ },
+ {
+  "slug": "word-polka",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "polka",
+   "language": "czech",
+   "native": "polka",
+   "pronunciation": "POL-kuh",
+   "clue": "One-two-three-hop.",
+   "meaning": "A lively dance in two-time",
+   "origin": "From Czech polka, perhaps from půlka, “half”, for its half-steps.",
+   "culture": "It swept from Bohemia to Paris and London in the 1840s. The fashion was strong enough to sell hats, jackets and polka dots."
+  }
+ },
+ {
+  "slug": "word-pistol",
+  "difficulty": "medium",
+  "pool": "practice",
+  "data": {
+   "word": "pistol",
+   "language": "czech",
+   "native": "píšťala",
+   "pronunciation": "PIS-tul",
+   "clue": "Named, perhaps, after a whistle.",
+   "meaning": "A small firearm held in one hand",
+   "origin": "Possibly from Czech píšťala, “whistle, pipe”, through German and French.",
+   "culture": "Hussite armies in 1420s Bohemia used early hand-guns. The same wars probably gave us “howitzer”, from Czech houfnice."
+  }
+ },
+ {
+  "slug": "word-sherpa",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "sherpa",
+   "language": "tibetan",
+   "native": "ཤར་པ",
+   "pronunciation": "SHUR-puh",
+   "clue": "“People from the east”, at home on high ground.",
+   "meaning": "A Himalayan people known for mountaineering",
+   "origin": "From Tibetan shar, “east”, and pa, “people”.",
+   "culture": "Sherpa is an ethnic group, a language and a surname. Tenzing Norgay, who reached Everest's summit in 1953, was Sherpa."
+  }
+ },
+ {
+  "slug": "word-panda",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "panda",
+   "language": "nepali",
+   "native": "पाण्डा",
+   "pronunciation": "PAN-duh",
+   "clue": "Black, white and a fan of bamboo.",
+   "meaning": "A bamboo-eating mammal of Asia",
+   "origin": "Probably from Nepali, in connection with the red panda.",
+   "culture": "The red panda had the name first. The giant panda took it over in the early 1900s, and the two are not close relatives."
+  }
+ },
+ {
+  "slug": "word-yeti",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "yeti",
+   "language": "tibetan",
+   "native": "གཡའ་དྲེད",
+   "pronunciation": "YET-ee",
+   "clue": "Footprints in the snow, no photos.",
+   "meaning": "A large hairy creature of Himalayan legend",
+   "origin": "From Sherpa and Tibetan yeh-teh, an animal of rocky places.",
+   "culture": "“Abominable snowman” came from a journalist's loose translation in 1921, a famous reminder to check your sources."
+  }
+ },
+ {
+  "slug": "word-chaos",
+  "difficulty": "medium",
+  "pool": "daily",
+  "data": {
+   "word": "chaos",
+   "language": "greek",
+   "native": "χάος",
+   "pronunciation": "KAY-oss",
+   "clue": "Before order, there was this.",
+   "meaning": "Complete disorder",
+   "origin": "From Greek kháos, “gaping void”.",
+   "culture": "In Hesiod it is the first thing to exist. A Flemish chemist later respelled it to make the word “gas”."
+  }
+ },
+ {
+  "slug": "word-panic",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "panic",
+   "language": "greek",
+   "native": "πανικός",
+   "pronunciation": "PAN-ik",
+   "clue": "A god's gift to lost travellers.",
+   "meaning": "Sudden, overwhelming fear",
+   "origin": "From Greek panikós, “of Pan”.",
+   "culture": "The god Pan was blamed for the sudden fright that seizes people, or flocks, in lonely places."
+  }
+ },
+ {
+  "slug": "word-video",
+  "difficulty": "easy",
+  "pool": "daily",
+  "data": {
+   "word": "video",
+   "language": "latin",
+   "native": "video",
+   "pronunciation": "VID-ee-oh",
+   "clue": "“I see”, on every screen.",
+   "meaning": "A recording of moving pictures",
+   "origin": "From Latin videō, “I see”, on the model of audio, “I hear”.",
+   "culture": "It is a whole Latin sentence in one word. Caesar's “veni, vidi, vici” uses its past tense."
+  }
+ },
+ {
+  "slug": "word-alibi",
+  "difficulty": "hard",
+  "pool": "daily",
+  "data": {
+   "word": "alibi",
+   "language": "latin",
+   "native": "alibī",
+   "pronunciation": "AL-ih-by",
+   "clue": "“I was somewhere else, officer.”",
+   "meaning": "Proof of having been elsewhere",
+   "origin": "From Latin alibī, “in another place”.",
+   "culture": "English lawyers used it as an adverb first: a suspect was said to have been “alibi”. It became a noun later."
+  }
+ }
+]

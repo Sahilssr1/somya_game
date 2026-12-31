@@ -1,0 +1,25 @@
+.admin { display: grid; gap: 1.1rem; }
+.admin__bar { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: center; }
+.admin .page-head { margin-bottom: 0.5rem; }
+.admin .numbers { margin-block: 0.5rem; }
+.filters { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 0.75rem; align-items: end; }
+.field { display: grid; gap: 0.3rem; align-content: start; width: 100%; }
+.field label { font-size: 0.9063rem; font-weight: 600; color: var(--navy); }
+.check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.875rem; }
+.check input { width: 1.15rem; height: 1.15rem; }
+.file { position: relative; cursor: pointer; }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file:focus-within { outline: 3px solid var(--royal); outline-offset: 3px; }
+.table-scroll { overflow-x: auto; }
+.admin-table { min-width: 48rem; font-size: 0.9375rem; }
+.admin-table.ranks tbody td:is(:first-child, :last-child) { font: inherit; width: auto; }
+.admin-table tbody th { display: table-cell; }
+.admin-table .text-link { text-align: left; }
+.admin-table select { min-width: 11rem; font-size: 0.875rem; }
+.editor { justify-items: stretch; }
+.editor__meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem; }
+.field--full { grid-column: 1 / -1; }
+.editor details { border: 1px solid var(--line); border-radius: var(--radius); padding: 0 1rem; }
+.editor summary { padding-block: 0.8rem; font-weight: 600; color: var(--navy); cursor: pointer; }
+.editor details .field { margin-bottom: 1rem; }
+@media (max-width: 799px) { .filters { grid-template-columns: 1fr 1fr; } }
