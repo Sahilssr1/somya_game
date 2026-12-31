@@ -299,3 +299,12 @@
 
 .lost-page { display: grid; gap: 1.4rem; justify-items: start; }
 .lost-page__tiles { display: flex; gap: 0.5rem; --t: 4.5rem; }
+
+.voyage-band { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: clamp(27rem, 58vw, 42rem); background: var(--navy); color: #e3e8f0; }
+.voyage-band img { z-index: -2; object-fit: cover; }
+.voyage-band::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(75deg, rgba(8, 13, 24, 0.82), rgba(8, 13, 24, 0.3) 45%, transparent 68%); }
+.voyage-band .wrap { display: grid; gap: 1.1rem; justify-items: start; padding-block: clamp(2.5rem, 6vw, 5rem); }
+.voyage-band h2 { color: #fff; font-size: clamp(2.7rem, 6.4vw, 5.2rem); }
+.voyage-band p { max-width: 27rem; font-size: 1.125rem; }
+@media (max-width: 699px) { .voyage-band::before { background: linear-gradient(0deg, rgba(8, 13, 24, 0.92), rgba(8, 13, 24, 0.5) 45%, transparent 75%); } }
+.header__nav { gap: clamp(0.9rem, 1.8vw, 1.7rem); }

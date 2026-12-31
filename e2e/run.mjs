@@ -18,6 +18,8 @@ const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 /** E2E_3D=1 plays with the 3D scenes switched on, drawn in software, and checks that each one opens. */
 const THREE_D = process.env.E2E_3D === "1";
 const browser = await chromium.launch(THREE_D ? { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] } : {});
+/** The voyage needs WebGL, which this browser draws in software. */
+const seaBrowser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const failures = [];
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 664 };
@@ -28,8 +30,8 @@ function check(ok, what) {
     console.log("  FAIL", what);
   }
 }
-async function context(viewport, extra = {}) {
-  const c = await browser.newContext({ viewport, hasTouch: viewport.width < 600, permissions: ["clipboard-read", "clipboard-write"], ...extra });
+async function context(viewport, extra = {}, from = browser) {
+  const c = await from.newContext({ viewport, hasTouch: viewport.width < 600, permissions: ["clipboard-read", "clipboard-write"], ...extra });
   c.setDefaultTimeout(THREE_D ? 45_000 : 12_000);
   if (THREE_D) await c.addInitScript(() => location.protocol.startsWith("http") && localStorage.setItem("lq-3d", "on"));
   c.expected = [];
@@ -325,6 +327,92 @@ const scenarios = {
     await audit(page, "404");
   },
 
+  async "Full screen: real, and pinned where the browser has none"() {
+    const page = await open(await context(DESKTOP), "/play/phrase-detective");
+    await page.getByRole("button", { name: "Full screen" }).click();
+    await page.getByRole("button", { name: "Leave full screen" }).waitFor();
+    check(await page.evaluate(() => document.fullscreenElement?.classList.contains("game")), "the game fills the screen");
+    await page.getByRole("button", { name: "Leave full screen" }).click();
+    await page.getByRole("button", { name: "Full screen" }).waitFor();
+    const phone = await open(await context(PHONE), "/play/lingoword");
+    await phone.evaluate(() => Object.defineProperty(document, "fullscreenEnabled", { value: false }));
+    await phone.getByRole("button", { name: "Full screen" }).tap();
+    const box = await phone.locator(".game").boundingBox();
+    check(box.y === 0 && box.height === PHONE.height, "the pinned game covers the window");
+    await audit(phone, "pinned game");
+    await phone.getByRole("button", { name: "Leave full screen" }).tap();
+    check(!(await phone.evaluate(() => document.documentElement.classList.contains("has-pinned"))), "leaving unlocks the page");
+  },
+
+  async "The Lost Lexicon: sail, fight, solve, open the chest, resume"() {
+    const c = await context({ width: 960, height: 600 }, {}, seaBrowser);
+    c.setDefaultTimeout(60_000);
+    await c.addInitScript(() => location.protocol.startsWith("http") && localStorage.setItem("lq-voyage-quality", "low"));
+    const page = await open(c, "/voyage?test");
+    await page.getByRole("button", { name: "Set sail" }).waitFor();
+    await audit(page, "voyage title");
+    await page.getByRole("button", { name: "Set sail" }).click();
+    await page.getByText("Every language keeps a word").waitFor();
+    // Runs the world by hand: software rendering is far too slow to sail in real time.
+    const run = (seconds, until) =>
+      page.evaluate(([s, u]) => { const v = window.voyage; for (let i = 0; i < s * 30; i++) { v.step(1 / 30); if (u && v.hud.phase === u && !v.hud.cinematic) break; } return v.hud.phase; }, [seconds, until]);
+    await page.getByRole("button", { name: "Skip" }).click();
+    await run(0.2);
+    await page.getByRole("button", { name: "Skip" }).click();
+    await page.getByRole("button", { name: "Got it" }).click();
+    const before = await page.evaluate(() => window.voyage.debug());
+    await page.keyboard.down("w");
+    await run(4);
+    await page.keyboard.up("w");
+    const after = await page.evaluate(() => window.voyage.debug());
+    check(Math.hypot(after.x - before.x, after.z - before.z) > 12, "the ship sails");
+    await audit(page, "voyage sailing");
+
+    await page.evaluate(() => { const v = window.voyage; v.foeDone = -1; v.ambush(); v.skip(); v.enemy.place(v.ship.position.x + Math.cos(v.ship.heading) * 45, v.ship.position.z - Math.sin(v.ship.heading) * 45, v.ship.heading); });
+    await page.getByRole("button", { name: /Fire port/ }).waitFor();
+    await audit(page, "voyage battle");
+    await page.keyboard.press("q");
+    await run(2.5);
+    check((await page.evaluate(() => window.voyage.enemy.hull)) < 70, "a broadside at close range does damage");
+    await page.evaluate(() => { const v = window.voyage; v.enemy.hull = 0; v.checkHulls(); });
+    await run(8, "sail");
+
+    // The duel: miss the first swing, then parry and strike until he yields.
+    await page.evaluate(() => { const v = window.voyage; v.board(); v.skip(); });
+    await page.getByRole("button", { name: /Parry/ }).waitFor();
+    await audit(page, "voyage duel");
+    const duel = await page.evaluate(() => {
+      const v = window.voyage; let lostLife = false;
+      for (let i = 0; i < 3600 && v.hud.phase === "duel" && !(v.duel.foe <= 0); i++) {
+        v.step(1 / 60);
+        if (!lostLife) { lostLife = v.duel.you < 4; continue; }
+        if (v.duel.state === "wind" && v.duel.left < 0.3) v.act("parry");
+        if (v.duel.state === "open") v.act("strike");
+      }
+      return { lostLife, foe: v.duel.foe, you: v.duel.you };
+    });
+    check(duel.lostLife && duel.foe === 0 && duel.you === 3, `duel ends as it should: ${JSON.stringify(duel)}`);
+    await run(6, "sail");
+
+    await page.evaluate(() => window.voyage.hasten());
+    check((await run(12, "puzzle")) === "puzzle", "arriving opens the word");
+    await page.locator(".v-word .keyboard").waitFor();
+    await audit(page, "voyage word");
+    await page.keyboard.type((await answers(page)).word);
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => window.voyage.hud.phase === "reward");
+    await run(12);
+    await page.getByRole("heading", { name: "The First Page" }).waitFor();
+    await page.getByText("Landfall").first().waitFor();
+    await audit(page, "voyage treasure");
+    await shot(page, "voyage-treasure", false);
+    await page.getByRole("button", { name: "Sail on to Whispering Falls" }).click();
+    await run(8, "sail");
+    check((await page.evaluate(() => window.voyage.debug().island)) === 1, "the next island is the goal");
+    await page.goto(`${BASE}/voyage?test`);
+    await page.getByRole("button", { name: "Sail on to Whispering Falls" }).waitFor();
+  },
+
   async "Admin: sign in, edit, validate, schedule"() {
     if (!process.env.ADMIN_PASSWORD) return console.log("  skipped: set ADMIN_PASSWORD");
     const c = await context(DESKTOP);
@@ -406,6 +494,7 @@ await Promise.all(
   }),
 );
 await browser.close();
+await seaBrowser.close();
 await db.end();
 console.log(failures.length ? `\n${failures.length} failures` : "\nAll browser checks passed");
 process.exit(failures.length ? 1 : 0);

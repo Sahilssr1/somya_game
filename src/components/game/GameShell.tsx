@@ -7,6 +7,7 @@ import { DIFFICULTY_INFO, MODE_INFO } from "@/lib/modes";
 import { play } from "@/lib/sound";
 import { DIFFICULTIES, type DetectiveView, type Difficulty, type ExplorerView, type Kind, type LostView, type Mode, type Move, type SessionView, type WordView } from "@/lib/types";
 import { ArrowRight, Help } from "../icons";
+import { FullscreenButton } from "../Fullscreen";
 import { Toggle3d } from "../Scene";
 import { Level, LoadError } from "../ui";
 import { DetectiveGame } from "./DetectiveGame";
@@ -34,6 +35,7 @@ export function GameShell({ mode, kind, day, level }: Props) {
   /** The result waits until the last tiles have turned over. */
   const [showResult, setShowResult] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const root = useRef<HTMLDivElement>(null);
   const help = useRef<HTMLDialogElement>(null);
   const resultBox = useRef<HTMLDivElement>(null);
   const inFlight = useRef(false);
@@ -132,7 +134,7 @@ export function GameShell({ mode, kind, day, level }: Props) {
   const props = session ? { session, busy, move, say, tell } : null;
   const where = kind === "practice" ? "Practice" : session?.number ? `No. ${session.number}` : kind === "daily" ? "Today's puzzle" : "";
   return (
-    <div className={`game wrap game--${mode} ${phase === "playing" && session?.status === "active" ? "is-active" : ""}`}>
+    <div ref={root} className={`game wrap game--${mode} ${phase === "playing" && session?.status === "active" ? "is-active" : ""}`}>
       <header className="game__head">
         <div>
           <h1>{info.name}</h1>
@@ -144,6 +146,7 @@ export function GameShell({ mode, kind, day, level }: Props) {
         </div>
         <div className="game__tools">
         <Toggle3d />
+        <FullscreenButton target={root} />
         <button type="button" className="icon-btn" onClick={() => help.current?.showModal()} aria-label="Rules">
           <Help size={24} />
         </button>

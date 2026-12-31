@@ -1,6 +1,7 @@
 import { SolutionCard } from "@/components/game/Result";
 import { HeroScene } from "@/components/site/HeroScene";
 import { SomyaBand } from "@/components/site/Somya";
+import { VoyageBand } from "@/components/site/VoyageBand";
 import { Featured, HeroActions, TodayBoard, YourRecord } from "@/components/site/Today";
 import { SITE_URL, SOMYA_LINKS } from "@/lib/site";
 import type { Solution } from "@/lib/types";
@@ -47,6 +48,7 @@ export default function Home() {
         </div>
       </section>
       <TodayBoard />
+      <VoyageBand />
       <YourRecord />
       <Featured />
       <section className="wrap example" aria-labelledby="example-title">

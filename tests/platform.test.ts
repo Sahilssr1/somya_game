@@ -18,6 +18,7 @@ import { choose, forgetSchedule } from "@/server/services/schedule";
 import * as players from "@/server/services/players";
 import * as play from "@/server/services/play";
 import * as boards from "@/server/services/boards";
+import * as voyage from "@/server/services/voyage";
 import * as admin from "@/server/services/admin";
 import { POST as startRoute } from "@/app/api/play/route";
 
@@ -178,6 +179,16 @@ describe("playing", () => {
       expect(row.ok).toBe(true);
     }
   });
+  it("never deals the puzzle that was just skipped", async () => {
+    const p = await newPlayer();
+    let last = "";
+    for (let i = 0; i < 40; i++) {
+      const s = await play.start(p, { mode: "lingoword", kind: "practice", difficulty: "hard", fresh: true });
+      const [{ puzzle_id }] = await conn.query<{ puzzle_id: string }>("select puzzle_id from sessions where id = $1", [s.id]);
+      expect(puzzle_id).not.toBe(last);
+      last = puzzle_id;
+    }
+  });
   it("offers practice in every game at every level", async () => {
     const p = await newPlayer();
     for (const mode of MODES) for (const difficulty of ["easy", "medium", "hard"] as const) expect((await play.start(p, { mode, kind: "practice", difficulty })).difficulty).toBe(difficulty);
@@ -300,6 +311,41 @@ describe("HTTP rules", () => {
       expect(text).not.toContain(slug);
       expect(text).not.toContain(data.culture ?? data.questions[0].answer);
     }
+  });
+});
+
+describe("The Lost Lexicon", () => {
+  const word = async (p: players.Player, win = true) => finish(p, await play.start(p, { mode: "lingoword", kind: "practice", difficulty: "easy", fresh: true }), win);
+  it("opens islands in order, once for each solved word", async () => {
+    const p = await newPlayer();
+    expect(await voyage.voyageProgress(null)).toMatchObject({ island: 0 });
+    const first = await word(p);
+    await expect(voyage.claimIsland(p, 1, first.id)).rejects.toThrow("earlier islands");
+    const after = await voyage.claimIsland(p, 0, first.id);
+    expect(after).toMatchObject({ island: 1, treasures: [{ island: 0 }] });
+    expect(after.unlocked.map((a) => a.key)).toEqual(["landfall"]);
+    // Sending the same claim twice changes nothing; using the word again elsewhere is refused.
+    expect((await voyage.claimIsland(p, 0, first.id)).island).toBe(1);
+    await expect(voyage.claimIsland(p, 1, first.id)).rejects.toThrow("already won");
+  });
+  it("refuses lost, unfinished, daily and borrowed words", async () => {
+    const p = await newPlayer();
+    const lostWord = await word(p, false);
+    await expect(voyage.claimIsland(p, 0, lostWord.id)).rejects.toThrow("Solve this island");
+    const open = await play.start(p, { mode: "lingoword", kind: "practice", fresh: true });
+    await expect(voyage.claimIsland(p, 0, open.id)).rejects.toThrow("Solve this island");
+    await expect(voyage.claimIsland(p, 0, (await daily(p, "lingoword")).id)).rejects.toThrow("Solve this island");
+    const other = await newPlayer();
+    const theirs = await word(other);
+    await expect(voyage.claimIsland(p, 0, theirs.id)).rejects.toThrow("Solve this island");
+  });
+  it("finishes with an achievement and can start again", async () => {
+    const p = await newPlayer();
+    let state = await voyage.voyageProgress(p);
+    for (let i = 0; i < 5; i++) state = await voyage.claimIsland(p, i, (await word(p)).id);
+    expect(state.island).toBe(5);
+    expect(state.unlocked.map((a) => a.key)).toEqual(["lexicon"]);
+    expect((await voyage.restartVoyage(p)).island).toBe(0);
   });
 });
 

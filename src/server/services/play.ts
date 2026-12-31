@@ -144,7 +144,10 @@ async function startPractice(conn: Db, player: Player, request: StartRequest): P
     [player.id, request.mode, difficulty],
   );
   if (open && !request.fresh) return view(open, conn);
-  await conn.query("delete from sessions where player_id = $1 and mode = $2 and kind = 'practice' and status = 'active'", [player.id, request.mode]);
+  const skipped = await conn.query<{ puzzle_id: string }>(
+    "delete from sessions where player_id = $1 and mode = $2 and kind = 'practice' and status = 'active' returning puzzle_id",
+    [player.id, request.mode],
+  );
 
   const [puzzle] = await conn.query<PuzzleRow>(
     `select p.* from puzzles p
@@ -152,8 +155,8 @@ async function startPractice(conn: Db, player: Player, request: StartRequest): P
      where p.mode = $2 and p.status = 'published' and ($3::text is null or p.difficulty = $3)
        and not exists (select 1 from daily_schedule d where d.puzzle_id = p.id and d.day >= $4)
        and (p.pool = 'practice' or exists (select 1 from daily_schedule d where d.puzzle_id = p.id and d.day < $4))
-     order by seen.at asc nulls first, random() limit 1`,
-    [player.id, request.mode, difficulty, puzzleDay()],
+     order by p.id = any($5::uuid[]), seen.at asc nulls first, random() limit 1`,
+    [player.id, request.mode, difficulty, puzzleDay(), skipped.map((s) => s.puzzle_id)],
   );
   if (!puzzle) throw new HttpError(404, "There are no practice puzzles at this level yet. Try another level.", "no_puzzle");
   const id = await insertSession(conn, player, puzzle, "practice", null);

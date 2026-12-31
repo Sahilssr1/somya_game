@@ -196,3 +196,12 @@
 .case-review h3 { font: 400 1.3rem/1.35 var(--serif); }
 .result__foot { display: grid; gap: 0.75rem; padding-top: 1.35rem; border-top: 1px solid var(--line); }
 .result__foot nav { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.35rem; }
+
+/* Full screen: the real thing, and the pinned stand-in for iPhones */
+.game:fullscreen, .game.is-pinned { width: 100%; max-width: none; margin: 0; padding-inline: max(1rem, calc((100vw - 73rem) / 2)); overflow-y: auto; background: var(--ivory); }
+.game:fullscreen::backdrop { background: var(--ivory); }
+.is-pinned { position: fixed !important; inset: 0; z-index: 50; height: 100dvh !important; padding-top: env(safe-area-inset-top); }
+html.has-pinned { overflow: hidden; }
+.game:is(:fullscreen, .is-pinned) .toast { top: 1rem; }
+@media (min-width: 900px) and (min-height: 700px) { .game:is(:fullscreen, .is-pinned) .board { --size: min(4.8rem, calc((100dvh - 27.5rem) / 6 - 0.4rem)); } }
+@media (max-width: 420px) { .game__tools .icon-btn { width: 2.5rem; } }

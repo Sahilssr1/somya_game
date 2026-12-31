@@ -54,6 +54,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { key: "no-hints-hard", name: "No Dictionary", description: "Solve a hard puzzle without any hints.", glyph: "Ж" },
   { key: "ten-languages", name: "Ten Tongues", description: "Solve puzzles in ten different languages.", glyph: "ß" },
   { key: "fifty", name: "Well Travelled", description: "Solve fifty puzzles.", glyph: "ñ" },
+  { key: "landfall", name: "Landfall", description: "Open the first treasure chest in The Lost Lexicon.", glyph: "⚓" },
+  { key: "lexicon", name: "Lexicon Restored", description: "Win all five islands of The Lost Lexicon.", glyph: "书" },
   { key: "archivist", name: "Archivist", description: "Solve ten puzzles from the archive.", glyph: "ع" },
 ];
 

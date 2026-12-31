@@ -9,6 +9,9 @@ Four daily language puzzles, playable in real-time 3D or flat.
 | Lost in Translation | Work out what a literally translated idiom means, then where it is from |
 | Phrase Detective | Answer five translation questions, with an optional timer |
 
+**The Lost Lexicon** (`/voyage`) is a cinematic pirate adventure: sail between five islands, fight broadside battles and a sword
+duel, and solve a LingoWord mystery on each island to open its chest. Every game also plays in full screen.
+
 Around them: a daily set at midnight India time, unlimited practice at three levels, an archive, XP and levels, streaks,
 15 achievements, daily and weekly leaderboards, spoiler-free sharing, guest profiles with a sync key, and a content admin.
 
@@ -39,6 +42,14 @@ Before launch, decide on `EPOCH` in `src/lib/calendar.ts`. It is the date of puz
 
 Puzzles live in `content/*.json` and are checked by `npm run content:check`. After launch, use `/admin`: create, edit, import
 and export puzzles, mark them as checked by a linguist, fix a puzzle to a date, and see how many fresh days each game has left.
+
+## The Lost Lexicon
+
+Controls: `W` `S` sail, `A` `D` steer, drag to look, `Q` `E` fire port and starboard, `Q` parry and `Space` strike in the duel,
+`F` full screen, `Space` skip a scene. Phones get on-screen controls.
+
+Graphics are Automatic, Light, Standard or Cinematic. Automatic picks a level for the device, then lowers the resolution if frames
+run slow. Everything in the world is generated in code, so there are no models or textures to license or download.
 
 ## Test
 

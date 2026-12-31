@@ -29,6 +29,22 @@ LingoQuest: Next.js App Router, TypeScript, Postgres, Motion, three.js, plain CS
 `Stage` draws only while something moves, lowers quality when frames run slow, and honours reduced motion (`calm`). The realism
 passes are flags in `src/three/fx.ts`; `localStorage["lq-fx"] = "none"` shows the scene without them.
 
+## The Lost Lexicon (`src/voyage/`)
+
+- Plain three.js, no React inside. `game.ts` runs the story, camera shots, battles and duel, and reports a `Hud` object to
+  `components/voyage/VoyageGame.tsx`, which draws all text and controls in HTML.
+- `islands-data.ts` is the single source for land shape: the terrain mesh, the sea's depth map, collisions and the tests all call
+  `groundHeight`. Changing an island can block a route, so run `tests/voyage.test.ts` after.
+- The sea is a sum of waves computed identically in GLSL and in `Ocean.height`, which ships ride. Change both together.
+- `quality.ts` holds the graphics levels. Without `post`, the renderer tone-maps; with it, `post.ts` does. Never both.
+- An island is won only through `claimIsland`, which checks a solved practice game. The client cannot skip ahead.
+- Open `/voyage?test` to get `window.voyage`, whose `step()`, `skip()` and `hasten()` drive the world from a script.
+- Lathe profiles must run upwards, or their surface faces inwards and vanishes.
+
+## Full screen
+
+`components/Fullscreen.tsx` uses the browser's full screen, and pins the element over the window where there is none (iPhone).
+
 ## Style
 
 Newsreader for display, Geist for text (Somya's brand faces). Ivory, navy, royal blue and gold; Somya's red appears only in its logo,

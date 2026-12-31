@@ -1,5 +1,5 @@
 "use client";
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { SceneFactory, SceneHandle } from "@/three/stage";
 
 const KEY = "lq-3d";
@@ -33,6 +33,8 @@ function snapshot(): boolean {
   }
   return choice === "on" || (choice !== "off" && canRender());
 }
+/** Set where another 3D world is already running, so that games inside it stay flat. */
+export const FlatOnly = createContext(false);
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
@@ -56,7 +58,9 @@ interface Props<P> {
 }
 
 export function Scene<P>({ load, props, className = "", children }: Props<P>) {
-  const wanted = use3d();
+  const flatOnly = useContext(FlatOnly);
+  const able = use3d();
+  const wanted = able && !flatOnly;
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<SceneHandle<P> | null>(null);
   const latest = useRef(props);
