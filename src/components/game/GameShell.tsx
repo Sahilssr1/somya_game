@@ -162,9 +162,8 @@ export function GameShell({ mode, kind, day, level }: Props) {
       </dialog>
 
       {error?.fatal ? <LoadError message={error.message} retry={look} /> : null}
-      {phase === "loading" && !error ? <div className="game__loading" role="status" aria-label="Loading the puzzle" /> : null}
-
-      {phase === "intro" ? (
+      {/* The rules are in the first HTML, so there is something to read while the puzzle loads. */}
+      {phase === "intro" || (phase === "loading" && !error) ? (
         <div className="intro">
           <p className="intro__tagline">{info.tagline}</p>
           <Rules mode={mode} />
@@ -184,8 +183,8 @@ export function GameShell({ mode, kind, day, level }: Props) {
               {error.message}
             </p>
           ) : null}
-          <button type="button" className="btn btn--primary btn--large" onClick={() => begin()} disabled={busy}>
-            {kind === "practice" ? "Start practising" : "Start the puzzle"}
+          <button type="button" className="btn btn--primary btn--large" onClick={() => begin()} disabled={busy || phase === "loading"}>
+            {phase === "loading" ? "Loading" : kind === "practice" ? "Start practising" : "Start the puzzle"}
             <ArrowRight />
           </button>
         </div>

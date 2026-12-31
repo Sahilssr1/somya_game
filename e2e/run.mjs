@@ -48,7 +48,11 @@ const answers = async (page) => {
   );
   return rows[0].data;
 };
-const shot = (page, name, fullPage = true) => page.screenshot({ path: `${OUT}${THREE_D ? "3d-" : ""}${name}.png`, fullPage });
+const shot = async (page, name, fullPage = true) => {
+  const picture = page.screenshot({ path: `${OUT}${THREE_D ? "3d-" : ""}${name}.png`, fullPage, ...(THREE_D ? { timeout: 8_000 } : {}) });
+  // Pictures are for people to look at. Software rendering can be too busy animating to hand one over.
+  await (THREE_D ? picture.catch(() => console.log(`  no picture of ${name}`)) : picture);
+};
 async function audit(page, name) {
   await page.waitForTimeout(THREE_D ? 2500 : 700);
   const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

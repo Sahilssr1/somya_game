@@ -1,6 +1,6 @@
 /**
- * Newsreader and Geist are Somya's own typefaces. The Noto faces cover the scripts used in puzzles:
- * each is split by unicode range and not preloaded, so a browser downloads one only when it needs it.
+ * Newsreader and Geist are Somya's own typefaces. The Noto faces cover the scripts used in puzzles.
+ * Every face is split by unicode range, so a browser downloads only what a page shows. `subsets` picks what to preload.
  */
 import {
   Geist, Newsreader, Noto_Naskh_Arabic, Noto_Sans_Canadian_Aboriginal, Noto_Serif_Armenian, Noto_Serif_Bengali, Noto_Serif_Devanagari,
@@ -9,8 +9,8 @@ import {
   Noto_Serif_Thai, Noto_Serif_Tibetan,
 } from "next/font/google";
 
-const display = Newsreader({ subsets: ["latin", "latin-ext", "vietnamese"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-display" });
-const sans = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-sans" });
+const display = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-display" });
+const sans = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 const arabic = Noto_Naskh_Arabic({ subsets: ["arabic"], variable: "--s-arab", preload: false, adjustFontFallback: false });
 const syllabics = Noto_Sans_Canadian_Aboriginal({ subsets: ["canadian-aboriginal"], variable: "--s-cans", preload: false, adjustFontFallback: false });

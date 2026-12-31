@@ -211,7 +211,7 @@ export function Result({ session, onAgain }: { session: SessionView; onAgain: ()
         </ul>
       ) : null}
 
-      {result.counted && player && !player.name ? (
+      {result.counted && result.score > 0 && player && !player.name ? (
         <div className="join">
           <p>Your {result.score.toLocaleString("en-GB")} points count towards today's leaderboard. Pick a name to appear on it.</p>
           <NameForm onDone={set} />

@@ -15,7 +15,15 @@ const SPOKEN: Record<Mark, string> = { correct: "right place", present: "wrong p
 export const FLIP = 0.16;
 
 export function WordGame({ session, view, busy, move, say, tell }: GameProps<WordView>) {
-  const [draft, setDraft] = useState("");
+  const [draft, showDraft] = useState("");
+  /** Read at once by the next key press, which can arrive before React has drawn the last one. */
+  const typed = useRef("");
+  const setDraft = useCallback((word: string) => {
+    typed.current = word;
+    showDraft(word);
+  }, []);
+  /** The word being checked. Letters typed meanwhile wait in `draft` for the next row. */
+  const [pending, setPending] = useState<string | null>(null);
   const [shake, setShake] = useState(0);
   // Rows already on the board when the page opened should not flip again.
   const [settled] = useState(view.guesses.length);
@@ -31,34 +39,40 @@ export function WordGame({ session, view, busy, move, say, tell }: GameProps<Wor
   }, [view.guesses]);
 
   const submit = useCallback(async () => {
-    if (draft.length < view.length) {
+    const word = typed.current;
+    if (word.length < view.length) {
       setShake((n) => n + 1);
       say(`The word has ${view.length} letters.`);
       return;
     }
-    const next = await move({ type: "guess", value: draft });
+    setPending(word);
+    setDraft("");
+    const next = await move({ type: "guess", value: word });
+    setPending(null);
     if (!next) {
+      setDraft(word);
       setShake((n) => n + 1);
       play("wrong");
       return;
     }
-    setDraft("");
     const row = (next.game as WordView).guesses.at(-1)!;
     row.marks.forEach((_, i) => setTimeout(() => play("tile"), i * FLIP * 1000));
     tell(row.marks.map((mark, i) => `${row.word[i].toUpperCase()} ${SPOKEN[mark]}`).join(", "));
-  }, [draft, move, say, tell, view.length]);
+  }, [move, say, tell, setDraft, view.length]);
 
   const press = useCallback(
     (key: string) => {
-      if (busy || over) return;
-      if (key === "enter") void submit();
-      else if (key === "back") setDraft((d) => d.slice(0, -1));
+      if (over) return;
+      if (key === "enter") {
+        if (!busy) void submit();
+      }
+      else if (key === "back") setDraft(typed.current.slice(0, -1));
       else {
         play("key");
-        setDraft((d) => (d.length < view.length ? d + key : d));
+        if (typed.current.length < view.length) setDraft(typed.current + key);
       }
     },
-    [busy, over, submit, view.length],
+    [busy, over, submit, setDraft, view.length],
   );
 
   useEffect(() => {
@@ -100,13 +114,13 @@ export function WordGame({ session, view, busy, move, say, tell }: GameProps<Wor
       <Scene
         load={loadBoard}
         className="scene--board"
-        props={{ cols: view.length, rows: view.maxGuesses, guesses: view.guesses, draft: over ? "" : draft, shake, won: session.status === "won", stagger: FLIP }}
+        props={{ cols: view.length, rows: view.maxGuesses, guesses: view.guesses, draft: over ? "" : (pending ?? draft), shake, won: session.status === "won", stagger: FLIP }}
       >
       <div ref={board} className="board" style={{ "--cols": view.length } as CSSProperties} role="group" aria-label="Your guesses">
         {Array.from({ length: view.maxGuesses }, (_, r) => {
           const guess = view.guesses[r];
           const current = !over && r === view.guesses.length;
-          const text = guess?.word ?? (current ? draft : "");
+          const text = guess?.word ?? (current ? (pending ?? draft) : "");
           return (
             <m.div
               key={current ? `row-${r}-${shake}` : `row-${r}`}

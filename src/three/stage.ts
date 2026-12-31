@@ -202,6 +202,8 @@ export class Stage {
     if (this.cut === 1) {
       this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1));
       this.sun.shadow.mapSize.setScalar(512);
+      this.sun.shadow.normalBias = 0.07;
+      this.sun.shadow.bias = -0.002;
       this.sun.shadow.map?.dispose();
       this.sun.shadow.map = null;
       this.resize();
