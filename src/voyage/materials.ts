@@ -342,6 +342,12 @@ export function createMaterials(q: Quality) {
     skinPale: new MeshPhysicalMaterial({ color: 0xa38672, roughness: 0.62, clearcoat: 0.1, normalMap: rockNormal }),
     coat: new MeshStandardMaterial({ color: 0x1b2a47, roughness: 0.88, normalMap: sailNormal }),
     coatRed: new MeshStandardMaterial({ color: 0x521a18, roughness: 0.86, normalMap: sailNormal }),
+    coatGreen: new MeshStandardMaterial({ color: 0x24402f, roughness: 0.88, normalMap: sailNormal }),
+    coatPlum: new MeshStandardMaterial({ color: 0x40233f, roughness: 0.88, normalMap: sailNormal }),
+    coatAsh: new MeshStandardMaterial({ color: 0x4c4a48, roughness: 0.95, normalMap: sailNormal }),
+    coatInk: new MeshStandardMaterial({ color: 0x0c0d13, roughness: 0.8, normalMap: sailNormal }),
+    coatSand: new MeshStandardMaterial({ color: 0x7a5f3c, roughness: 0.9, normalMap: sailNormal }),
+    skinDark: new MeshPhysicalMaterial({ color: 0x5a3a29, roughness: 0.55, clearcoat: 0.1, normalMap: rockNormal }),
     linen: new MeshStandardMaterial({ color: 0x9a8c72, roughness: 0.95, normalMap: sailNormal }),
     breeches: new MeshStandardMaterial({ color: 0x4f4435, roughness: 0.92, normalMap: sailNormal }),
     waistcoat: new MeshStandardMaterial({ color: 0x6b5530, roughness: 0.75, normalMap: sailNormal }),
@@ -361,6 +367,7 @@ export function createMaterials(q: Quality) {
     noise,
     foam,
     ripples,
+    cloth: sailNormal,
     rockNormal,
     dispose() {
       owned.forEach((t) => t.dispose());

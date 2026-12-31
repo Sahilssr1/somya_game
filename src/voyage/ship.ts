@@ -70,7 +70,7 @@ function loft(): BufferGeometry {
   return g;
 }
 
-class Parts {
+export class Parts {
   private lists = new Map<Material, BufferGeometry[]>();
   add(material: Material, g: BufferGeometry, x = 0, y = 0, z = 0) {
     const plain = g.index ? g.toNonIndexed() : g;

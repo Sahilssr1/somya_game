@@ -32,6 +32,7 @@ type Relay =
   | { k: "msg"; room: string; id: string; m: ToServer }
   | { k: "drop"; room: string; id: string }
   | { k: "leave"; room: string; id: string }
+  | { k: "moved"; room: string }
   | { k: "out"; room: string; id: string; m: ToClient };
 
 const LEASE = 12;
@@ -88,6 +89,7 @@ class Hub {
   private seats = new Map<string, Seat>();
   private timer: ReturnType<typeof setInterval> | null = null;
   private bus = new Bus((r) => this.relayed(r));
+  private writing = new Map<string, Promise<void>>();
   private opening = new Map<string, Promise<string | null>>();
 
   // ---------------------------------------------------------------- Sockets
@@ -119,7 +121,7 @@ class Hub {
       const old = this.seats.get(player.id);
       if (old) {
         this.refuse(old.wire, "You opened the game in another window.");
-        if (old.room !== code) void this.leave(old);
+        if (old.room !== code) await this.leave(old);
       }
       seat = { wire, id: player.id, name: player.name, room: code, via: host === instance ? null : host, heard: Date.now(), budget: 60, filled: Date.now() };
       this.seats.set(player.id, seat);
@@ -173,11 +175,32 @@ class Hub {
   }
   private async away(seat: Seat) {
     if (seat.via) await this.bus.post(seat.via, { k: "drop", room: seat.room, id: seat.id }).catch(() => {});
-    else this.rooms.get(seat.room)?.room.drop(seat.id, Date.now());
+    else {
+      this.rooms.get(seat.room)?.room.drop(seat.id, Date.now());
+      await this.handOver(seat.room);
+    }
+  }
+  /**
+   * An instance without a player of its own may be put to sleep by the platform. When the last one goes, the room
+   * is given up so that an instance which still has players can take it on at once.
+   */
+  private async handOver(code: string, always = false) {
+    const h = this.rooms.get(code);
+    if (!h || (!always && [...this.seats.values()].some((s) => s.room === code && !s.via))) return;
+    const others = new Set([...h.away].filter(([id]) => h.room.members.get(id)?.gone === 0).map(([, from]) => from));
+    if (!others.size && !always) return;
+    this.rooms.delete(code);
+    for (const m of h.room.crew()) h.room.drop(m.id, Date.now());
+    await Promise.all(this.writing.values());
+    await (await db()).query("update pirate_rooms set host = null, lease_until = null where code = $1 and host = $2", [code, instance]).catch(() => {});
+    for (const to of others) await this.bus.post(to, { k: "moved", room: code }).catch(() => {});
   }
   private async leave(seat: Seat) {
     if (seat.via) await this.bus.post(seat.via, { k: "leave", room: seat.room, id: seat.id }).catch(() => {});
-    else this.rooms.get(seat.room)?.room.leave(seat.id);
+    else {
+      this.rooms.get(seat.room)?.room.leave(seat.id);
+      await this.handOver(seat.room);
+    }
     await (await db()).query("delete from pirate_presence where room = $1 and player_id = $2", [seat.room, seat.id]).catch(() => {});
   }
   private async seen(seat: Seat) {
@@ -208,14 +231,15 @@ class Hub {
     if (won) {
       const info: RoomInfo = { code: won.code, name: won.name, open: won.open, pvp: won.pvp, solo: won.solo };
       const store = {
-        save: (id: string, save: Save) =>
-          void conn
-            .query(
-              `insert into pirate_saves (player_id, save, xp, words) values ($1, $2::jsonb, $3, $4)
-               on conflict (player_id) do update set save = excluded.save, xp = excluded.xp, words = excluded.words, updated_at = now()`,
-              [id, JSON.stringify(save), save.xp, save.words.length],
-            )
-            .catch((error) => console.error("A save was not written", error)),
+        save: (id: string, save: Save) => {
+          const text = JSON.stringify(save);
+          // Writes for one player follow each other, and a new room waits for them.
+          const done = (this.writing.get(id) ?? Promise.resolve())
+            .then(() => conn.query("update pirate_saves set save = $2::jsonb, xp = $3, words = $4, updated_at = now() where player_id = $1 and room = $5", [id, text, save.xp, save.words.length, code]))
+            .catch((error) => console.error("A save was not written", error))
+            .then(() => void (this.writing.get(id) === done && this.writing.delete(id)));
+          this.writing.set(id, done);
+        },
       };
       this.rooms.set(code, { room: new Room(info, store), ticks: 0, renewed: Date.now(), away: new Map() });
       this.run();
@@ -224,10 +248,18 @@ class Hub {
     const [row] = await conn.query<{ host: string }>("select host from pirate_rooms where code = $1", [code]);
     return row?.host ?? null;
   }
+  /** The save as it stands, which from now on belongs to this room. */
+  private async claimSave(id: string, code: string, hosted: Room): Promise<Save> {
+    await this.writing.get(id);
+    const conn = await db();
+    const save = hosted.members.get(id)?.save ?? (await loadSave(conn, id));
+    await conn.query("insert into pirate_saves (player_id, save, room) values ($1, $2::jsonb, $3) on conflict (player_id) do update set room = excluded.room", [id, JSON.stringify(save), code]);
+    return save;
+  }
   private async board(seat: Seat): Promise<boolean> {
     const hosted = this.rooms.get(seat.room);
     if (!hosted) return false;
-    const save = hosted.room.members.get(seat.id)?.save ?? (await loadSave(await db(), seat.id));
+    const save = await this.claimSave(seat.id, seat.room, hosted.room);
     hosted.away.delete(seat.id);
     const member = hosted.room.join(seat.id, seat.name, save, (m) => {
       const now = this.seats.get(seat.id);
@@ -248,6 +280,10 @@ class Hub {
       if (r.m.t === "bye") seat.wire.close(4000, "bye");
       return;
     }
+    if (r.k === "moved") {
+      for (const seat of this.seats.values()) if (seat.room === r.room && seat.via) void this.move(seat);
+      return;
+    }
     const hosted = this.rooms.get(r.room);
     if (!hosted) return;
     if (r.k === "msg") hosted.room.receive(r.id, r.m, Date.now());
@@ -255,7 +291,7 @@ class Hub {
     else if (r.k === "leave") hosted.room.leave(r.id);
     else
       void (async () => {
-        const save = hosted.room.members.get(r.id)?.save ?? (await loadSave(await db(), r.id));
+        const save = await this.claimSave(r.id, r.room, hosted.room);
         hosted.away.set(r.id, r.from);
         const out = (m: ToClient) => void this.bus.post(hosted.away.get(r.id) ?? r.from, { k: "out", room: r.room, id: r.id, m }).catch(() => {});
         // Relayed players get every second picture of the world, to spare the database.
@@ -324,8 +360,9 @@ class Hub {
     else await this.board(seat);
   }
   /** Writes everything down before the process ends. */
-  close() {
-    for (const h of this.rooms.values()) for (const m of h.room.crew()) h.room.drop(m.id, Date.now());
+  async close() {
+    for (const code of [...this.rooms.keys()]) await this.handOver(code, true);
+    await Promise.all(this.writing.values());
   }
 }
 

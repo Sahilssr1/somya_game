@@ -196,10 +196,13 @@ export interface IslandView {
   chestTurn: number;
   /** Something worth looking at while the island is introduced. */
   subject: Vector3;
+  /** Trunks and large rocks, for walkers to bump into. */
+  solids: { x: number; z: number; r: number }[];
   update(time: number, eye: Vector3, night: number): void;
 }
 
-export function createIsland(island: Island, m: Materials, land: Material, q: Quality): IslandView {
+export function createIsland(island: Island, m: Materials, land: Material, q: Quality, avoid: (x: number, z: number) => boolean = () => false): IslandView {
+  const solids: { x: number; z: number; r: number }[] = [];
   const group = new Group();
   const r = random(island.seed * 101);
   const reach = island.radius * 1.62;
@@ -254,7 +257,7 @@ export function createIsland(island: Island, m: Materials, land: Material, q: Qu
       const h = groundHeight(x, z);
       const steep = Math.hypot(groundHeight(x + 1, z) - h, groundHeight(x, z + 1) - h);
       const near = Math.hypot(x - chest.x, z - chest.z);
-      if (!test(h, steep, near, x, z)) continue;
+      if (!test(h, steep, near, x, z) || avoid(x, z)) continue;
       const s = size();
       turn.setFromAxisAngle(upright, r() * Math.PI * 2);
       tip.setFromAxisAngle(place.set(r() - 0.5, 0, r() - 0.5).normalize(), r() * tilt);
@@ -282,10 +285,12 @@ export function createIsland(island: Island, m: Materials, land: Material, q: Qu
   for (let k = 0; k < 2; k++) {
     const shape = palm(island.seed + k * 13);
     const beach = scatter(Math.round(34 * q.plants), (h, s, c) => h > 1.5 && h < 6.5 && s < 0.45 && c > 9, () => 0.8 + r() * 0.5, 0.05, 0.2);
+    solids.push(...beach.map((b) => ({ x: b.elements[12], z: b.elements[14], r: 0.4 })));
     plant(shape.trunk, bark, beach, true);
     plant(shape.crown, frond, beach, true);
   }
   const treeSpots = scatter(Math.round(190 * q.plants), (h, s, c) => h > 3.6 && s < 0.85 && c > 22, () => 0.75 + r() * 0.85, 0.02);
+  solids.push(...treeSpots.map((b) => ({ x: b.elements[12], z: b.elements[14], r: 0.45 })));
   plant(mergeGeometries([new CylinderGeometry(0.12, 0.3, 4.6, 7).translate(0, 2.2, 0), new CylinderGeometry(0.05, 0.12, 2.4, 5).rotateZ(0.7).translate(-0.8, 4.4, 0.1)]), bark, treeSpots, false);
   // Crowns are several uneven masses of leaf, not one ball.
   const crown = (seed: number) => {
@@ -302,7 +307,9 @@ export function createIsland(island: Island, m: Materials, land: Material, q: Qu
   plant(crown(island.seed + 31), leaf, treeSpots.slice(split), true);
   plant(foliage(island.seed + 5, 13, 0.85, 0.6, 0.45, 1.3), leaf, scatter(Math.round(330 * q.plants), (h, s, c, x, z) => h > 2.3 && s < 0.9 && c > 5.5 && noise(x * 0.08, z * 0.08) > 0.38, () => 0.6 + r() * 1.1, 0.05), false);
   for (let k = 0; k < 2; k++) {
-    plant(boulder(island.seed + k), m.rock, scatter(Math.round(46 * q.plants) + 10, (h, s, c) => h > -2.5 && c > 7 && (h < 1.3 || s > 0.5), () => 0.5 + r() * r() * 4.2, 0.25, 0.6), true);
+    const rocks = scatter(Math.round(46 * q.plants) + 10, (h, s, c) => h > -2.5 && c > 7 && (h < 1.3 || s > 0.5), () => 0.5 + r() * r() * 4.2, 0.25, 0.6);
+    solids.push(...rocks.map((b) => ({ x: b.elements[12], z: b.elements[14], r: Math.hypot(b.elements[0], b.elements[1], b.elements[2]) * 0.85 })).filter((s) => s.r > 0.6));
+    plant(boulder(island.seed + k), m.rock, rocks, true);
   }
 
   // The bay is seen from close by, so it gets grass, pebbles and driftwood of its own.
@@ -314,7 +321,7 @@ export function createIsland(island: Island, m: Materials, land: Material, q: Qu
       const x = chest.x + Math.cos(a) * d;
       const z = chest.z + Math.sin(a) * d;
       const h = groundHeight(x, z);
-      if (!test(h) || noise(x * 0.35, z * 0.35) < 0.36) continue;
+      if (!test(h) || noise(x * 0.35, z * 0.35) < 0.36 || avoid(x, z)) continue;
       const s = size();
       turn.setFromAxisAngle(upright, r() * Math.PI * 2);
       tip.setFromAxisAngle(place.set(r() - 0.5, 0, r() - 0.5).normalize(), r() * tilt);
@@ -486,6 +493,7 @@ export function createIsland(island: Island, m: Materials, land: Material, q: Qu
   return {
     group,
     island,
+    solids,
     anchor,
     heading: Math.atan2(across.x, across.z),
     chest,

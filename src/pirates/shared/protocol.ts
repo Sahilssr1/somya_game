@@ -39,6 +39,9 @@ export const freshSave = (): Save => ({
   weapon: "rusty-cutlass", coat: "linen-shirt", ship: "sloop", trophies: [], daily: { day: "", n: {}, done: [] }, stats: { defeated: 0, sunk: 0, solved: 0, deaths: 0, duels: 0 }, at: { x: NaN, z: NaN, mode: "foot" }, hp: 100, won: false,
 });
 
+/** Islands a player has sailed to, and can return to from the chart. */
+export const visited = (save: Save, island: number) => island === 0 || (island <= save.unlocked && (save.quests[`m${island}`]?.step ?? 0) !== 0);
+
 /** What everyone in a room can see of a player. */
 export interface PlayerState {
   id: string;
@@ -103,6 +106,7 @@ export type ToServer =
   | { t: "leave-puzzle" }
   | { t: "say-next"; npc: string }
   | { t: "helm"; on: boolean }
+  | { t: "passage"; island: number }
   | { t: "fire"; side: "port" | "starboard" }
   | { t: "buy"; item: string }
   | { t: "equip"; item: string }

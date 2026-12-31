@@ -8,6 +8,7 @@ import { usePlayer } from "../player";
 
 const LINKS = [
   ["/", "Today"],
+  ["/pirates", "Pirates"],
   ["/voyage", "Voyage"],
   ["/practice", "Practice"],
   ["/archive", "Archive"],

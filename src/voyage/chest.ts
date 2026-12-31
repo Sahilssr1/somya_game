@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshPhysicalMaterial, type MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, SphereGeometry, TorusGeometry, Vector3, type BufferGeometry, type Material } from "three";
+import { BoxGeometry, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, type Object3D, MeshPhysicalMaterial, type MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, SphereGeometry, TorusGeometry, Vector3, type BufferGeometry, type Material } from "three";
 import type { Materials } from "./materials";
 import { random } from "./noise";
 
@@ -88,6 +88,11 @@ export class Chest {
     this.root.add(this.glow);
     this.root.visible = false;
     this.set(0, 0);
+  }
+
+  /** Lets another module merge the fixed parts, keeping the lid and page movable. */
+  compact(merge: (group: Group, keep: Object3D[]) => void) {
+    merge(this.root, [this.lid, this.page]);
   }
 
   set(open: number, time: number) {

@@ -1,0 +1,310 @@
+/**
+ * Two real browsers, one crew. Run against a server started with `npm run start` (or the live site for the parts that need no database).
+ *   DATABASE_URL=... BASE_URL=http://localhost:3000 node e2e/pirates.mjs [scenario]
+ * SECOND_URL can name another server on the same database; the second player then joins through it, which
+ * exercises the relay between instances.
+ */
+import { mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const { AxeBuilder } = require("@axe-core/playwright");
+const BASE = process.env.BASE_URL ?? "http://localhost:3000";
+const SECOND = process.env.SECOND_URL ?? BASE;
+const OUT = new URL("./output/", import.meta.url).pathname;
+mkdirSync(OUT, { recursive: true });
+const failures = [];
+const check = (ok, what) => {
+  console.log(ok ? "  ok  " : "  FAIL", what);
+  if (!ok) failures.push(what);
+};
+const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
+
+async function sailor(name, viewport = { width: 760, height: 480 }, extra = {}) {
+  const c = await browser.newContext({ viewport, permissions: ["clipboard-read", "clipboard-write"], ...extra });
+  c.setDefaultTimeout(40_000);
+  // Software rendering is slow, so these tests use the light picture.
+  await c.addInitScript(() => {
+    localStorage.setItem("lq-voyage-quality", "low");
+    localStorage.setItem("lq-pirates", JSON.stringify({ still: true }));
+  });
+  const page = await c.newPage();
+  page.noise = [];
+  page.on("pageerror", (e) => check(false, `${name}: page error: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && !/WebSocket|ERR_INTERNET|Failed to load resource/.test(m.text()) && check(false, `${name}: console error: ${m.text()}`));
+  return page;
+}
+/** Waits for the world, then stops it from drawing every frame: this machine draws in software, a few frames a second. Everything else runs as usual. */
+const playing = async (page) => {
+  await page.waitForFunction(() => window.pirates?.view.value.stage === "playing" && window.pirates?.adventure?.others.length, null, { timeout: 60_000, polling: 250 });
+  await page.evaluate(() => {
+    const a = window.pirates.adventure;
+    a.paint = a.draw.bind(a);
+    a.draw = () => {};
+  });
+};
+const picture = async (page, name) => {
+  await page.evaluate(() => {
+    const a = window.pirates?.adventure;
+    if (a?.paint) a.draw = (d) => (a.paint(d), (a.draw = () => {}));
+  });
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: `${OUT}pirates-${name}.png` });
+};
+const at = (page) => page.evaluate(() => ({ x: window.pirates.adventure.at.x, z: window.pirates.adventure.at.z }));
+/** A way round huts, trees and rocks, found on a grid with the game's own collision rules. */
+const route = (page, to) =>
+  page.evaluate((to) => {
+    const a = window.pirates.adventure;
+    const solids = a.views.get(a.hud.island).solids;
+    const open = (x, z) => !a.inside(x, z, -99) && !solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 0.55);
+    const [x0, z0] = [a.at.x, a.at.z];
+    const from = new Map([["0,0", null]]);
+    const queue = [[0, 0]];
+    let end = [0, 0];
+    let best = Infinity;
+    for (let q = 0; q < queue.length && q < 40000; q++) {
+      const [i, j] = queue[q];
+      const d = Math.hypot(x0 + i - to.x, z0 + j - to.z);
+      if (d < best) [best, end] = [d, [i, j]];
+      if (d < 1) break;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = `${i + di},${j + dj}`;
+        if (from.has(k) || !open(x0 + i + di, z0 + j + dj)) continue;
+        from.set(k, [i, j]);
+        queue.push([i + di, j + dj]);
+      }
+    }
+    const path = [];
+    for (let p = end; p; p = from.get(p.join(","))) path.unshift({ x: x0 + p[0], z: z0 + p[1] });
+    return path;
+  }, to);
+/** Holds W and steers with the camera, as a player would. */
+async function walk(page, to, near = 1.8, seconds = 40) {
+  const path = await route(page, to);
+  await page.keyboard.down("KeyW");
+  const end = Date.now() + seconds * 1000;
+  while (Date.now() < end) {
+    const left = await page.evaluate(([to, path]) => {
+      const a = window.pirates.adventure;
+      let n = 0;
+      path.forEach((p, i) => Math.hypot(p.x - a.at.x, p.z - a.at.z) < Math.hypot(path[n].x - a.at.x, path[n].z - a.at.z) && (n = i));
+      const next = path[Math.min(path.length - 1, n + 2)];
+      a.orbit.yaw = Math.atan2(next.x - a.at.x, next.z - a.at.z) + Math.PI;
+      return Math.hypot(to.x - a.at.x, to.z - a.at.z);
+    }, [to, path]);
+    if (left < near) break;
+    await page.waitForTimeout(100);
+  }
+  await page.keyboard.up("KeyW");
+  const p = await at(page);
+  return Math.hypot(to.x - p.x, to.z - p.z);
+}
+const spot = (page, id) => page.evaluate(async (id) => window.pirates.where(id), id);
+async function newPirate(page, base, path, name, hero) {
+  await page.goto(`${base}${path}`);
+  // An invitation link opens the choice of pirate by itself.
+  if (!path.includes("crew=")) await page.getByRole("button", { name: /Begin the adventure/ }).click();
+  await page.getByRole("radio", { name: hero }).check({ force: true });
+  await page.getByLabel(/Your name on the crew list/).fill(name);
+}
+const tag = Math.random().toString(36).slice(2, 6);
+
+const scenarios = {
+  async crew() {
+    const a = await sailor("Ann");
+    await newPirate(a, BASE, "/pirates?test", `Ann ${tag}`, "Isolde Marr");
+    await a.getByRole("button", { name: "Set sail" }).click();
+    await playing(a);
+    check(true, "a new pirate reaches the world");
+    // Talk to Mara with real keys.
+    check((await walk(a, await spot(a, "mara"), 2.2)) < 2.6, "W and the camera walk to Mara");
+    await a.waitForSelector(".p-prompt");
+    await a.keyboard.press("KeyE");
+    await a.getByRole("heading", { name: "Mara Quill" }).waitFor();
+    for (const n of [0, 1]) await a.getByRole("button", { name: "Go on" }).click(), n;
+    await a.getByRole("button", { name: /see to it/ }).click();
+    await a.waitForFunction(() => window.pirates.view.value.save.quests.m0.step === 1);
+    check(true, "talking to Mara moves the main quest on");
+    // Leave, then come back as a crew.
+    await a.keyboard.press("KeyP");
+    await a.getByRole("button", { name: "Save and leave" }).click();
+    await a.getByRole("button", { name: /^Continue/ }).waitFor();
+    await a.getByRole("button", { name: /Sail with a crew/ }).click();
+    await a.getByLabel("Crew name").fill(`Crew ${tag}`);
+    await a.getByRole("button", { name: "Launch the crew" }).click();
+    await playing(a);
+    check((await a.evaluate(() => window.pirates.view.value.save.quests.m0.step)) === 1, "progress survives leaving and coming back");
+    const code = await a.evaluate(() => window.pirates.view.value.room.code);
+
+    const b = await sailor("Ben");
+    await newPirate(b, SECOND, `/pirates?test&crew=${code}`, `Ben ${tag}`, "Kofi Asante");
+    await b.getByRole("button", { name: "Find a crew" }).click();
+    await b.getByText(`Crew ${tag}`).waitFor();
+    check(true, "a public crew is listed for others");
+    check((await b.getByLabel("Crew code").inputValue()) === code, "an invitation link fills in the code");
+    await b.getByLabel("Crew code").fill("ZZZZZ");
+    await b.getByRole("button", { name: "Join", exact: true }).click();
+    await b.getByText(/No crew sails under that code/).waitFor();
+    check(true, "a wrong code is refused with a reason");
+    await b.getByLabel("Crew code").fill(code);
+    await b.getByRole("button", { name: "Join", exact: true }).click();
+    await playing(b);
+    await a.waitForFunction(() => window.pirates?.adventure?.others.length === 2);
+    await b.waitForFunction(() => window.pirates?.adventure?.others.length === 2 && window.pirates.adventure.actors.size > 0);
+    check(true, `both players are in one world${SECOND !== BASE ? ", through two servers" : ""}`);
+
+    // Movement seen by the other.
+    const seen = () => b.evaluate((n) => { const o = window.pirates.adventure.others.find((p) => p.name.startsWith(n)); return { x: o.x, z: o.z, look: o.look }; }, "Ann");
+    const before = await seen();
+    check(before.look === 1, "the chosen pirate is what others see");
+    const goal = await spot(a, "grand-0");
+    await walk(a, goal, 2.5);
+    await b.waitForTimeout(700);
+    const after = await seen();
+    const real = await at(a);
+    check(Math.hypot(after.x - before.x, after.z - before.z) > 3, `the other player sees the walk (${Math.hypot(after.x - before.x, after.z - before.z).toFixed(1)} m)`);
+    check(Math.hypot(after.x - real.x, after.z - real.z) < 1.5, "both agree on where Ann stands");
+
+    // Chat.
+    await a.keyboard.press("Enter");
+    await a.getByPlaceholder("Say something").fill("Ahoy, Ben");
+    await a.keyboard.press("Enter");
+    await b.getByText("Ahoy, Ben").waitFor();
+    check(true, "messages reach the crew");
+
+    // A dropped line keeps the place, and the game finds its way back.
+    const place = await at(b);
+    await b.context().setOffline(true);
+    await b.evaluate(() => window.pirates.link.socket.close());
+    await b.getByText("The line has dropped").waitFor();
+    await a.waitForFunction(() => window.pirates.adventure.others.some((p) => p.away));
+    check(true, "the crew sees who is reconnecting");
+    await b.context().setOffline(false);
+    await b.waitForFunction(() => window.pirates.view.value.link === "open");
+    await a.waitForFunction(() => window.pirates?.adventure?.others.length === 2 && !window.pirates.adventure.others.some((p) => p.away));
+    const back = await at(b);
+    check(Math.hypot(back.x - place.x, back.z - place.z) < 2, "reconnecting keeps the place in the world");
+
+    // Cheating from the console gets nowhere.
+    await b.evaluate(() => { window.pirates.send({ t: "use", id: "grand-0" }); window.pirates.send({ t: "buy", item: "galleon" }); window.pirates.send({ t: "move", x: 420, y: 3, z: -610, yaw: 0, stance: "run", speed: 5 }); });
+    await b.waitForTimeout(600);
+    const save = await b.evaluate(() => window.pirates.view.value.save);
+    check(save.opened.length === 0 && save.ship === "sloop", "the server refuses chests from afar and ships without coins");
+    const still = await a.evaluate(() => { const o = window.pirates.adventure.others.find((p) => p.name.startsWith("Ben")); return o.x; });
+    check(Math.abs(still - back.x) < 5, "the server refuses teleporting");
+    await picture(a, "crew-a");
+    await picture(b, "crew-b");
+    // Leaving.
+    await b.keyboard.press("KeyP");
+    await b.getByRole("button", { name: "Save and leave" }).click();
+    await a.waitForFunction(() => window.pirates?.adventure?.others.length === 1);
+    check(true, "leaving takes a player out of the world");
+    await a.context().close();
+    await b.context().close();
+  },
+
+  async solo() {
+    const a = await sailor("Solo", { width: 900, height: 560 });
+    await newPirate(a, BASE, "/pirates?test", `Solo ${tag}`, "Mei Tanaka");
+    await a.getByRole("button", { name: "Set sail" }).click();
+    await playing(a);
+    // A word lock, opened through the interface.
+    check((await walk(a, await spot(a, "lock-0-a"), 1.9, 45)) < 2.7, "reaches the word-locked chest");
+    await a.waitForFunction(() => window.pirates.adventure.hud.prompt?.id === "lock-0-a");
+    for (let tries = 0; tries < 8 && !(await a.evaluate(() => window.pirates.view.value.save.opened.includes("lock-0-a"))); tries++) {
+      await a.keyboard.press("KeyE");
+      await a.waitForSelector(".p-options");
+      const option = await a.evaluate(() => window.pirates.guess());
+      await a.locator(".p-option", { hasText: option }).first().click();
+      await a.waitForSelector(".p-verdict");
+      await a.locator(".p-verdict .p-btn").click();
+      await a.waitForSelector(".p-verdict", { state: "detached" });
+    }
+    const s = await a.evaluate(() => window.pirates.view.value.save);
+    check(s.opened.includes("lock-0-a") && s.words.length === 1 && s.xp > 0 && s.coins > 20, "a solved lock opens the chest and pays out");
+    // Fight whoever is at the camp.
+    const camp = await a.evaluate(() => { const e = window.pirates.adventure.enemies.filter((e) => e.act !== "dead").sort((p, q) => Math.hypot(p.x - window.pirates.adventure.at.x, p.z - window.pirates.adventure.at.z) - Math.hypot(q.x - window.pirates.adventure.at.x, q.z - window.pirates.adventure.at.z))[0]; return { x: e.x, z: e.z }; });
+    await walk(a, camp, 4, 25);
+    const end = Date.now() + 45_000;
+    while (Date.now() < end && !(await a.evaluate(() => window.pirates.view.value.save.stats.defeated))) {
+      const near = await a.evaluate(() => {
+        const g = window.pirates.adventure;
+        const e = g.enemies.filter((e) => e.act !== "dead").sort((p, q) => Math.hypot(p.x - g.at.x, p.z - g.at.z) - Math.hypot(q.x - g.at.x, q.z - g.at.z))[0];
+        return e ? { x: e.x, z: e.z, d: Math.hypot(e.x - g.at.x, e.z - g.at.z), wind: e.act === "wind", hp: g.hp, dead: g.dead } : null;
+      });
+      if (near?.dead) {
+        const up = a.getByRole("button", { name: "Get back up" });
+        await up.click();
+        await a.waitForTimeout(400);
+      } else if (near && near.d > 2.3) await walk(a, near, 2, 3);
+      else {
+        if (near?.hp < 50) await a.keyboard.press("Digit1");
+        await a.keyboard.press("KeyF");
+        await a.waitForTimeout(230);
+      }
+    }
+    check((await a.evaluate(() => window.pirates.view.value.save.stats.defeated)) > 0, "the sword defeats an enemy, played with the keyboard");
+    // Books, menus and accessibility.
+    await a.keyboard.press("KeyM");
+    for (const name of ["Quests", "Satchel", "Words", "Trophies", "Rivals", "Pirate", "Chart"]) {
+      await a.getByRole("tab", { name }).click();
+      await a.waitForTimeout(350);
+      const { violations } = await new AxeBuilder({ page: a }).include(".p-sheet").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+      check(!violations.length, `${name} page passes axe ${violations.map((v) => `${v.id}: ${v.nodes[0].target}`).join("; ")}`);
+    }
+    await a.context().close();
+  },
+
+  async phone() {
+    const a = await sailor("Phone", { width: 390, height: 664 }, { hasTouch: true, isMobile: true });
+    await a.goto(`${BASE}/pirates?test`);
+    const over = () => a.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    await a.getByRole("button", { name: /Begin the adventure/ }).waitFor();
+    await a.waitForTimeout(600);
+    check((await over()) <= 0, "title: no sideways scroll");
+    await a.screenshot({ path: `${OUT}pirates-phone-title.png` });
+    await a.getByRole("button", { name: /Begin the adventure/ }).tap();
+    await a.waitForTimeout(2500);
+    check((await over()) <= 0, "pirate choice: no sideways scroll");
+    await a.screenshot({ path: `${OUT}pirates-phone-hero.png` });
+    await a.getByRole("button", { name: "Set sail" }).tap();
+    await playing(a);
+    const from = await at(a);
+    const stick = await a.locator(".p-stick").boundingBox();
+    const cdp = await a.context().newCDPSession(a);
+    const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    const [cx, cy] = [stick.x + stick.width / 2, stick.y + stick.height / 2];
+    await touch("touchStart", cx, cy);
+    await touch("touchMove", cx, cy - 40);
+    await a.waitForTimeout(1800);
+    await picture(a, "phone-play");
+    await touch("touchEnd");
+    const to = await at(a);
+    check(Math.hypot(to.x - from.x, to.z - from.z) > 1.5, "the thumb stick walks");
+    const boxes = await a.evaluate(() => [...document.querySelectorAll(".p-stick, .p-key, .p-tool, .p-slot, .p-self, .p-guide")].map((e) => ({ c: e.className, r: e.getBoundingClientRect().toJSON() })));
+    const hit = (p, q) => p.r.left < q.r.right - 1 && q.r.left < p.r.right - 1 && p.r.top < q.r.bottom - 1 && q.r.top < p.r.bottom - 1;
+    const clash = boxes.flatMap((p, i) => boxes.slice(i + 1).filter((q) => hit(p, q)).map((q) => `${p.c} / ${q.c}`));
+    check(!clash.length, `controls do not overlap ${clash.join(", ")}`);
+    check(boxes.every((b) => b.r.left >= 0 && b.r.right <= 390 && b.r.bottom <= 664), "controls stay on the screen");
+    await a.getByRole("button", { name: "Pause and menu" }).tap();
+    await a.getByRole("button", { name: /Captain/ }).tap();
+    await a.waitForTimeout(500);
+    await picture(a, "phone-book");
+    await a.context().close();
+  },
+};
+const wanted = process.argv.slice(2);
+for (const [name, run] of Object.entries(scenarios)) {
+  if (wanted.length && !wanted.includes(name)) continue;
+  console.log(name);
+  try {
+    await run();
+  } catch (e) {
+    check(false, `${name}: ${e.message.split("\n").slice(0, 3).join(" ")}`);
+  }
+}
+await browser.close();
+console.log(failures.length ? `${failures.length} failed` : "all passed");
+process.exit(failures.length ? 1 : 0);

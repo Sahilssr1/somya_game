@@ -15,6 +15,7 @@ export function Footer() {
         </div>
         <nav aria-label="Games">
           <h2>Games</h2>
+          <Link href="/pirates">Pirates of the Lost Words</Link>
           <Link href="/voyage">The Lost Lexicon</Link>
           {MODE_LIST.map((m) => (
             <Link key={m.id} href={`/play/${m.id}`}>

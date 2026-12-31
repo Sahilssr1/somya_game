@@ -76,7 +76,11 @@ export class Post {
             if (beams > .01) {
               vec2 way = (sun.xy - v) * .055; vec2 uv = v; float lit = 0.;
               uv += way * jitter;
-              for (int i = 0; i < 16; i++) { lit += step(.99995, texture2D(depthMap, uv).r) * smoothstep(.75, .0, distance(uv, sun.xy)); uv += way; }
+              for (int i = 0; i < 16; i++) {
+                // Beyond the picture nothing is known, so nothing casts a shadow there.
+                float open = uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1. ? .45 : step(.99995, texture2D(depthMap, uv).r);
+                lit += open * (1. - smoothstep(.0, .75, distance(uv, sun.xy))); uv += way;
+              }
               col += sunColor * lit / 16. * beams;
             }
             col = film(col * exposure);

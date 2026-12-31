@@ -19,6 +19,8 @@ export function from(island: number, inland: number, side: number): Spot {
   return { x, z, y: groundHeight(x, z) };
 }
 /** The nearest fairly level, dry place to a wished-for spot. */
+/** The big landmarks drawn by the island builder. They are solid, and nothing else is placed on them. */
+export const FEATURES: { x: number; z: number; r: number }[] = [];
 const taken: { x: number; z: number; r: number }[] = [];
 export function settle(island: number, inland: number, side: number, steep = 0.42, room = 0.6): Spot {
   for (let ring = 0; ring < 34; ring++)
@@ -28,6 +30,11 @@ export function settle(island: number, inland: number, side: number, steep = 0.4
       if (p.y > 1.35 && p.y < 30 && slope(p.x, p.z) < steep && taken.every((t) => Math.hypot(t.x - p.x, t.z - p.z) > t.r + room)) return p;
     }
   return from(island, 10, 0);
+}
+for (const [island, inland, side, r] of [[0, 5, 24, 3], [1, 53, -16, 13], [2, 34, 0, 11], [3, 39, 4, 13], [4, 30, 20, 11], [4, 53, -16, 13], [4, 5, 24, 3]]) {
+  const p = from(island, inland, side);
+  FEATURES.push({ x: p.x, z: p.z, r });
+  taken.push({ x: p.x, z: p.z, r: r + 1.2 });
 }
 /** Settles a spot and reserves it, so that later things keep their distance. */
 function claim(island: number, inland: number, side: number, r: number, steep?: number): Spot {
@@ -205,19 +212,23 @@ export function nearestIsland(p: { x: number; z: number }): number {
 export const onIsland = (p: { x: number; z: number }, n: number) => Math.hypot(ISLANDS[n].x - p.x, ISLANDS[n].z - p.z) < ISLANDS[n].radius * 1.5;
 export const landmass = (i: Island) => i.radius;
 
+const SOLID = [...FEATURES, ...BUILDINGS.map((b) => ({ x: b.at.x, z: b.at.z, r: b.radius }))];
 /** Push a walker out of buildings and rocks of known size. */
 export function collide(p: { x: number; z: number }, radius: number) {
-  for (const b of BUILDINGS) {
-    const dx = p.x - b.at.x;
-    const dz = p.z - b.at.z;
-    const d = Math.hypot(dx, dz);
-    const min = b.radius + radius;
-    if (d < min && d > 0.001) {
-      p.x = b.at.x + (dx / d) * min;
-      p.z = b.at.z + (dz / d) * min;
-    }
+  for (const b of SOLID) {
+    const dx = p.x - b.x;
+    const dz = p.z - b.z;
+    const min = b.r + radius;
+    const d2 = dx * dx + dz * dz;
+    if (d2 >= min * min || d2 < 1e-6) continue;
+    const d = Math.sqrt(d2);
+    p.x = b.x + (dx / d) * min;
+    p.z = b.z + (dz / d) * min;
   }
 }
+
+/** Places the island builder must keep clear of trees and rocks. */
+export const keepClear = (x: number, z: number) => taken.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + 1.5) ** 2) || DOCKS.some((d) => flat(d.root, { x, z }) < 7 || flat(d.end, { x, z }) < 9);
 
 /** Raiders that hunt between the islands, and wreckage worth picking up. Each has a home stretch of water. */
 export const SEA_LANES = [

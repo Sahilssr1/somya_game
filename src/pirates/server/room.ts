@@ -5,7 +5,7 @@
  */
 import { dailiesFor, levelOf, maxHealth, type Goal, QUEST, QUESTS, TROPHIES, BOTTLES } from "../shared/quests";
 import { ITEMS, shipClass, SHIPS, shopStock } from "../shared/items";
-import { GRADES, MAX_CREW, type EnemyState, type PlayerState, type RaiderState, type Reward, type RoomInfo, type Save, type ToClient, type ToServer } from "../shared/protocol";
+import { visited, GRADES, MAX_CREW, type EnemyState, type PlayerState, type RaiderState, type Reward, type RoomInfo, type Save, type ToClient, type ToServer } from "../shared/protocol";
 import { lettersFor, plain, TONGUE_IDS, WORDS } from "../shared/vocabulary";
 import { CAMPS, CHESTS, collide, DOCKS, ENEMIES, flat, FLOTSAM, floor, groundHeight, ISLANDS, nearestIsland, NPCS, SEA_LANES, spawnPoint, SWIM_DEPTH, THINGS, onIsland, type EnemyKind } from "../shared/world";
 import { makePuzzle, type Random, type Riddle } from "./puzzles";
@@ -76,7 +76,7 @@ export class Room {
     readonly info: RoomInfo,
     private store: { save: (id: string, save: Save) => void },
     private random: Random = Math.random,
-    private day: () => string = () => new Date().toISOString().slice(0, 10),
+    private day: () => string = () => new Date(Date.now() + 19_800_000).toISOString().slice(0, 10),
   ) {
     for (const camp of CAMPS) for (const kind of camp.enemies) this.foes.push(this.spawn(kind, camp.id, camp.island, camp.at, camp.roam));
     SEA_LANES.forEach((lane, i) => this.raiders.push({ id: lane.id, lane: i, tier: lane.tier, x: lane.x, z: lane.z, yaw: this.random() * 6, speed: 0, hp: 70 + lane.tier * 25, max: 70 + lane.tier * 25, reload: 0, back: 0, hurtBy: new Set() }));
@@ -146,9 +146,9 @@ export class Room {
     m.dirty = false;
     this.store.save(m.id, m.save);
   }
-  /** Saves everybody whose progress changed. */
+  /** Saves everybody whose progress changed, or who has gone some way since the last save. */
   flush() {
-    for (const m of this.members.values()) if (m.dirty) this.keep(m);
+    for (const m of this.members.values()) if (m.dirty || (!m.gone && !(flat(m.save.at, m.state) < 4))) this.keep(m);
   }
   private tell(message: ToClient, except?: string) {
     for (const m of this.members.values()) if (!m.gone && m.id !== except) m.send(message);
@@ -179,6 +179,8 @@ export class Room {
         return this.finishTalk(m, msg.npc);
       case "helm":
         return dead ? undefined : this.helm(m, msg.on);
+      case "passage":
+        return dead ? undefined : this.passage(m, msg.island);
       case "fire":
         return dead ? undefined : this.broadside(m, msg.side, now);
       case "buy":
@@ -710,6 +712,22 @@ export class Room {
     } else return;
     m.slack = 7;
     m.send({ t: "fix", x: s.x, y: s.y, z: s.z });
+    this.changed(m);
+  }
+
+  /** Passage between islands already reached by sea. */
+  private passage(m: Member, island: number) {
+    const s = m.state;
+    if (!DOCKS[island] || !visited(m.save, island)) return m.send({ t: "note", text: "You must find the way there by sea first." });
+    if (s.mode === "ship") return m.send({ t: "note", text: "Bring your ship to a jetty first." });
+    if (this.foes.some((f) => f.target === m.id && f.hp > 0)) return m.send({ t: "note", text: "Not while someone is chasing you." });
+    if (nearestIsland(s) === island) return;
+    const { end, yaw } = DOCKS[island];
+    Object.assign(s, { stance: "idle", x: end.x, z: end.z, y: floor(end.x, end.z), yaw: yaw + Math.PI, speed: 0 });
+    m.puzzle = null;
+    m.slack = 7;
+    m.send({ t: "fix", x: s.x, y: s.y, z: s.z });
+    this.offer(m, island);
     this.changed(m);
   }
 

@@ -1,6 +1,7 @@
 import { SolutionCard } from "@/components/game/Result";
 import { HeroScene } from "@/components/site/HeroScene";
 import { SomyaBand } from "@/components/site/Somya";
+import { PiratesBand } from "@/components/site/PiratesBand";
 import { VoyageBand } from "@/components/site/VoyageBand";
 import { Featured, HeroActions, TodayBoard, YourRecord } from "@/components/site/Today";
 import { SITE_URL, SOMYA_LINKS } from "@/lib/site";
@@ -48,9 +49,10 @@ export default function Home() {
         </div>
       </section>
       <TodayBoard />
-      <VoyageBand />
+      <PiratesBand />
       <YourRecord />
       <Featured />
+      <VoyageBand />
       <section className="wrap example" aria-labelledby="example-title">
         <div className="section-head section-head--stack">
           <h2 id="example-title">Win or lose, you learn something</h2>

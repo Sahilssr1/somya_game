@@ -5,6 +5,8 @@ create table pirate_saves (
   -- Copies of the numbers the leaderboard sorts by.
   xp integer not null default 0,
   words integer not null default 0,
+  -- The room the player is in. Only that room may write, so one left behind cannot undo later progress.
+  room       text,
   updated_at timestamptz not null default now()
 );
 create index pirate_saves_xp_idx on pirate_saves (xp desc);

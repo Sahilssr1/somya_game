@@ -20,6 +20,9 @@ export class Sound {
   private timer = 0;
   private bar = 0;
   on = true;
+  /** 0 to 1, set by the player. */
+  private levels = { master: 0.75, music: 0.5, effects: 1 };
+  private effects!: GainNode;
 
   /** Browsers allow sound only after a tap or key press. */
   start() {
@@ -31,9 +34,12 @@ export class Sound {
     }
     const c = this.ctx;
     this.master = c.createGain();
-    this.master.gain.value = this.on ? 0.75 : 0;
+    this.master.gain.value = this.on ? this.levels.master : 0;
     const limit = c.createDynamicsCompressor();
     this.master.connect(limit).connect(c.destination);
+    this.effects = c.createGain();
+    this.effects.gain.value = this.levels.effects;
+    this.effects.connect(this.master);
     this.noise = c.createBuffer(1, c.sampleRate * 4, c.sampleRate);
     const d = this.noise.getChannelData(0);
     let brown = 0;
@@ -52,7 +58,7 @@ export class Sound {
     wet.gain.value = 0.34;
     this.hall.connect(wet).connect(this.master);
     this.music = c.createGain();
-    this.music.gain.value = 0.5;
+    this.music.gain.value = this.levels.music;
     this.music.connect(this.master);
     this.music.connect(this.hall);
 
@@ -85,7 +91,52 @@ export class Sound {
 
   set(on: boolean) {
     this.on = on;
-    if (this.ctx) this.master.gain.setTargetAtTime(on ? 0.75 : 0, this.ctx.currentTime, 0.1);
+    if (this.ctx) this.master.gain.setTargetAtTime(on ? this.levels.master : 0, this.ctx.currentTime, 0.1);
+  }
+  volume(master: number, music: number, effects: number) {
+    this.levels = { master, music, effects };
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.master.gain.setTargetAtTime(this.on ? master : 0, t, 0.05);
+    this.music.gain.setTargetAtTime(music, t, 0.05);
+    this.effects.gain.setTargetAtTime(effects, t, 0.05);
+  }
+  step(surface: "sand" | "wood" | "water") {
+    if (surface === "wood") this.burst("bandpass", 260, 130, 0.09, 0.5, 0, 3);
+    else if (surface === "water") this.burst("bandpass", 900, 2100, 0.22, 0.16);
+    else this.burst("bandpass", 1500, 700, 0.1, 0.13, 0, 0.8);
+  }
+  grunt(deep: boolean) {
+    const c = this.ctx;
+    if (!c) return;
+    const t = c.currentTime;
+    const o = c.createOscillator();
+    const f = c.createBiquadFilter();
+    const g = c.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime((deep ? 92 : 150) * (0.9 + Math.random() * 0.2), t);
+    o.frequency.exponentialRampToValueAtTime(deep ? 58 : 96, t + 0.26);
+    f.type = "bandpass";
+    f.frequency.value = deep ? 420 : 760;
+    f.Q.value = 2.4;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.32, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.connect(f).connect(g).connect(this.effects);
+    o.start(t);
+    o.stop(t + 0.34);
+  }
+  shot() {
+    this.burst("highpass", 2400, 500, 0.22, 0.8);
+    this.burst("lowpass", 900, 90, 0.4, 0.9);
+  }
+  tap() {
+    if (this.ctx) this.pluck(880, this.ctx.currentTime, 0.035, this.effects);
+  }
+  chime(up: boolean) {
+    const c = this.ctx;
+    if (!c) return;
+    (up ? [523.3, 659.3, 784] : [392, 311.1]).forEach((f, i) => this.pluck(f, c.currentTime + i * 0.1, 0.1, this.effects));
   }
   play(mood: Mood) {
     if (this.mood === mood) return;
@@ -143,7 +194,7 @@ export class Sound {
     o.start(t);
     o.stop(t + 0.6);
   }
-  private pluck(f: number, t: number, level: number) {
+  private pluck(f: number, t: number, level: number, to: GainNode = this.music) {
     const c = this.ctx!;
     for (const [k, l] of [[1, 1], [2, 0.4], [3.01, 0.16]]) {
       const o = c.createOscillator();
@@ -152,7 +203,7 @@ export class Sound {
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(level * l, t + 0.006);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 1.9 / k);
-      o.connect(g).connect(this.music);
+      o.connect(g).connect(to);
       o.start(t);
       o.stop(t + 2);
     }
@@ -172,7 +223,7 @@ export class Sound {
     g.gain.setValueAtTime(level, t);
     g.gain.exponentialRampToValueAtTime(0.0008, t + length);
     s.connect(f).connect(g);
-    g.connect(this.master);
+    g.connect(this.effects);
     g.connect(this.hall);
     s.start(t, Math.random() * 3);
     s.stop(t + length + 0.05);
@@ -204,7 +255,7 @@ export class Sound {
       g.gain.setValueAtTime(l, t);
       g.gain.exponentialRampToValueAtTime(0.0002, t + 0.9 / Math.sqrt(k));
       o.connect(g);
-      g.connect(this.master);
+      g.connect(this.effects);
       g.connect(this.hall);
       o.start(t);
       o.stop(t + 1);
@@ -225,12 +276,12 @@ export class Sound {
   coins() {
     const c = this.ctx;
     if (!c) return;
-    for (let i = 0; i < 16; i++) this.pluck(1700 + Math.random() * 2300, c.currentTime + i * 0.055 + Math.random() * 0.05, 0.03);
+    for (let i = 0; i < 16; i++) this.pluck(1700 + Math.random() * 2300, c.currentTime + i * 0.055 + Math.random() * 0.05, 0.03, this.effects);
   }
   fanfare() {
     const c = this.ctx;
     if (!c) return;
-    [293.7, 370, 440, 587.3, 740].forEach((f, i) => this.pluck(f, c.currentTime + i * 0.17, 0.16));
+    [293.7, 370, 440, 587.3, 740].forEach((f, i) => this.pluck(f, c.currentTime + i * 0.17, 0.16, this.effects));
   }
   stop() {
     clearInterval(this.timer);

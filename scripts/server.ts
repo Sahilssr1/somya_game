@@ -2,7 +2,8 @@
  * Runs the whole site, with the pirates' WebSocket, in one Node process. Used for development and for any host
  * that is not Vercel. On Vercel, src/app/api/pirates/ws/route.ts accepts the sockets instead.
  */
-import { createServer } from "node:http";
+import { EventEmitter } from "node:events";
+import { createServer, type Server } from "node:http";
 import next from "next";
 import { WebSocketServer } from "ws";
 import { cleanCode, hub, sailorFrom, type Wire } from "../src/pirates/server/hub";
@@ -12,7 +13,8 @@ const flag = process.argv.indexOf("-p");
 const port = Number(flag > 0 ? process.argv[flag + 1] : (process.env.PORT ?? 3000));
 (process.env as Record<string, string>).NODE_ENV = dev ? "development" : "production";
 
-const app = next({ dev, port });
+// Next.js would add its own upgrade listener and hang up on the game's socket, so it is given a server that never upgrades.
+const app = next({ dev, port, httpServer: new EventEmitter() as Server });
 await app.prepare();
 const handle = app.getRequestHandler();
 const upgrade = app.getUpgradeHandler();
@@ -32,6 +34,7 @@ server.on("upgrade", async (request, socket, head) => {
 server.listen(port, () => console.log(`LingoQuest is on http://localhost:${port}`));
 for (const signal of ["SIGINT", "SIGTERM"] as const)
   process.on(signal, () => {
-    hub().close();
-    setTimeout(() => process.exit(0), 400);
+    // Write every save down, but never hang.
+    setTimeout(() => process.exit(0), 3000);
+    void hub().close().then(() => process.exit(0));
   });

@@ -1,8 +1,24 @@
 /** A jointed figure in period clothes. Limbs overlap at the joints so that they bend without gaps. */
-import { BufferAttribute, type BufferGeometry, BoxGeometry, CapsuleGeometry, CylinderGeometry, Euler, Group, IcosahedronGeometry, LatheGeometry, Mesh, Quaternion, SphereGeometry, TorusGeometry, Vector2, Vector3, type Material } from "three";
+import { BufferAttribute, type BufferGeometry, BoxGeometry, CapsuleGeometry, CylinderGeometry, Euler, Group, IcosahedronGeometry, LatheGeometry, Mesh, type Object3D, Quaternion, SphereGeometry, TorusGeometry, Vector2, Vector3, type Material } from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Materials } from "./materials";
 import { clamp, fbm, random, smooth } from "./noise";
+
+export type Coat = "coat" | "coatRed" | "coatGreen" | "coatPlum" | "coatAsh" | "coatInk" | "coatSand";
+export interface Look {
+  coat: Coat;
+  grey?: boolean;
+  skin?: "skin" | "skinPale" | "skinDark";
+  pale?: boolean;
+  hat: "tricorn" | "scarf" | "hood" | "none";
+  beard: number;
+  seed: number;
+  /** 1 for close-ups, lower for crowds. */
+  detail?: number;
+  arm?: "blade" | "musket" | "none";
+  longHair?: boolean;
+}
+export type Gait = "stand" | "walk" | "run" | "swim" | "jump" | "roll" | "dead";
 
 type Joint = "hips" | "chest" | "neck" | "armL" | "armR" | "foreL" | "foreR" | "handR" | "legL" | "legR" | "shinL" | "shinR";
 type Pose = Partial<Record<Joint, [number, number, number]>> & { lift?: number; lean?: number; step?: number };
@@ -17,9 +33,13 @@ const POSES: Record<string, Pose> = {
   parry: { hips: [0, 0.35, 0], chest: [-0.1, 0.3, 0], neck: [0, -0.5, 0], armR: [-1.6, 0.15, 0.2], foreR: [-1.15, 0, 0], handR: [0.2, 0, 1.15], armL: [0.2, 0, 0.8], foreL: [-1.1, 0, 0], legL: [-0.35, 0, 0.14], shinL: [0.5, 0, 0], legR: [0.5, 0, -0.18], shinR: [0.45, 0, 0], lift: -0.14, step: -0.05 },
   hurt: { hips: [-0.15, 0.4, 0], chest: [-0.38, 0.2, 0.15], neck: [0.3, -0.2, 0], armR: [0.2, 0, -0.8], foreR: [-0.7, 0, 0], armL: [-0.7, 0, 0.6], foreL: [-1.6, 0, 0], legL: [-0.2, 0, 0.12], legR: [0.6, 0, -0.14], shinR: [0.8, 0, 0], lift: -0.12, step: -0.42 },
   yield: { hips: [0.05, 0, 0], chest: [0.5, 0, 0], neck: [0.35, 0, 0], armR: [0.2, 0, -0.3], foreR: [-0.3, 0, 0], armL: [-0.3, 0, 0.3], foreL: [-0.9, 0, 0], legL: [-1.5, 0, 0.12], shinL: [1.55, 0, 0], legR: [0, 0, -0.1], shinR: [1.6, 0, 0], lift: -0.5 },
+  back: { hips: [0.08, 0.55, 0], chest: [0.3, 0.55, 0], neck: [-0.15, -0.7, 0], armR: [-1.35, 0.9, -0.5], foreR: [-0.3, 0, 0], handR: [1.1, 0, -0.9], armL: [0.5, 0, 0.6], foreL: [-0.9, 0, 0], legL: [0.55, 0, 0.1], shinL: [0.3, 0, 0], legR: [-0.75, 0, -0.1], shinR: [0.7, 0, 0], lift: -0.16, step: 0.4 },
+  thrust: { hips: [0.16, 0.1, 0], chest: [0.34, 0.15, 0], neck: [-0.35, -0.2, 0], armR: [-1.62, 0, 0.05], foreR: [-0.05, 0, 0], handR: [1.55, 0, 0], armL: [0.9, 0, 0.5], foreL: [-0.4, 0, 0], legL: [-1.0, 0, 0.1], shinL: [0.85, 0, 0], legR: [0.85, 0, -0.1], shinR: [0.1, 0, 0], lift: -0.24, step: 0.7 },
+  aim: { hips: [0, 0.6, 0], chest: [0, 0.35, 0], neck: [0.1, -0.85, 0], armR: [-1.3, 0.3, -0.2], foreR: [-0.75, 0, 0], handR: [0.5, 0, 0], armL: [-1.45, -0.5, 0.1], foreL: [-0.3, 0, 0], legL: [-0.3, 0, 0.14], legR: [0.3, 0, -0.14], shinR: [0.15, 0, 0] },
+  slam: { chest: [-0.25, 0, 0], neck: [-0.1, 0, 0], armR: [-2.9, 0, -0.35], armL: [-2.9, 0, 0.35], foreR: [-0.4, 0, 0], foreL: [-0.4, 0, 0], legL: [0, 0, 0.2], legR: [0, 0, -0.2], lift: 0.04 },
   cheer: { chest: [-0.12, 0, 0], neck: [-0.2, 0, 0], armR: [-2.9, 0, -0.25], foreR: [-0.2, 0, 0], armL: [0.25, 0, 0.5], foreL: [-1.4, 0, 0], legL: [0, 0, 0.16], legR: [0, 0, -0.16] },
 };
-export type PoseName = "stand" | "helm" | "kneel" | "guard" | "wind" | "slash" | "parry" | "hurt" | "yield" | "cheer";
+export type PoseName = "stand" | "helm" | "kneel" | "guard" | "wind" | "slash" | "parry" | "hurt" | "yield" | "cheer" | "back" | "thrust" | "aim" | "slam";
 
 /** Swings the profile round, then flattens front to back, as bodies are. */
 function turned(points: [number, number][], flat: number, segments = 22): BufferGeometry {
@@ -40,8 +60,8 @@ function wrinkle(g: BufferGeometry, amount: number, seed: number): BufferGeometr
 }
 
 /** Shapes a sphere into a face: sockets, brow, nose, cheeks, mouth and jaw. */
-function face(seed: number, gaunt: number): BufferGeometry {
-  let g: BufferGeometry = new IcosahedronGeometry(1, 24);
+function face(seed: number, gaunt: number, detail: number): BufferGeometry {
+  let g: BufferGeometry = new IcosahedronGeometry(1, Math.round(8 + 16 * detail));
   g.deleteAttribute("normal");
   g.deleteAttribute("uv");
   g = mergeVertices(g, 1e-4);
@@ -114,9 +134,17 @@ export class Pirate {
   anger = 0;
   readonly blade = new Group();
 
-  constructor(m: Materials, look: { coat: "coat" | "coatRed"; grey?: boolean; pale?: boolean; hat: "tricorn" | "scarf"; beard: number; seed: number }) {
+  /** Turns the whole figure for rolls and dives. */
+  gait: Gait = "stand";
+  pace01 = 0;
+  private stride = 0;
+  private moving = 0;
+  private turnOver = 0;
+
+  constructor(m: Materials, look: Look) {
+    const detail = look.detail ?? 1;
     const coat = m[look.coat];
-    const skin = look.pale ? m.skinPale : m.skin;
+    const skin = m[look.skin ?? (look.pale ? "skinPale" : "skin")];
     const hair = look.grey ? m.hairGrey : m.hair;
     const joint = (name: Joint, parent: Group, x: number, y: number, z: number) => {
       const g = new Group();
@@ -212,7 +240,7 @@ export class Pirate {
     neck.add(head);
     put(neck, new CylinderGeometry(0.05, 0.058, 0.13, 16), skin, 0, 0.035, 0);
     put(neck, new TorusGeometry(0.058, 0.018, 8, 18).rotateX(Math.PI / 2 - 0.15), m.linen, 0, 0.0, 0.004);
-    put(head, face(look.seed, look.pale ? 1 : 0.3), skin);
+    put(head, face(look.seed, look.pale ? 1 : 0.3, detail), skin);
     for (const s of [-1, 1]) {
       put(head, new SphereGeometry(0.0155, 16, 12), m.eye, s * 0.0325, 0.0155, 0.0835);
       put(head, new SphereGeometry(0.009, 14, 12), m.iris, s * 0.032, 0.0142, 0.0928);
@@ -227,7 +255,7 @@ export class Pirate {
     if (look.beard) {
       put(
         this.jaw,
-        strands(Math.round(330 * look.beard), look.seed, (r) => {
+        strands(Math.round(330 * look.beard * (0.25 + 0.75 * detail)), look.seed, (r) => {
           const a = (r() - 0.5) * 2.5;
           const y = -0.028 - r() * 0.078;
           const radius = 0.076 - Math.max(0, -y - 0.07) * 0.5;
@@ -238,9 +266,9 @@ export class Pirate {
       );
       for (const s of [-1, 1]) put(this.jaw, strands(36, look.seed + s, (r) => ({ at: new Vector3(s * r() * 0.012, -0.031 - r() * 0.005, 0.117), way: new Vector3(s * (1 + r()), -0.35 - r() * 0.3, 0.12), length: 0.03 + r() * 0.018 })), hair);
     }
-    put(head, strands(260, look.seed + 8, (r) => {
+    put(head, strands(Math.round((look.longHair ? 420 : 260) * (0.25 + 0.75 * detail)), look.seed + 8, (r) => {
       const a = Math.PI + (r() - 0.5) * 3.3;
-      return { at: new Vector3(Math.sin(a) * 0.088, 0.045 - r() * 0.08, Math.cos(a) * 0.106), way: new Vector3(Math.sin(a) * 0.22, -1, Math.cos(a) * 0.3), length: 0.1 + r() * 0.09 };
+      return { at: new Vector3(Math.sin(a) * 0.088, 0.045 - r() * 0.08, Math.cos(a) * 0.106), way: new Vector3(Math.sin(a) * 0.22, -1, Math.cos(a) * 0.3), length: (look.longHair ? 0.24 : 0.1) + r() * 0.09 };
     }), hair);
     if (look.hat === "tricorn") {
       const hat = new Group();
@@ -265,12 +293,30 @@ export class Pirate {
       put(hat, brim, felt);
       put(hat, new TorusGeometry(0.107, 0.0055, 6, 30).rotateX(Math.PI / 2).scale(1, 1, 1.13), m.gold, 0, 0.012, 0);
       head.add(hat);
-    } else {
+    } else if (look.hat === "hood") {
+      // A deep hood that leaves the face in shadow.
+      const hood = new SphereGeometry(0.15, 26, 18, Math.PI * 0.68, Math.PI * 1.64, 0, Math.PI * 0.72);
+      const hp = hood.attributes.position;
+      for (let i = 0; i < hp.count; i++) {
+        const y = hp.getY(i);
+        hp.setXYZ(i, hp.getX(i) * (1 + Math.max(0, -y) * 1.6), y * 1.18 + Math.max(0, -hp.getZ(i)) * 0.18, hp.getZ(i) * 1.12 + (y > 0 ? 0.02 : 0));
+      }
+      hood.computeVertexNormals();
+      const felt = coat.clone();
+      felt.side = 2;
+      put(head, hood, felt, 0, 0.012, -0.004);
+    } else if (look.hat === "scarf") {
       put(head, new SphereGeometry(0.105, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.95, 0.92, 1.14), m.coatRed, 0, 0.042, -0.004).rotation.x = -0.14;
       put(head, new TorusGeometry(0.1, 0.0125, 8, 28).rotateX(Math.PI / 2).scale(0.96, 1.3, 1.14), m.coatRed, 0, 0.05, -0.004).rotation.x = -0.14;
       for (const s of [-1, 1]) put(head, new BoxGeometry(0.03, 0.13, 0.007, 1, 4, 1), m.coatRed, s * 0.018, -0.03, -0.128).rotation.set(0.2, 0, s * 0.14);
     }
 
+    if (look.arm === "musket") {
+      const wood = m.hullDark;
+      put(this.blade, new CylinderGeometry(0.011, 0.014, 1.05, 10).translate(0, 0.48, 0.012), m.iron);
+      put(this.blade, new BoxGeometry(0.034, 0.62, 0.042).translate(0, 0.2, -0.012), wood);
+      put(this.blade, new BoxGeometry(0.036, 0.3, 0.085).rotateX(0.32).translate(0, -0.2, -0.045), wood);
+    } else if (look.arm !== "none") {
     // Cutlass.
     const steel = new BoxGeometry(0.007, 0.72, 0.034, 1, 16, 2).translate(0, 0.42, 0);
     const b = steel.attributes.position;
@@ -285,6 +331,7 @@ export class Pirate {
     put(this.blade, new SphereGeometry(0.019, 10, 8), m.gold, 0, -0.062, 0);
     put(this.blade, new TorusGeometry(0.052, 0.0075, 8, 20, Math.PI).rotateZ(Math.PI / 2).rotateY(-Math.PI / 2), m.gold, 0, 0, 0.004);
     put(this.blade, new CylinderGeometry(0.044, 0.05, 0.009, 20), m.gold, 0, 0.056, 0.006);
+    }
     this.blade.position.set(0.012, -0.068, 0.004);
     this.blade.rotation.set(Math.PI / 2 + 0.25, 0, 0);
     this.joints.handR.add(this.blade);
@@ -315,9 +362,62 @@ export class Pirate {
     return this.mix(this.from, this.to, t * t * (3 - 2 * t));
   }
 
+  /** Lays walking, running, swimming and tumbling over whatever the arms are doing. */
+  private gaited(base: Pose, delta: number): Pose {
+    const { gait } = this;
+    const quick = { stand: 0, walk: 1, run: 1, swim: 1, jump: 1, roll: 1, dead: 1 }[gait];
+    this.moving += (quick - this.moving) * (1 - Math.exp(-delta * 11));
+    this.stride += delta * (gait === "run" ? 11.5 : gait === "walk" ? 6.4 : gait === "swim" ? 4.2 : 0);
+    if (gait === "roll") this.turnOver = Math.min(1, this.turnOver + delta / 0.52);
+    else this.turnOver = 0;
+    if (this.moving < 0.01) return base;
+    const a = this.stride;
+    const s = Math.sin(a);
+    const c = Math.cos(a);
+    let over: Pose;
+    if (gait === "swim")
+      over = { hips: [1.25, 0, s * 0.12], chest: [0.05, s * 0.25, 0], neck: [-0.85, 0, 0], armL: [-2.2 - s * 1.3, 0, 0.25], armR: [-2.2 + s * 1.3, 0, -0.25], foreL: [-0.35, 0, 0], foreR: [-0.35, 0, 0], legL: [0.12 + Math.sin(a * 2) * 0.32, 0, 0.05], legR: [0.12 - Math.sin(a * 2) * 0.32, 0, -0.05], shinL: [0.25, 0, 0], shinR: [0.25, 0, 0], lift: 0.1 };
+    else if (gait === "jump") over = { hips: [0.08, 0, 0], chest: [0.1, 0, 0], armL: [-0.5, 0, 0.7], armR: [-0.4, 0, -0.75], foreL: [-0.7, 0, 0], foreR: [-0.7, 0, 0], legL: [-0.85, 0, 0.08], shinL: [1.05, 0, 0], legR: [0.25, 0, -0.08], shinR: [0.85, 0, 0] };
+    else if (gait === "roll") over = { hips: [this.turnOver * Math.PI * 2, 0, 0], chest: [0.75, 0, 0], neck: [0.6, 0, 0], armL: [-1.2, 0, 0.2], armR: [-1.2, 0, -0.2], foreL: [-1.7, 0, 0], foreR: [-1.7, 0, 0], legL: [-1.9, 0, 0.1], legR: [-1.9, 0, -0.1], shinL: [2.1, 0, 0], shinR: [2.1, 0, 0], lift: -0.5 };
+    else if (gait === "dead") over = { hips: [-1.5, 0.15, 0.1], chest: [-0.05, 0.1, 0.1], neck: [-0.25, 0.4, 0], armL: [-0.3, 0, 1.15], armR: [-0.2, 0, -1.3], foreL: [-0.4, 0, 0], foreR: [-0.3, 0, 0], legL: [0.05, 0, 0.22], legR: [-0.25, 0, -0.16], shinR: [0.5, 0, 0], lift: -0.8 };
+    else {
+      const run = gait === "run";
+      const A = run ? 0.88 : 0.46;
+      const knee = run ? 1.35 : 0.62;
+      const swing = run ? 0.85 : 0.4;
+      const busy = this.blend < 1 || this.to !== POSES.stand;
+      over = {
+        ...(busy ? base : { armL: [swing * s, 0, 0.16], armR: [-swing * 0.75 * s, 0, -0.18], foreL: [run ? -1.25 : -0.35, 0, 0], foreR: [run ? -1 : -0.4, 0, 0], neck: [run ? -0.12 : 0, -s * 0.06, 0] }),
+        hips: [run ? 0.2 : 0.05, s * 0.1, 0],
+        chest: busy ? base.chest : [run ? 0.14 : 0.03, -s * 0.2, 0],
+        legL: [-A * s - (run ? 0.12 : 0), 0, 0.04], legR: [A * s - (run ? 0.12 : 0), 0, -0.04],
+        shinL: [knee * Math.max(0, c) + 0.08, 0, 0], shinR: [knee * Math.max(0, -c) + 0.08, 0, 0],
+        lift: Math.abs(c) * (run ? 0.055 : 0.022) - (run ? 0.045 : 0.015),
+      };
+    }
+    // Tumbles and dives take over at once; steps blend in.
+    return this.mix(base, over, gait === "roll" ? 1 : this.moving);
+  }
+
+  /** Puts the weapon away, for swimming. */
+  sheathe(away: boolean) {
+    this.blade.scale.setScalar(away ? 0.001 : 1);
+  }
+
+  /** Everything that can move, for turning the figure into a single skinned mesh. */
+  movers(): Object3D[] {
+    return [...Object.values(this.joints), this.jaw, this.blade, ...this.lids, ...this.brows];
+  }
+  /** The pose in which nothing is bent. */
+  straighten() {
+    for (const j of Object.values(this.joints)) j.rotation.set(0, 0, 0);
+    for (const [name, j] of Object.entries(this.joints) as [Joint, Group][]) j.position.copy(this.rest.get(name)!);
+    this.joints.chest.scale.setScalar(1);
+  }
+
   update(delta: number, time: number, sway = 0) {
     this.blend = Math.min(1, this.blend + delta / this.pace);
-    const pose = this.current();
+    const pose = this.gaited(this.current(), delta);
     const t = time + this.seed;
     const breath = Math.sin(t * 1.7);
     const e = new Euler();

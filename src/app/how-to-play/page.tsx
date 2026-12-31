@@ -16,6 +16,7 @@ const FAQ = [
   ["How do the levels work?", "Daily puzzles are gentle on Monday and Tuesday, medium from Wednesday to Friday and hard at the weekend. Harder puzzles earn more XP."],
   ["What keeps a streak alive?", "Winning at least one daily puzzle on its own day. Archive and practice games do not count towards a streak."],
   ["How does the leaderboard work?", "It adds up your points from daily puzzles finished on their day. Scores are worked out on our server. You appear only if you choose a public name."],
+  ["How do I play Pirates of the Lost Words with friends?", "Open Pirates, choose “Sail with a crew” and start one. Send your friends the invitation link or the five-letter code. Up to six of you share the same world, and each keeps their own progress."],
   ["Can I play on two devices?", "Yes. Create a sync key in your profile and enter it on the other device."],
 ];
 
@@ -48,7 +49,7 @@ export default function HowToPlay() {
           <div id="privacy">
             <dt>What do you store about me?</dt>
             <dd>
-              Your games, points and achievements, plus a public name if you choose one. One cookie keeps you signed in to your profile. There is no
+              Your games, points and achievements, plus a public name if you choose one. One cookie keeps you signed in to your profile. In Pirates of the Lost Words we also keep your pirate’s progress. Messages to a crew are passed on and not stored. There is no
               email address, no advertising and no tracking. You can delete everything from <TextLink href="/profile">your profile</TextLink>.
             </dd>
           </div>
