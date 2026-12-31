@@ -8,9 +8,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "tsx scripts/server.ts --dev",
     "build": "next build",
-    "start": "next start",
+    "start": "tsx scripts/server.ts",
     "vercel-build": "npm run db:setup && next build",
     "db:setup": "tsx scripts/db-setup.ts",
     "content:check": "tsx scripts/check-content.ts",
@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
+    "@vercel/functions": "^4.0.10",
     "motion": "^15.1.0",
     "next": "^16.5.3",
     "pg": "^8.23.1",
@@ -30,6 +31,7 @@
     "server-only": "^0.0.1",
     "three": "^0.188.0",
     "tsx": "^4.23.18",
+    "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -39,6 +41,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
     "an-array-of-english-words": "^2.0.0",
     "d3-geo": "^3.1.2",
     "oxlint": "^1.100.0",
