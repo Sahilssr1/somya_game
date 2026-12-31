@@ -398,6 +398,14 @@ const scenarios = {
     check((await run(12, "puzzle")) === "puzzle", "arriving opens the word");
     await page.locator(".v-word .keyboard").waitFor();
     await audit(page, "voyage word");
+    for (const size of [{ width: 390, height: 868 }, { width: 390, height: 664 }]) {
+      await page.setViewportSize(size);
+      await page.waitForTimeout(400);
+      const fit = await page.locator(".v-word").evaluate((e) => ({ extra: e.scrollHeight - e.clientHeight, top: e.getBoundingClientRect().top }));
+      check(fit.extra <= 0, `the word fits a ${size.width}x${size.height} phone without scrolling: ${JSON.stringify(fit)}`);
+      if (size.height > 800) check(fit.top > 140, `the island stays in view above the word: ${JSON.stringify(fit)}`);
+    }
+    await page.setViewportSize({ width: 960, height: 600 });
     await page.keyboard.type((await answers(page)).word);
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => window.voyage.hud.phase === "reward");

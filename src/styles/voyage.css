@@ -115,7 +115,15 @@ html.has-voyage { overflow: hidden; }
 .v-words span { font: 400 1.2rem/1.3 var(--serif); }
 .v-words small { color: var(--muted); font-size: 0.875rem; }
 @media (max-width: 699px) {
-  .v-word { top: auto; height: min(100%, 44rem); padding-top: 1.1rem; }
+  /* As tall as its content, with tiles sized so that it fits under a clear view of the island. */
+  .v-word { top: auto; max-height: 100%; padding: 1rem 1rem calc(0.9rem + env(safe-area-inset-bottom)); }
+  .v-word .board { --size: min(3.5rem, calc((100vw - 3rem) / var(--cols) - 0.4rem), calc((100dvh - 36.5rem) / 6 - 0.4rem)); --tile: max(1.9rem, var(--size)); }
+  .v-word .word-game { gap: 0.8rem; }
+  .v-word .hints { gap: 0.5rem; line-height: 1.4; }
+  .v-word .hints__shown { gap: 0.15rem 1.5rem; }
+  .v-word .key { height: 3rem; }
+  /* Messages float over the board, so that they never add height. */
+  .v-word__note { position: absolute; left: 1rem; right: 1rem; top: 3.4rem; width: fit-content; min-height: 0; margin: 0 auto; padding: 0.55rem 1.1rem; border-radius: var(--radius); background: var(--navy); color: #fff; pointer-events: none; }
   .v-word header p { display: none; }
   .v-word header { margin-bottom: 0.6rem; }
   .v-treasure { top: 34%; padding-top: 1.4rem; align-content: start; }

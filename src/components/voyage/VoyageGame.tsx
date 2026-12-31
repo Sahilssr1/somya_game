@@ -176,6 +176,23 @@ export function VoyageGame() {
     };
   }, [playing, phase, cinematic, toggle]);
 
+  // Panels cover part of the scene: let the camera frame the rest.
+  const panel = phase === "puzzle" || Boolean(treasure) || (phase === "finale" && hud?.resting);
+  useEffect(() => {
+    const element = panel ? root.current?.querySelector<HTMLElement>(".v-word, .v-treasure") : null;
+    if (!element) return voyage.current?.setCover(0, 0);
+    const measure = () => {
+      const full = root.current!;
+      const wide = element.offsetWidth > full.clientWidth * 0.9;
+      const x = wide ? 0 : element.offsetWidth / full.clientWidth;
+      voyage.current?.setCover(x, wide ? Math.min(0.85, element.offsetHeight / full.clientHeight) : 0);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    observer.observe(root.current!);
+    return () => observer.disconnect();
+  }, [panel, phase, hud?.resting]);
+
   // The duel's advice goes once the first blow has landed.
   const landed = hud?.duel ? hud.duel.foe < 3 : false;
   useEffect(() => {

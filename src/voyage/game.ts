@@ -88,6 +88,8 @@ export class Voyage {
   private look = new Vector3();
   private shake = 0;
   private cutTo = false;
+  /** Share of the picture hidden by a panel, from the right and from the bottom: wanted, and eased. */
+  private cover = { x: 0, y: 0, atX: 0, atY: 0 };
   private legStart = new Vector3();
   private orbit = { yaw: 0, pitch: 0, idle: 9 };
   private shots: Shot[] = [];
@@ -370,9 +372,12 @@ export class Voyage {
     return {
       seconds: 100000, fov: [40, 40],
       view: (_, at, look) => {
-        const a = view.chestTurn + 0.5 + Math.sin(this.time * 0.045) * 0.55;
-        at.set(view.chest.x + Math.sin(a) * 26, view.chest.y + 7, view.chest.z + Math.cos(a) * 26);
-        look.copy(view.subject).lerp(view.chest, 0.35);
+        const tall = this.camera.aspect < 1;
+        const a = view.chestTurn + 0.5 + Math.sin(this.time * 0.045) * (tall ? 0.3 : 0.55);
+        const away = tall ? 21 : 26;
+        at.set(view.chest.x + Math.sin(a) * away, view.chest.y + 7, view.chest.z + Math.cos(a) * away);
+        // Upright phones show a narrow strip, so the chest is what matters there.
+        look.copy(view.subject).lerp(view.chest, tall ? 0.97 : 0.35);
       },
     };
   }
@@ -846,6 +851,11 @@ export class Voyage {
     this.orbit.pitch = clamp(this.orbit.pitch + dy * 0.003, -0.25, 0.7);
     this.orbit.idle = 0;
   }
+  /** Tells the camera how much of the view a panel hides, so that it frames what is left. */
+  setCover(x: number, y: number) {
+    this.cover.x = x;
+    this.cover.y = y;
+  }
   setPaused(paused: boolean) {
     this.paused = paused;
     this.wake();
@@ -1065,6 +1075,13 @@ export class Voyage {
     this.camera.up.copy(UP);
     this.camera.lookAt(this.look);
     this.camera.fov = shot || snap ? fov : lerp(this.camera.fov, fov, ease);
+    const c = this.cover;
+    const settle = snap || this.hud.cinematic ? 1 : 1 - Math.exp(-delta * 4);
+    c.atX += ((this.hud.cinematic ? 0 : c.x) - c.atX) * settle;
+    c.atY += ((this.hud.cinematic ? 0 : c.y) - c.atY) * settle;
+    const { clientWidth: w, clientHeight: h } = this.host;
+    if (c.atX > 0.002 || c.atY > 0.002) this.camera.setViewOffset(w, h, (c.atX * w) / 2, (c.atY * h) / 2, w, h);
+    else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     if (this.post) this.post.blur += (blur - this.post.blur) * (snap ? 1 : 0.1);
