@@ -1,6 +1,7 @@
 import {
   type BufferGeometry, BoxGeometry, BufferAttribute, Color, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, LOD, Matrix4, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, PointLight, Quaternion,
   ShaderMaterial, TorusGeometry, Vector3, AdditiveBlending, DoubleSide, SphereGeometry, type Material,
+Vector4,
 } from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { groundHeight, type Island, shoreline } from "./islands-data";
@@ -8,7 +9,9 @@ import type { Materials } from "./materials";
 import { fbm, noise, random, ridged } from "./noise";
 import type { Quality } from "./quality";
 
-export const shared = { time: { value: 0 }, wind: { value: 1 }, wet: { value: 0 } };
+export const shared = {
+  /** Centre and size, in pixels, of the part of the picture that must not be hidden, and how far away it is. */
+  peek: { value: new Vector4(0, 0, 1, 0) }, time: { value: 0 }, wind: { value: 1 }, wet: { value: 0 } };
 
 /** Sand, grass and rock chosen by height and steepness, with relief from the shared rock texture. */
 export function terrainMaterial(m: Materials) {
@@ -61,7 +64,7 @@ export function terrainMaterial(m: Materials) {
 }
 
 /** Bends plants in the wind, more at the tips. */
-function sway(material: MeshStandardMaterial, amount: number): MeshStandardMaterial {
+export function sway(material: MeshStandardMaterial, amount: number): MeshStandardMaterial {
   const before = material.onBeforeCompile;
   const m = material.clone();
   m.onBeforeCompile = (shader, renderer) => {
@@ -81,7 +84,7 @@ function sway(material: MeshStandardMaterial, amount: number): MeshStandardMater
   return m;
 }
 
-function palm(seed: number): { trunk: BufferGeometry; crown: BufferGeometry } {
+export function palm(seed: number): { trunk: BufferGeometry; crown: BufferGeometry } {
   const r = random(seed);
   const height = 8 + r() * 3;
   const lean = 1.4 + r() * 1.6;
@@ -142,7 +145,7 @@ function foliage(seed: number, cards: number, w: number, h: number, base: number
   return mergeGeometries(parts);
 }
 
-function boulder(seed: number): BufferGeometry {
+export function boulder(seed: number): BufferGeometry {
   let g: BufferGeometry = new IcosahedronGeometry(1, 7);
   g.deleteAttribute("normal");
   g.deleteAttribute("uv");
@@ -196,12 +199,14 @@ export interface IslandView {
   chestTurn: number;
   /** Something worth looking at while the island is introduced. */
   subject: Vector3;
+  /** Flames, for whoever lights them. */
+  torches: Vector3[];
   /** Trunks and large rocks, for walkers to bump into. */
   solids: { x: number; z: number; r: number }[];
   update(time: number, eye: Vector3, night: number): void;
 }
 
-export function createIsland(island: Island, m: Materials, land: Material, q: Quality, avoid: (x: number, z: number) => boolean = () => false): IslandView {
+export function createIsland(island: Island, m: Materials, land: Material, q: Quality, avoid: (x: number, z: number) => boolean = () => false, bare = false): IslandView {
   const solids: { x: number; z: number; r: number }[] = [];
   const group = new Group();
   const r = random(island.seed * 101);
@@ -227,11 +232,14 @@ export function createIsland(island: Island, m: Materials, land: Material, q: Qu
     mesh.castShadow = cells > 80;
     return mesh;
   };
-  const ground = new LOD();
-  ground.addLevel(patch(q.terrain), 0);
-  ground.addLevel(patch(Math.round(q.terrain / 2.6)), island.radius * 3.6);
-  ground.position.set(island.x, 0, island.z);
-  group.add(ground);
+  // Another module may bring its own ground and plants, and want only the landmarks.
+  if (!bare) {
+    const ground = new LOD();
+    ground.addLevel(patch(q.terrain), 0);
+    ground.addLevel(patch(Math.round(q.terrain / 2.6)), island.radius * 3.6);
+    ground.position.set(island.x, 0, island.z);
+    group.add(ground);
+  }
 
   const shore = shoreline(island);
   const out = new Vector3(shore.out.x, 0, shore.out.z);
@@ -279,6 +287,7 @@ export function createIsland(island: Island, m: Materials, land: Material, q: Qu
     mesh.computeBoundingSphere();
     group.add(mesh);
   };
+  if (!bare) {
   const frond = sway(m.frond, 0.022);
   const leaf = sway(m.leaves, 0.02);
   const bark = sway(m.bark, 0.022);
@@ -333,8 +342,11 @@ export function createIsland(island: Island, m: Materials, land: Material, q: Qu
   plant(tuft, sway(m.grass, 0.07), nearBay(Math.round(620 * q.plants), 32, (h) => h > 1.35, () => 0.45 + r() * 0.75, 0.05, 0.25), false);
   plant(boulder(island.seed + 7), m.rock, nearBay(Math.round(150 * q.plants), 24, (h) => h > -0.3, () => 0.04 + r() * r() * 0.32, 0.3, 1), false);
 
+  }
+
   // ---- What makes each island itself ----
   const lights: PointLight[] = [];
+  const torches: Vector3[] = [];
   const animated: ((time: number, night: number) => void)[] = [];
   const add = (geometry: BufferGeometry, material: Material, at: Vector3, yaw = 0, parent: Object3D = group) => {
     const mesh = new Mesh(geometry, material);
@@ -368,7 +380,8 @@ export function createIsland(island: Island, m: Materials, land: Material, q: Qu
     flame.position.copy(at).setY(at.y + 2.42);
     flame.scale.y = 1.8;
     group.add(flame);
-    if (lights.length < (q.level === "low" ? 1 : 3)) {
+    torches.push(flame.position.clone());
+    if (!bare && lights.length < (q.level === "low" ? 1 : 3)) {
       const light = new PointLight(0xff8b3a, 0, 26, 1.7);
       light.position.copy(flame.position);
       group.add(light);
@@ -499,6 +512,7 @@ export function createIsland(island: Island, m: Materials, land: Material, q: Qu
     chest,
     chestTurn: yaw,
     subject,
+    torches,
     update(time, eye, night) {
       const far = Math.hypot(eye.x - island.x, eye.z - island.z);
       group.visible = far < 1500;

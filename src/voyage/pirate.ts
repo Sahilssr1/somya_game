@@ -408,6 +408,10 @@ export class Pirate {
   movers(): Object3D[] {
     return [...Object.values(this.joints), this.jaw, this.blade, ...this.lids, ...this.brows];
   }
+  /** The same, by name. */
+  named(): Record<string, Object3D> {
+    return { ...this.joints, jaw: this.jaw, blade: this.blade, lidR: this.lids[0], lidL: this.lids[1], browR: this.brows[0], browL: this.brows[1] };
+  }
   /** The pose in which nothing is bent. */
   straighten() {
     for (const j of Object.values(this.joints)) j.rotation.set(0, 0, 0);

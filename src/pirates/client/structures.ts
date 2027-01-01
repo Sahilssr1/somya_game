@@ -1,6 +1,6 @@
 /** Villages, jetties and everything the hand has made, plus the things worth finding. */
 import {
-  BoxGeometry, CanvasTexture, CapsuleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, SphereGeometry, Sprite, SpriteMaterial,
+  BoxGeometry, CanvasTexture, CapsuleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, type Material, Mesh, MeshBasicMaterial, PlaneGeometry, SphereGeometry, Sprite, SpriteMaterial,
   SRGBColorSpace, TorusGeometry, Vector3,
 } from "three";
 import { Chest } from "@/voyage/chest";
@@ -214,17 +214,23 @@ function cat(m: Materials): Group {
 export interface ThingView {
   thing: Thing;
   group: Group;
-  lit?: PointLight;
+  /** Where its flame burns. */
+  lit?: Vector3;
   flame?: Mesh;
   ring?: Group;
 }
 export interface Village {
   group: Group;
+  /** Fires that burn by themselves. */
+  fires: Vector3[];
   chests: Map<string, { chest: Chest; open: number; opened: boolean }>;
   things: Map<string, ThingView>;
 }
 
-export function buildVillage(island: number, m: Materials, lowLights: boolean): Village {
+export type Timber = { wall: Material; beam: Material; board: Material; moss: Material };
+export function buildVillage(island: number, old: Materials, timber: Timber): Village {
+  // Houses are built from scanned boards; ships keep their painted ones.
+  const m = { ...old, hullDark: timber.wall, hull: timber.beam, deck: timber.board } as Materials;
   const group = new Group();
   const fixed = new Group();
   group.add(fixed);
@@ -241,6 +247,7 @@ export function buildVillage(island: number, m: Materials, lowLights: boolean): 
   fixed.add(pier);
   // Camps: a fire ring, a crate or two and red bunting on poles.
   const camps = new Parts();
+  const fires: Vector3[] = [];
   for (const c of CAMPS.filter((c) => c.island === island)) {
     const at = (x: number, z: number) => v(c.at.x + x, groundHeight(c.at.x + x, c.at.z + z), c.at.z + z);
     const o = at(0, 0);
@@ -249,6 +256,7 @@ export function buildVillage(island: number, m: Materials, lowLights: boolean): 
       camps.add(m.rock, new IcosahedronGeometry(0.17, 1), o.x + Math.cos(a) * 0.55, o.y + 0.06, o.z + Math.sin(a) * 0.55);
     }
     for (let i = 0; i < 4; i++) camps.add(m.bark, new CylinderGeometry(0.05, 0.06, 0.9, 7).rotateX(1.25).rotateY(i * 1.57), o.x, o.y + 0.17, o.z);
+    fires.push(o.clone().setY(o.y + 0.35));
     const crate = at(1.9, -1.3);
     camps.add(m.hull, new BoxGeometry(0.75, 0.75, 0.75).rotateY(0.4), crate.x, crate.y + 0.35, crate.z);
     const pole = at(-2.2, -1.5);
@@ -262,7 +270,6 @@ export function buildVillage(island: number, m: Materials, lowLights: boolean): 
   camps.build(fixed);
 
   const things = new Map<string, ThingView>();
-  let lights = 0;
   for (const t of THINGS.filter((t) => t.island === island && t.kind !== "glyph")) {
     const holder = new Group();
     holder.position.set(t.at.x, t.at.y, t.at.z);
@@ -287,13 +294,7 @@ export function buildVillage(island: number, m: Materials, lowLights: boolean): 
       flame.visible = false;
       holder.add(flame);
       view.flame = flame;
-      if (lights < (lowLights ? 1 : 3)) {
-        lights++;
-        const lamp = new PointLight(0xff9a45, 0, 24, 1.6);
-        lamp.position.copy(flame.position);
-        holder.add(lamp);
-        view.lit = lamp;
-      }
+      view.lit = new Vector3(t.at.x + 0.6, t.at.y + 2.35, t.at.z);
     } else if (t.kind === "bottle") {
       p.add(m.coatGreen, new CapsuleGeometry(0.07, 0.2, 5, 12).rotateZ(1.35), 0, 0.08, 0);
       p.add(m.coatGreen, new CylinderGeometry(0.025, 0.035, 0.13, 8).rotateZ(1.35), 0.2, 0.12, 0);
@@ -322,11 +323,12 @@ export function buildVillage(island: number, m: Materials, lowLights: boolean): 
       x.build(fixed);
       chest.root.visible = false;
     }
+    if (c.kind === "cache") chest.root.visible = false;
     group.add(chest.root);
     chests.set(c.id, { chest, open: 0, opened: false });
   }
   compact(fixed);
-  return { group, chests, things };
+  return { group, fires, chests, things };
 }
 
 /** A crate adrift, with a scrap of sail. */

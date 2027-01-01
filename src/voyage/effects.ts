@@ -15,6 +15,8 @@ interface Kind {
 const KINDS = {
   smoke: { life: [1.6, 3.6], size: [1.1, 6.5], color: ["#d9d3c6", "#8b8984"], alpha: 0.5, gravity: 0.35, drag: 1.7, glow: false },
   darkSmoke: { life: [2, 4.6], size: [0.9, 5.5], color: ["#3b3531", "#191a1c"], alpha: 0.55, gravity: 1.3, drag: 0.8, glow: false },
+  dust: { life: [0.5, 1.3], size: [0.22, 0.85], color: ["#c9b48d", "#a8977b"], alpha: 0.13, gravity: 0.15, drag: 2.6, glow: false },
+  wisp: { life: [1.6, 3.6], size: [0.2, 1.7], color: ["#b9b2a6", "#8d8b88"], alpha: 0.13, gravity: 0.7, drag: 0.7, glow: false },
   spray: { life: [0.6, 1.4], size: [0.5, 2.3], color: ["#f4faf9", "#cfe2e2"], alpha: 0.3, gravity: -9, drag: 0.5, glow: false },
   mist: { life: [2.5, 5], size: [2.5, 8], color: ["#e6efee", "#dfe8e8"], alpha: 0.12, gravity: 0.1, drag: 0.4, glow: false },
   flash: { life: [0.08, 0.16], size: [1.6, 3.2], color: ["#fff0c0", "#ff8a2c"], alpha: 1, gravity: 0, drag: 0, glow: true },

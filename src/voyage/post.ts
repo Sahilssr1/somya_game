@@ -15,12 +15,15 @@ export class Post {
   blur = 0;
   /** 0 to 1: fades the picture to black for cuts. */
   fade = 0;
+  /** 0 to 1: lowers the scene behind something that matters more. */
+  dim = 0;
 
   constructor(
     private renderer: WebGLRenderer,
     q: Quality,
+    samples = q.level === "high" ? 4 : 2,
   ) {
-    this.target = new WebGLRenderTarget(2, 2, { type: HalfFloatType, samples: q.level === "high" ? 4 : 2, minFilter: LinearFilter, magFilter: LinearFilter });
+    this.target = new WebGLRenderTarget(2, 2, { type: HalfFloatType, samples, minFilter: LinearFilter, magFilter: LinearFilter });
     this.target.depthTexture = new DepthTexture(2, 2);
     if (q.bloom) this.bloom = new UnrealBloomPass(new Vector2(256, 256), 0.22, 0.55, 1.1);
     this.quad = new Mesh(
@@ -124,7 +127,7 @@ export class Post {
     u.sunColor.value.set(sky.now.sun.r, sky.now.sun.g, sky.now.sun.b).multiplyScalar(Math.min(1.6, sky.now.power * 0.35));
     u.focus.value = this.focus;
     u.blur.value = this.blur;
-    u.exposure.value = sky.now.exposure;
+    u.exposure.value = sky.now.exposure * (1 - this.dim * 0.5);
     u.time.value = time;
     u.fade.value = this.fade;
     u.night.value = night;

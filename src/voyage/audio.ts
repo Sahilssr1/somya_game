@@ -130,6 +130,44 @@ export class Sound {
     this.burst("highpass", 2400, 500, 0.22, 0.8);
     this.burst("lowpass", 900, 90, 0.4, 0.9);
   }
+  /** One note of a chime. Each letter sounds a step higher than the last. */
+  note(step: number, level = 0.09) {
+    if (!this.ctx) return;
+    const scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
+    this.pluck(392 * 2 ** (scale[Math.min(step, scale.length - 1)] / 12), this.ctx.currentTime, level, this.effects);
+  }
+  /** A word nearby, breathing. */
+  whisper(level: number) {
+    for (let i = 0; i < 3; i++) this.burst("bandpass", 1400 + Math.random() * 1600, 900 + Math.random() * 2400, 0.28 + Math.random() * 0.3, level * 0.07, i * 0.19 + Math.random() * 0.1, 7);
+  }
+  /** Steel cutting air, lower and longer when there is weight behind it. */
+  whoosh(heavy: boolean) {
+    this.burst("bandpass", heavy ? 380 : 700, heavy ? 1500 : 2600, heavy ? 0.3 : 0.17, heavy ? 0.55 : 0.34, 0, 1.3);
+  }
+  /** A blow that lands on cloth and body, not on steel. */
+  thud(heavy: boolean) {
+    this.burst("lowpass", heavy ? 320 : 520, 70, heavy ? 0.24 : 0.14, heavy ? 1.1 : 0.7);
+    this.burst("highpass", 2600, 1500, 0.05, 0.3);
+  }
+  gull() {
+    const c = this.ctx;
+    if (!c) return;
+    for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) {
+      const t = c.currentTime + i * 0.34;
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(1050 + Math.random() * 120, t);
+      o.frequency.linearRampToValueAtTime(1500, t + 0.07);
+      o.frequency.exponentialRampToValueAtTime(820, t + 0.27);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.018, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.28);
+      o.connect(g).connect(this.effects);
+      o.start(t);
+      o.stop(t + 0.3);
+    }
+  }
   tap() {
     if (this.ctx) this.pluck(880, this.ctx.currentTime, 0.035, this.effects);
   }

@@ -20,24 +20,27 @@ const WAVES = [
 ] as const;
 const STEEP = 0.72;
 export const TRAIL = 12;
-const MAP = 512;
 export const WORLD = { x: -10, z: -560, size: 1700 };
 
+const mirror = () => ({ target: new WebGLRenderTarget(512, 288, { type: HalfFloatType }), camera: new PerspectiveCamera(), matrix: new Matrix4() });
 const waves = WAVES.map(([x, z, a, l]) => new Vector4(x, z, a, (Math.PI * 2) / l));
 
 export class Ocean {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
   private depth: Float32Array;
+  private cells: number;
   private mirror: { target: WebGLRenderTarget; camera: PerspectiveCamera; matrix: Matrix4 } | null = null;
   private time = 0;
   private sea = 1;
 
-  constructor(sky: Sky, ripples: Texture, foam: Texture, quality: Quality) {
-    this.depth = new Float32Array(MAP * MAP);
+  constructor(sky: Sky, ripples: Texture, foam: Texture, quality: Quality, baked?: { depth: Float32Array; size: number }) {
+    const MAP = baked?.size ?? 512;
+    this.cells = MAP;
+    this.depth = baked?.depth ?? new Float32Array(MAP * MAP);
     const half = new Uint16Array(MAP * MAP);
     for (let j = 0, i = 0; j < MAP; j++)
       for (let k = 0; k < MAP; k++, i++) {
-        this.depth[i] = -groundHeight(WORLD.x + ((k + 0.5) / MAP - 0.5) * WORLD.size, WORLD.z + ((j + 0.5) / MAP - 0.5) * WORLD.size);
+        if (!baked) this.depth[i] = -groundHeight(WORLD.x + ((k + 0.5) / MAP - 0.5) * WORLD.size, WORLD.z + ((j + 0.5) / MAP - 0.5) * WORLD.size);
         half[i] = DataUtils.toHalfFloat(this.depth[i]);
       }
     const depthMap = new DataTexture(half, MAP, MAP, RedFormat, HalfFloatType);
@@ -45,7 +48,7 @@ export class Ocean {
     depthMap.wrapS = depthMap.wrapT = ClampToEdgeWrapping;
     depthMap.needsUpdate = true;
 
-    if (quality.reflections) this.mirror = { target: new WebGLRenderTarget(512, 288, { type: HalfFloatType }), camera: new PerspectiveCamera(), matrix: new Matrix4() };
+    if (quality.reflections) this.mirror = mirror();
 
     const material = new ShaderMaterial({
       defines: { WAVES: WAVES.length, TRAIL, ...(this.mirror ? { MIRROR: 1 } : {}) },
@@ -181,6 +184,19 @@ export class Ocean {
     this.mesh.frustumCulled = false;
   }
 
+  /** Turns the mirrored picture on or off while sailing. */
+  mirrored(on: boolean) {
+    if (on === Boolean(this.mirror)) return;
+    this.mirror?.target.dispose();
+    this.mirror = on ? mirror() : null;
+    const { material } = this.mesh;
+    const { MIRROR: _, ...rest } = material.defines;
+    material.defines = on ? { ...rest, MIRROR: 1 } : rest;
+    material.uniforms.mirrorMap.value = this.mirror?.target.texture ?? null;
+    if (this.mirror) material.uniforms.mirrorMatrix.value = this.mirror.matrix;
+    material.needsUpdate = true;
+  }
+
   /** Rings that widen with distance: detail near the camera, reach to the horizon. */
   private grid(rings: number, spokes: number) {
     const position = new Float32Array((rings * spokes + 1) * 3);
@@ -209,6 +225,7 @@ export class Ocean {
   }
 
   private depthAt(x: number, z: number): number {
+    const MAP = this.cells;
     const k = Math.round(((x - WORLD.x) / WORLD.size + 0.5) * MAP - 0.5);
     const j = Math.round(((z - WORLD.z) / WORLD.size + 0.5) * MAP - 0.5);
     return k < 0 || j < 0 || k >= MAP || j >= MAP ? 17 : this.depth[j * MAP + k];

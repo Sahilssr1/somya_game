@@ -30,7 +30,7 @@ interface Weather {
 }
 
 export const WEATHER: Record<WeatherName, Weather> = {
-  golden: { height: 11, bearing: 205, sun: "#ffc596", power: 3.7, zenith: "#345d88", horizon: "#dcb49a", glow: "#f79a63", clouds: 0.5, cloud: "#f5d8c0", shade: "#74727f", fog: 0.0011, stars: 0, sea: 0.75, deep: "#06293a", shallow: "#2b9a93", rain: 0, ambient: 0.9, exposure: 0.92 },
+  golden: { height: 11, bearing: 205, sun: "#ffc596", power: 3.7, zenith: "#345d88", horizon: "#dcb49a", glow: "#f79a63", clouds: 0.5, cloud: "#f5d8c0", shade: "#74727f", fog: 0.0011, stars: 0, sea: 0.75, deep: "#06293a", shallow: "#2b9a93", rain: 0, ambient: 1.15, exposure: 1.06 },
   mist: { height: 24, bearing: 130, sun: "#fff0d6", power: 2.6, zenith: "#7d9db4", horizon: "#cfd9d8", glow: "#f3ead4", clouds: 0.72, cloud: "#eef1ee", shade: "#93a3aa", fog: 0.0036, stars: 0, sea: 0.45, deep: "#123c46", shallow: "#4fa79c", rain: 0, ambient: 1.05, exposure: 0.95 },
   clear: { height: 41, bearing: 235, sun: "#fff3df", power: 5, zenith: "#1b5a9e", horizon: "#a9d0e2", glow: "#fff1cf", clouds: 0.42, cloud: "#ffffff", shade: "#8fa6bd", fog: 0.0009, stars: 0, sea: 0.8, deep: "#053a55", shallow: "#2bb5ac", rain: 0, ambient: 0.85, exposure: 0.85 },
   moonlit: { height: 31, bearing: 160, sun: "#b4caff", power: 1.9, zenith: "#060d1f", horizon: "#22365a", glow: "#8fb0f0", clouds: 0.46, cloud: "#5a7098", shade: "#0d1626", fog: 0.0014, stars: 1, sea: 0.6, deep: "#030f1d", shallow: "#164a5c", rain: 0, ambient: 0.75, exposure: 1.25 },
