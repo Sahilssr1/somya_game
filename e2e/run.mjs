@@ -283,6 +283,11 @@ const scenarios = {
     c.expected.push("404", "409", "Failed to load resource");
     const page = await open(c, "/archive");
     await audit(page, "archive");
+    // The archive opens on the current month, which holds only today on the first of it.
+    if ((await page.locator(".days > li").count()) < 2) {
+      await page.getByRole("button", { name: /earlier|previous/i }).click();
+      await page.locator(".days > li").nth(1).waitFor();
+    }
     await page.locator(".days > li").nth(1).getByRole("link", { name: /Lost in Translation/ }).click();
     await begin(page);
     const old = await answers(page);

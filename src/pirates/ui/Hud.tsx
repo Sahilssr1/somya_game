@@ -159,13 +159,14 @@ export function Hud({ session, view, touch, tracked, onPotion, onShip }: { sessi
             <b style={{ scale: `${hud.boss.hp} 1` }} />
           </i>
         </div>
-      ) : banner ? (
+      ) : null}
+      {banner ? (
         <div className={`p-banner is-${banner.state}`} key={banner.id} role="status">
           <p>{banner.title}</p>
           <h2>{banner.text}</h2>
           {banner.reward ? <p className="p-banner__reward">{rewardText(banner.reward)}</p> : null}
         </div>
-      ) : place ? (
+      ) : place && !hud.boss ? (
         <div className="p-banner is-place" key={place}>
           <h2>{place}</h2>
         </div>

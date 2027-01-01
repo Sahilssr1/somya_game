@@ -106,9 +106,11 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
   );
 
   // ---- Keyboard ----
+  /** Keys that are down. They outlast a change of mode, so that nobody stops dead when they step ashore. */
+  const down = useRef(new Set<string>());
   useEffect(() => {
     if (!playing) return;
-    const held = new Set<string>();
+    const held = down.current;
     const apply = () => {
       const a = session.adventure;
       if (!a) return;
@@ -122,16 +124,16 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
     const key = (e: KeyboardEvent) => {
       const a = session.adventure;
       const target = e.target as HTMLElement;
-      if (!a || e.ctrlKey || e.metaKey || e.altKey || target.closest("dialog, input")) return;
-      const down = e.type === "keydown";
+      if (!a || paper || e.ctrlKey || e.metaKey || e.altKey || target.closest("dialog, input")) return;
+      const press = e.type === "keydown";
       if (/^(Key[WASDV]|Shift|Arrow)/.test(e.code)) {
         if (e.code.startsWith("Arrow")) e.preventDefault();
-        if (down) held.add(e.code);
+        if (press) held.add(e.code);
         else held.delete(e.code);
         return apply();
       }
       const button = target.closest("button");
-      if (!down || e.repeat) return;
+      if (!press || e.repeat) return;
       if (film) {
         if (e.code === "Space" || e.code === "Enter" || e.code === "Escape") {
           e.preventDefault();
@@ -164,16 +166,16 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
     const mouse = (e: MouseEvent) => {
       const a = session.adventure;
       if (!a || document.pointerLockElement !== host.current) return;
-      const down = e.type === "mousedown";
-      if (e.button === 0 && down) {
+      const press = e.type === "mousedown";
+      if (e.button === 0 && press) {
         if (mode === "ship") a.fire("port");
         else a.slash();
       }
       if (e.button === 2) {
         if (mode === "ship") {
-          if (down) a.fire("starboard");
+          if (press) a.fire("starboard");
         } else {
-          if (down) held.add("Mouse2");
+          if (press) held.add("Mouse2");
           else held.delete("Mouse2");
           apply();
         }
@@ -191,6 +193,7 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
     window.addEventListener("mousemove", move);
     window.addEventListener("blur", drop);
     if (paper || talking) drop();
+    else apply();
     return () => {
       window.removeEventListener("keydown", key);
       window.removeEventListener("keyup", key);
@@ -198,7 +201,6 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
       window.removeEventListener("mouseup", mouse);
       window.removeEventListener("mousemove", move);
       window.removeEventListener("blur", drop);
-      drop();
     };
   }, [playing, session, host, film, mode, paper, talking, turnTo, potion]);
   // The arrow keys turn the view, for playing without a mouse.
@@ -214,7 +216,7 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
 
   // ---- Looking about by dragging, with a finger or a mouse that is not captured ----
   const drag = useRef<{ id: number; x: number; y: number; moved: number } | null>(null);
-  const down = (e: Touch) => {
+  const grab = (e: Touch) => {
     if (film) return;
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -276,7 +278,7 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
 
   return (
     <div className={`p-table ${touch ? "is-touch" : ""} ${film ? "is-film" : ""} ${locked ? "is-locked" : ""}`}>
-      <div className="p-look" onPointerDown={down} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()} onWheel={(e) => session.adventure?.zoom(e.deltaY * 0.004)} />
+      <div className="p-look" onPointerDown={grab} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()} onWheel={(e) => session.adventure?.zoom(e.deltaY * 0.004)} />
       <div className="p-bars" aria-hidden="true" />
       <Hud session={session} view={view} touch={touch} tracked={tracked} onPotion={potion} onShip={(side) => session.adventure?.fire(side)} />
       {film ? (

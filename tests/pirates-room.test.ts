@@ -147,6 +147,20 @@ describe("movement", () => {
     a.do({ t: "move", x: NaN, y: 0, z, yaw: 0, stance: "run", speed: 0 });
     expect(a.me.state.x).toBeCloseTo(x + 0.6);
   });
+  it("lets people step off a jetty into deep water and swim ashore", () => {
+    for (const dock of DOCKS) {
+      const room = makeRoom();
+      const a = new Bot(room, "ann", { ...freshSave(), unlocked: 4, at: { x: dock.end.x, z: dock.end.z, mode: "foot" } });
+      const out = { x: dock.end.x + Math.cos(dock.yaw) * 5, z: dock.end.z - Math.sin(dock.yaw) * 5 };
+      const { x, z } = a.me.state;
+      for (let i = 1; i <= 20; i++) {
+        a.do({ t: "move", x: x + ((out.x - x) * i) / 20, y: i < 6 ? 1.6 : -1.06, z: z + ((out.z - z) * i) / 20, yaw: 0, stance: i < 6 ? "jump" : "swim", speed: 2 });
+        wait(room, 0.1);
+      }
+      expect(a.last("fix"), `jetty ${dock.island}`).toBeUndefined();
+      expect(flat(a.me.state, out)).toBeLessThan(0.1);
+    }
+  });
   it("lets nobody swim out to sea", () => {
     const room = makeRoom();
     const a = new Bot(room, "ann");

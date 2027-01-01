@@ -20,6 +20,8 @@ export function Sheet({ title, onClose, children, kind = "", hideTitle = false, 
         e.preventDefault();
         if (closable) onClose();
       }}
+      // Browsers may close a dialog without asking first, for example on a second Escape.
+      onClose={() => !ref.current?.open && onClose()}
     >
       <div className="p-paper">
         <h2 id={id} className={hideTitle ? "p-hidden" : "p-sheet__title"}>

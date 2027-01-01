@@ -44,7 +44,7 @@ async function signIn(playerId: string) {
 export async function requirePlayer(request: Request): Promise<Player> {
   const existing = await currentPlayer();
   if (existing) return existing;
-  await rateLimit(`join:${clientKey(request)}`, 60, 3600);
+  await rateLimit(`join:${clientKey(request)}`, 300, 3600);
   const [player] = await (await db()).query<Player>("insert into players (avatar) values ($1) returning *", [AVATARS[randomInt(AVATARS.length)]]);
   await signIn(player.id);
   return player;

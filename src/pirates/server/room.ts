@@ -228,7 +228,7 @@ export class Room {
     const went = flat(s, msg);
     const blocked = s.mode === "foot" ? groundHeight(msg.x, msg.z) < SWIM_DEPTH && floor(msg.x, msg.z) < 1 : groundHeight(msg.x, msg.z) > -1.2;
     // Climbing is limited by what legs can do; falling is not.
-    const high = s.mode === "foot" && msg.y > floor(msg.x, msg.z) + 4.5;
+    const high = s.mode === "foot" && msg.y > Math.max(-1.1, floor(msg.x, msg.z)) + 4.5;
     if (went > m.slack || blocked || high) return m.send({ t: "fix", x: s.x, y: s.y, z: s.z });
     m.slack -= went;
     s.x = msg.x;

@@ -9,6 +9,9 @@ Four daily language puzzles, playable in real-time 3D or flat.
 | Lost in Translation | Work out what a literally translated idiom means, then where it is from |
 | Phrase Detective | Answer five translation questions, with an optional timer |
 
+**Pirates of the Lost Words** (`/pirates`) is a 3D adventure for one to six players: walk, fight and sail through five islands,
+and open every lock with a word in Spanish, French, German, Italian, Portuguese or Hindi.
+
 **The Lost Lexicon** (`/voyage`) is a cinematic pirate adventure: sail between five islands, fight broadside battles and a sword
 duel, and solve a LingoWord mystery on each island to open its chest. Every game also plays in full screen.
 
@@ -34,7 +37,12 @@ To use the admin, set `ADMIN_PASSWORD` (12 characters or more) in `.env.local` a
 5. Deploy. Each build applies pending migrations and loads new puzzles. Puzzles edited in the admin are never overwritten.
 6. Open `/api/health`. It should answer `{"ok":true,"puzzles":289}`.
 
-Any other Node 22 host works too: `npm run db:setup && npm run build && npm start`.
+Multiplayer needs WebSockets. On Vercel they are part of Fluid compute, which new projects have switched on. If the database
+offers a direct connection, set it as `DATABASE_URL_UNPOOLED` (Neon does so by itself): crews whose players land on different
+instances talk through it with `LISTEN` and `NOTIFY`, which connection poolers do not pass on.
+
+Any other Node 22 host works too: `npm run db:setup && npm run build && npm start`. `npm start` runs `scripts/server.ts`, which
+serves the site and the game's socket from one process. `next start` alone would leave out multiplayer.
 
 Before launch, decide on `EPOCH` in `src/lib/calendar.ts`. It is the date of puzzle no. 1, and changing it later renumbers everything.
 
@@ -51,6 +59,27 @@ Controls: `W` `S` sail, `A` `D` steer, drag to look, `Q` `E` fire port and starb
 Graphics are Automatic, Light, Standard or Cinematic. Automatic picks a level for the device, then lowers the resolution if frames
 run slow. Everything in the world is generated in code, so there are no models or textures to license or download.
 
+## Pirates of the Lost Words
+
+| | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Move, look, run | `W` `A` `S` `D`, mouse or arrow keys, `Shift` | Left thumb, drag, stick to its edge |
+| Strike, block or parry, dodge, jump | click or `F`, right click or `V`, `Q`, `Space` | Buttons |
+| Speak, open, board, land | `E` | Tap the label |
+| Sail and fire | `W` `S` `A` `D`, `Q` and `R` | Left thumb, tap a cannon |
+| Tonic, chart, quests, satchel, words, crew chat, menu | `1` `2`, `M`, `J`, `I`, `K`, `Enter`, `Esc` | Buttons |
+
+What to know before changing or promoting it:
+
+- Vercel ends a function after its time limit (five minutes on the Hobby plan), which drops the socket. The game reconnects by
+  itself in about a second and keeps the player's place.
+- If a server dies, another takes its rooms over within about 12 seconds. Enemies start afresh; players lose at most a few steps.
+- Movement is worked out in the browser and checked on the server for speed, depth and height, not for walls. Fights, puzzles,
+  loot, trade and quests happen only on the server.
+- The word list ships with the page, because the book of words shows it. Somebody determined could look answers up.
+- Figures, ships, sounds and music are generated in code. There are no licensed models, recordings or voices.
+- Translations were written for this game and should be read by a linguist, as with the daily puzzles.
+
 ## Test
 
 ```bash
@@ -63,5 +92,8 @@ plays every mode on desktop and phone sizes, with accessibility checks. Point it
 ```bash
 DATABASE_URL=postgres://localhost/lingoquest_test BASE_URL=http://localhost:3000 ADMIN_PASSWORD=your-local-password npm run test:e2e
 ```
+
+`npm run test:e2e:pirates` does the same for Pirates of the Lost Words with two players at once, and `node e2e/relay.mjs` checks
+two servers against each other.
 
 Add `E2E_3D=1` to play with the 3D scenes on. The script needs Playwright to be installed.

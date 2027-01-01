@@ -28,8 +28,10 @@ export const GET = route(async (request) => {
 const schema = z.object({ name: z.string().max(60).optional(), open: z.boolean(), pvp: z.boolean(), solo: z.boolean() });
 export const POST = route(async (request) => {
   const input = await body(request, schema);
-  await rateLimit(`rooms:${clientKey(request)}`, 60, 3600);
+  // Every voyage opens a room, and a whole school can share one address.
+  await rateLimit(`rooms:${clientKey(request)}`, 900, 3600);
   const player = await requirePlayer(request);
+  await rateLimit(`rooms:${player.id}`, 90, 3600);
   const name = input.name?.trim() ? cleanName(input.name) : input.solo ? "Solo voyage" : `${player.name ?? "A stranger"}'s crew`;
   const conn = await db();
   // Old rooms are swept up whenever a new one is made.

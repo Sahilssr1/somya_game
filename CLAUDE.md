@@ -41,6 +41,19 @@ passes are flags in `src/three/fx.ts`; `localStorage["lq-fx"] = "none"` shows th
 - Open `/voyage?test` to get `window.voyage`, whose `step()`, `skip()` and `hasten()` drive the world from a script.
 - Lathe profiles must run upwards, or their surface faces inwards and vanishes.
 
+## Pirates of the Lost Words (`src/pirates/`)
+
+- `shared/` is pure data and rules used by both sides. Positions come from `groundHeight`, so nothing about places is sent.
+  `world.ts` reserves space as it places things; keep the order (landmarks, buildings, people, chests, things).
+- `server/room.ts` is the whole simulation, with time and chance passed in, so tests can play it. The client asks, the room
+  decides. Never let a message carry a result ("I hit", "I opened"). `server/hub.ts` joins sockets to rooms: one instance hosts a
+  room under a lease, others relay through Postgres. Only the room named in `pirate_saves.room` may write a save.
+- `client/adventure.ts` is the 3D side, `client/session.ts` the bridge to React, `ui/` the screens, `styles/pirates.css` the look.
+  Characters are baked into one or two skinned meshes (`client/bake.ts`); add detail in `voyage/pirate.ts`, not extra meshes.
+- The socket has two front doors, `app/api/pirates/ws/route.ts` on Vercel and `scripts/server.ts` everywhere else. Change both.
+- `/pirates?test` gives `window.pirates`. Checks: `tests/pirates-*.test.ts` (one plays the whole story), `e2e/pirates.mjs` (two real
+  browsers) and `e2e/relay.mjs` (two servers, one of which dies).
+
 ## Full screen
 
 `components/Fullscreen.tsx` uses the browser's full screen, and pins the element over the window where there is none (iPhone).

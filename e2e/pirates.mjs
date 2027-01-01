@@ -26,6 +26,7 @@ async function sailor(name, viewport = { width: 760, height: 480 }, extra = {}) 
   c.setDefaultTimeout(40_000);
   // Software rendering is slow, so these tests use the light picture.
   await c.addInitScript(() => {
+    if (!location.protocol.startsWith("http")) return;
     localStorage.setItem("lq-voyage-quality", "low");
     localStorage.setItem("lq-pirates", JSON.stringify({ still: true }));
   });
@@ -41,16 +42,23 @@ const playing = async (page) => {
   await page.evaluate(() => {
     const a = window.pirates.adventure;
     a.paint = a.draw.bind(a);
-    a.draw = () => {};
+    let n = 0;
+    a.draw = (d) => n++ % 60 === 0 && a.paint(d);
   });
 };
 const picture = async (page, name) => {
   await page.evaluate(() => {
     const a = window.pirates?.adventure;
-    if (a?.paint) a.draw = (d) => (a.paint(d), (a.draw = () => {}));
+    if (a?.paint) a.draw = (d) => (a.paint(d), (a.painted = (a.painted ?? 0) + 1));
   });
-  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => window.pirates?.adventure?.painted > 2, null, { timeout: 20_000 }).catch(() => {});
+  await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}pirates-${name}.png` });
+  await page.evaluate(() => {
+    const a = window.pirates?.adventure;
+    let n = 0;
+    if (a?.paint) [a.painted, a.draw] = [0, (d) => n++ % 60 === 0 && a.paint(d)];
+  });
 };
 const at = (page) => page.evaluate(() => ({ x: window.pirates.adventure.at.x, z: window.pirates.adventure.at.z }));
 /** A way round huts, trees and rocks, found on a grid with the game's own collision rules. */
@@ -81,8 +89,8 @@ const route = (page, to) =>
     return path;
   }, to);
 /** Holds W and steers with the camera, as a player would. */
-async function walk(page, to, near = 1.8, seconds = 40) {
-  const path = await route(page, to);
+async function walk(page, to, near = 1.8, seconds = 40, straight = false) {
+  const path = straight ? [to] : await route(page, to);
   await page.keyboard.down("KeyW");
   const end = Date.now() + seconds * 1000;
   while (Date.now() < end) {
@@ -109,6 +117,11 @@ async function newPirate(page, base, path, name, hero) {
   await page.getByRole("radio", { name: hero }).check({ force: true });
   await page.getByLabel(/Your name on the crew list/).fill(name);
 }
+/** Ends the visit and deletes the pirate, so that a run leaves nothing behind. */
+const finish = async (page) => {
+  if (new URL(page.url()).protocol.startsWith("http")) await page.evaluate(() => fetch("/api/me", { method: "DELETE", headers: { "content-type": "application/json" } })).catch(() => {});
+  await page.context().close();
+};
 const tag = Math.random().toString(36).slice(2, 6);
 
 const scenarios = {
@@ -201,8 +214,8 @@ const scenarios = {
     await b.getByRole("button", { name: "Save and leave" }).click();
     await a.waitForFunction(() => window.pirates?.adventure?.others.length === 1);
     check(true, "leaving takes a player out of the world");
-    await a.context().close();
-    await b.context().close();
+    await finish(a);
+    await finish(b);
   },
 
   async solo() {
@@ -254,7 +267,73 @@ const scenarios = {
       const { violations } = await new AxeBuilder({ page: a }).include(".p-sheet").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
       check(!violations.length, `${name} page passes axe ${violations.map((v) => `${v.id}: ${v.nodes[0].target}`).join("; ")}`);
     }
-    await a.context().close();
+    await finish(a);
+  },
+
+  /** Needs DATABASE_URL, to put a pirate where the story would take an hour to reach. */
+  async sea() {
+    const { default: pg } = await import("pg");
+    const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+    const a = await sailor("Sea", { width: 900, height: 560 });
+    const place = async (save) => {
+      const { rows } = await db.query("select p.id from players p where p.name = $1", [`Sea ${tag}`]);
+      await db.query("update pirate_saves set save = save || $2::jsonb, room = null where player_id = $1", [rows[0].id, JSON.stringify(save)]);
+    };
+    const enter = async () => {
+      await a.goto(`${BASE}/pirates?test`);
+      await a.getByRole("button", { name: /^Continue/ }).click();
+      await playing(a);
+    };
+    await newPirate(a, BASE, "/pirates?test", `Sea ${tag}`, "Tende Okoro");
+    await a.getByRole("button", { name: "Set sail" }).click();
+    await playing(a);
+    const docks = await a.evaluate(() => window.pirates.docks());
+    await a.goto("about:blank");
+    await a.waitForTimeout(400);
+    const main = { m0: { step: -1, n: 0 }, m1: { step: 0, n: 0 } };
+    await place({ quests: main, unlocked: 1, at: { x: docks[0].end.x, z: docks[0].end.z, mode: "foot" }, coins: 500 });
+    await enter();
+    await a.waitForFunction(() => window.pirates.adventure.hud.prompt?.id === "board");
+    await a.keyboard.press("KeyE");
+    await a.waitForFunction(() => window.pirates.adventure.mode === "ship");
+    check(true, "E boards the ship from the jetty");
+    const from = await at(a);
+    await a.keyboard.down("KeyW");
+    await a.waitForFunction((p) => Math.hypot(window.pirates.adventure.at.x - p.x, window.pirates.adventure.at.z - p.z) > 15, from).catch(() => {});
+    await a.keyboard.up("KeyW");
+    await a.keyboard.press("KeyQ");
+    await a.waitForFunction(() => window.pirates.adventure.sailing.port > window.pirates.adventure.time);
+    const to = await at(a);
+    check(Math.hypot(to.x - from.x, to.z - from.z) > 14, `she sails (${Math.hypot(to.x - from.x, to.z - from.z).toFixed(0)} m) and fires`);
+    await picture(a, "sea");
+    const seen = await a.evaluate(() => { const g = window.pirates.adventure; const o = g.others.find((p) => p.id === g.me); return Math.hypot(o.x - g.at.x, o.z - g.at.z); });
+    check(seen < 6, "the server agrees where the ship is");
+    await a.goto("about:blank");
+    await a.waitForTimeout(400);
+    await place({ at: { x: docks[1].berth.x, z: docks[1].berth.z, mode: "ship" } });
+    await enter();
+    await a.waitForFunction(() => window.pirates.adventure.hud.prompt?.id === "land");
+    await a.keyboard.press("KeyE");
+    await a.waitForFunction(() => window.pirates.adventure.mode === "foot" && window.pirates.view.value.save.quests.m1.step === 1);
+    check(true, "landing on the second island moves the story on");
+    // Trade with Pia.
+    await walk(a, docks[1].root, 1.2, 20, true);
+    check((await walk(a, await spot(a, "pia"), 2.2)) < 2.7, "walks from the jetty to the trader");
+    await a.waitForFunction(() => window.pirates.adventure.hud.prompt?.id === "pia");
+    await a.keyboard.press("KeyE");
+    await a.getByRole("button", { name: "See the wares" }).click();
+    await a.getByRole("button", { name: /^Buy Harbour cutlass/ }).click();
+    await a.waitForFunction(() => window.pirates.view.value.save.weapon === "harbour-cutlass");
+    check((await a.evaluate(() => window.pirates.view.value.save.coins)) === 380, "buying a sword costs its price and puts it in hand");
+    await a.keyboard.press("Escape");
+    // Back by the chart.
+    await a.keyboard.press("KeyM");
+    await a.getByRole("button", { name: "Saffron Cove" }).click();
+    await a.getByRole("button", { name: "Take passage here" }).click();
+    await a.waitForFunction(() => window.pirates.adventure.hud.island === 0);
+    check(true, "the chart takes you back to an island you know");
+    await db.end();
+    await finish(a);
   },
 
   async phone() {
@@ -292,7 +371,7 @@ const scenarios = {
     await a.getByRole("button", { name: /Captain/ }).tap();
     await a.waitForTimeout(500);
     await picture(a, "phone-book");
-    await a.context().close();
+    await finish(a);
   },
 };
 const wanted = process.argv.slice(2);

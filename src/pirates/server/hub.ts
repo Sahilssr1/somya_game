@@ -51,9 +51,16 @@ class Bus {
   private parts = new Map<string, string[]>();
   private n = 0;
   constructor(private take: (r: Relay) => void) {}
-  async open() {
+  private opening: Promise<void> | null = null;
+  /** Starts listening, once. Called again after a lost connection, it listens afresh. */
+  open(): Promise<void> {
+    if (this.client) return Promise.resolve();
+    return (this.opening ??= this.listen().finally(() => (this.opening = null)));
+  }
+  private async listen() {
     const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.POSTGRES_URL_NON_POOLING ?? process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
-    if (!url || this.client) return;
+    // The embedded database serves a single process, which needs no relay.
+    if (!url) return;
     const { Client } = await import("pg");
     const client = new Client({ connectionString: url });
     client.on("notification", (n) => this.receive(n.payload ?? ""));
@@ -223,6 +230,8 @@ class Hub {
   }
   private async claim(code: string): Promise<string | null> {
     const conn = await db();
+    // A host has to be listening before anybody can find it.
+    await this.bus.open();
     const [won] = await conn.query<RoomInfo>(
       `update pirate_rooms set host = $2, lease_until = now() + make_interval(secs => ${LEASE}), active_at = now()
        where code = $1 and (host is null or host = $2 or lease_until < now()) returning code, name, open, pvp, solo`,
@@ -338,6 +347,7 @@ class Hub {
   }
   private async renew(code: string) {
     const conn = await db();
+    void this.bus.open().catch(() => {});
     const rows = await conn
       .query("update pirate_rooms set lease_until = now() + make_interval(secs => $3), active_at = now() where code = $1 and host = $2 returning code", [code, instance, LEASE])
       .catch(() => [{}]);

@@ -931,11 +931,15 @@ export class Adventure {
       after,
     );
   }
+  private star = "";
+  private starAt = { x: 0, z: 0 };
   private introduce(id: string, title: string, line: string) {
     this.sound.play("battle");
     const at0 = this.enemies.find((e) => e.id === id);
     if (!at0) return;
     const scale = ENEMIES[at0.kind].scale;
+    this.star = id;
+    this.starAt = { x: at0.x, z: at0.z };
     this.film([
       {
         seconds: 4.6, cut: true, fov: [42, 34], blur: 0.6, focus: () => this.camera.position.distanceTo(v2.set(at0.x, groundHeight(at0.x, at0.z) + 1.5, at0.z)), title: { main: title, line },
@@ -947,7 +951,7 @@ export class Adventure {
           look.set(at0.x, y + 1.45 * scale, at0.z);
         },
       },
-    ]);
+    ], () => (this.star = ""));
   }
   private openChest(id: string) {
     const c = CHESTS.find((c) => c.id === id);
@@ -1082,7 +1086,9 @@ export class Adventure {
       r.position.y += (y - r.position.y) * (far ? 1 : k);
       r.rotation.y += turnTo(r.rotation.y, a.to.yaw) * k;
       const away = r.position.distanceTo(this.camera.position);
-      r.visible = away < 110;
+      // A film shows its star alone, without names over heads.
+      r.visible = away < 110 && (!this.star || id === this.star || flat(r.position, this.starAt) > 7);
+      a.tag.sprite.visible = !this.shots.length && (a.act !== "dead" || a.kind.startsWith("hero"));
       if (r.visible) a.figure.pirate.update(delta, time);
       this.fit(a.tag, away);
       if (time - a.seen > 1.5) this.dismiss(id);
@@ -1105,6 +1111,7 @@ export class Adventure {
       const n = NPCS.find((n) => n.id === id)!;
       const d = flat(n.at, this.at);
       figure.root.visible = d < 90;
+      tag.sprite.visible = !this.shots.length;
       if (!figure.root.visible) continue;
       // They look up when you come near.
       const to = d < 6 && this.mode === "foot" ? Math.atan2(this.at.x - n.at.x, this.at.z - n.at.z) : n.yaw;

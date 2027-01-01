@@ -4,7 +4,7 @@ import type { Puzzle, Reward, RoomInfo, Save, ToClient, ToServer } from "../shar
 import { ITEMS } from "../shared/items";
 import { TROPHIES } from "../shared/quests";
 import { word, WORDS } from "../shared/vocabulary";
-import { CHESTS, NPCS, THINGS } from "../shared/world";
+import { CHESTS, DOCKS, NPCS, THINGS } from "../shared/world";
 import type { Adventure, Hud } from "./adventure";
 import { Link, type LinkState } from "./link";
 import type { Settings } from "./settings";
@@ -95,7 +95,18 @@ export class Session {
     private first: number | null,
   ) {
     this.link = new Link(code, (m) => this.take(m), (link, why) => this.linked(link, why));
+    document.addEventListener("visibilitychange", this.hidden);
   }
+  /** A tab forgotten in the background gives its place back after three minutes. */
+  private idle = 0;
+  private hidden = () => {
+    clearTimeout(this.idle);
+    if (!document.hidden) return;
+    this.idle = window.setTimeout(() => {
+      this.link.leave();
+      this.linked("closed", "You were away for a while, so your pirate went ashore. Your progress is saved.");
+    }, 180_000);
+  };
   private linked(link: LinkState, why = "") {
     if (this.closed) return;
     this.view.set({ link });
@@ -234,6 +245,9 @@ export class Session {
   where(id: string) {
     return [...NPCS, ...CHESTS, ...THINGS].find((x) => x.id === id)?.at;
   }
+  docks() {
+    return DOCKS;
+  }
   guess() {
     const p = this.view.value.puzzle!.puzzle;
     const w = WORDS.find((w) => w.english === p.show);
@@ -269,6 +283,8 @@ export class Session {
     if (w.pirates === this) delete w.pirates;
     this.link.close();
     this.timers.forEach(clearTimeout);
+    clearTimeout(this.idle);
+    document.removeEventListener("visibilitychange", this.hidden);
     this.adventure?.dispose();
     this.adventure = null;
   }
