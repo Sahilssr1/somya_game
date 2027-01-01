@@ -87,7 +87,8 @@ class Bus {
     const id = `${instance}${this.n++}`;
     // Hindi takes three bytes a letter, so stay well inside the limit.
     const of = Math.ceil(text.length / 2500);
-    for (let i = 0; i < of; i++) await this.client?.query("select pg_notify($1, $2)", [`pirates_${to}`, `${id}:${i}:${of}:${text.slice(i * 2500, (i + 1) * 2500)}`]);
+    // Every part is queued at once, so that no later message can overtake a long one.
+    await Promise.all(Array.from({ length: of }, (_, i) => this.client?.query("select pg_notify($1, $2)", [`pirates_${to}`, `${id}:${i}:${of}:${text.slice(i * 2500, (i + 1) * 2500)}`])));
   }
 }
 
@@ -228,7 +229,7 @@ class Hub {
     }
     return opening;
   }
-  private async claim(code: string): Promise<string | null> {
+  private async claim(code: string, again = true): Promise<string | null> {
     const conn = await db();
     // A host has to be listening before anybody can find it.
     await this.bus.open();
@@ -254,7 +255,9 @@ class Hub {
       this.run();
       return instance;
     }
-    const [row] = await conn.query<{ host: string }>("select host from pirate_rooms where code = $1", [code]);
+    const [row] = await conn.query<{ host: string | null }>("select host from pirate_rooms where code = $1", [code]);
+    // Given up between the two questions: it is there for the taking.
+    if (row && !row.host && again) return this.claim(code, false);
     return row?.host ?? null;
   }
   /** The save as it stands, which from now on belongs to this room. */
@@ -322,8 +325,8 @@ class Hub {
     const now = Date.now();
     for (const [code, h] of this.rooms) {
       h.room.tick(now);
-      h.room.broadcast(now);
-      if (++h.ticks % 50 === 0) h.room.flush();
+      if (++h.ticks % 2 === 0) h.room.broadcast(now);
+      if (h.ticks % 100 === 0) h.room.flush();
       if (now - h.renewed > (LEASE * 1000) / 3) {
         h.renewed = now;
         void this.renew(code);
