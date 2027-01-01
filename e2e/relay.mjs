@@ -68,5 +68,6 @@ if (!KILL) {
 }
 b.ws.terminate();
 a.ws.terminate();
+if (b.bye) console.log("b was told:", b.bye);
 console.log(failed ? `${failed} failed` : "all passed");
 process.exit(failed ? 1 : 0);

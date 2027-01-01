@@ -49,7 +49,13 @@ passes are flags in `src/three/fx.ts`; `localStorage["lq-fx"] = "none"` shows th
   decides. Never let a message carry a result ("I hit", "I opened"). `server/hub.ts` joins sockets to rooms: one instance hosts a
   room under a lease, others relay through Postgres. Only the room named in `pirate_saves.room` may write a save.
 - `client/adventure.ts` is the 3D side, `client/session.ts` the bridge to React, `ui/` the screens, `styles/pirates.css` the look.
-  Characters are baked into one or two skinned meshes (`client/bake.ts`); add detail in `voyage/pirate.ts`, not extra meshes.
+  The loop is split: `hero.ts` is how you move and fight, `people.ts` shows everyone else 150 ms behind the server, `finds.ts` is hidden
+  words in the land, `capture.ts` and `ui/Capture.tsx` the scene in which a word is won (3D pieces with real buttons laid over them).
+- Characters: `body.ts` builds one skinned mesh a person, `figure.ts` moves it, `clips.ts` holds the motions. A blow's clip is stretched so that
+  its `impact` meets the moment in `shared/combat.ts`, which both sides use to decide what a blade touches. Keep them together.
+- Scenery: `surfaces.ts` (scans in array textures), `land.ts` (chunks with levels of detail), `flora.ts` (instanced plants). Settings and the
+  governor are in `graphics.ts`. `public/pirates/` is made by `scripts/pirate-assets.ts` and `scripts/pirate-land.ts`; run the second again
+  whenever `groundHeight` changes (a test compares them). Sources and licences: `public/pirates/CREDITS.md`. No WebAssembly: the CSP forbids it.
 - The socket has two front doors, `app/api/pirates/ws/route.ts` on Vercel and `scripts/server.ts` everywhere else. Change both.
 - `/pirates?test` gives `window.pirates`. Checks: `tests/pirates-*.test.ts` (one plays the whole story), `e2e/pirates.mjs` (two real
   browsers) and `e2e/relay.mjs` (two servers, one of which dies).

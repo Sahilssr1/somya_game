@@ -64,7 +64,9 @@ run slow. Everything in the world is generated in code, so there are no models o
 | | Keyboard and mouse | Touch |
 | --- | --- | --- |
 | Move, look, run | `W` `A` `S` `D`, mouse or arrow keys, `Shift` | Left thumb, drag, stick to its edge |
-| Strike, block or parry, dodge, jump | click or `F`, right click or `V`, `Q`, `Space` | Buttons |
+| Quick and heavy strike, block or parry, dodge, jump | click or `F`, `R` or `Shift` and click, right click or `V`, `Q`, `Space` | Buttons |
+| Keep an enemy in view | `T` or middle click | Target button |
+| Climb a watchtower | Walk into the ladder | Push towards it |
 | Speak, open, board, land | `E` | Tap the label |
 | Sail and fire | `W` `S` `A` `D`, `Q` and `R` | Left thumb, tap a cannon |
 | Tonic, chart, quests, satchel, words, crew chat, menu | `1` `2`, `M`, `J`, `I`, `K`, `Enter`, `Esc` | Buttons |
@@ -77,7 +79,11 @@ What to know before changing or promoting it:
 - Movement is worked out in the browser and checked on the server for speed, depth and height, not for walls. Fights, puzzles,
   loot, trade and quests happen only on the server.
 - The word list ships with the page, because the book of words shows it. Somebody determined could look answers up.
-- Figures, ships, sounds and music are generated in code. There are no licensed models, recordings or voices.
+- Ground, bark, wood, cloth and metal are CC0 photo scans, trees are MIT, motions are CC0; `public/pirates/CREDITS.md` lists them all.
+  Figures, ships, sounds and music are generated in code. There are no recordings or voices.
+- Each island hides six words: two carved stones, a scroll, an echo that waits until its guards are beaten, a chorus stone for two players
+  and a rare word up the watchtower, which uncovers a secret cache. The server decides what is taken, and nothing pays twice.
+- "Automatic" picture quality starts from a guess and then follows the measured frame rate.
 - Translations were written for this game and should be read by a linguist, as with the daily puzzles.
 
 ## Test

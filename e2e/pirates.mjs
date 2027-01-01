@@ -27,8 +27,7 @@ async function sailor(name, viewport = { width: 760, height: 480 }, extra = {}) 
   // Software rendering is slow, so these tests use the light picture.
   await c.addInitScript(() => {
     if (!location.protocol.startsWith("http")) return;
-    localStorage.setItem("lq-voyage-quality", "low");
-    localStorage.setItem("lq-pirates", JSON.stringify({ still: true }));
+    localStorage.setItem("lq-pirates", JSON.stringify({ still: true, preset: "low" }));
   });
   const page = await c.newPage();
   page.noise = [];
@@ -66,7 +65,7 @@ const route = (page, to) =>
   page.evaluate((to) => {
     const a = window.pirates.adventure;
     const solids = a.views.get(a.hud.island).solids;
-    const open = (x, z) => !a.inside(x, z, -99) && !solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 0.55);
+    const open = (x, z) => !a.inside(x, z, -99, false) && !solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 0.55);
     const [x0, z0] = [a.at.x, a.at.z];
     const from = new Map([["0,0", null]]);
     const queue = [[0, 0]];
@@ -124,6 +123,30 @@ const finish = async (page) => {
 };
 const tag = Math.random().toString(36).slice(2, 6);
 
+/** Wins the word on show through its buttons: the right answer, or its letters one by one. */
+async function win(page, how = "click") {
+  // The pieces float a little, so they are met where they are, as a hand would.
+  const press = async (piece) => {
+    const b = await piece.boundingBox();
+    await (how === "tap" ? page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2) : page.mouse.click(b.x + b.width / 2, b.y + b.height / 2));
+  };
+  await page.waitForSelector(".p-capture.is-ready", { timeout: 20_000 });
+  const word = await page.evaluate(() => window.pirates.guess());
+  if (await page.evaluate(() => Boolean(window.pirates.view.value.puzzle.puzzle.options))) await press(page.locator(".p-piece", { hasText: word }).first());
+  else if (how === "type") await page.keyboard.type(word, { delay: 90 });
+  else
+    for (const c of word) {
+      const letters = await page.evaluate(() => window.pirates.view.value.puzzle.puzzle.letters);
+      const n = await page.evaluate(([c]) => [...document.querySelectorAll(".p-piece")].findIndex((b) => b.textContent.toLowerCase() === c.toLowerCase()), [c, letters]);
+      await press(page.locator(".p-piece").nth(n));
+      await page.waitForTimeout(120);
+    }
+  await page.waitForSelector(".p-capture__won", { timeout: 15_000 });
+}
+const keep = async (page) => {
+  await page.locator(".p-capture__won .p-btn").click();
+  await page.waitForSelector(".p-capture", { state: "detached" });
+};
 const scenarios = {
   async crew() {
     const a = await sailor("Ann");
@@ -165,7 +188,7 @@ const scenarios = {
     await b.getByRole("button", { name: "Join", exact: true }).click();
     await playing(b);
     await a.waitForFunction(() => window.pirates?.adventure?.others.length === 2);
-    await b.waitForFunction(() => window.pirates?.adventure?.others.length === 2 && window.pirates.adventure.actors.size > 0);
+    await b.waitForFunction(() => window.pirates?.adventure?.others.length === 2 && window.pirates.adventure.people.all.size > 0);
     check(true, `both players are in one world${SECOND !== BASE ? ", through two servers" : ""}`);
 
     // Movement seen by the other.
@@ -190,9 +213,11 @@ const scenarios = {
     // A dropped line keeps the place, and the game finds its way back.
     const place = await at(b);
     await b.context().setOffline(true);
+    const told = b.getByText("The line has dropped").waitFor();
+    const noticed = a.waitForFunction(() => window.pirates.adventure.others.some((p) => p.away), null, { polling: 50 });
     await b.evaluate(() => window.pirates.link.socket.close());
-    await b.getByText("The line has dropped").waitFor();
-    await a.waitForFunction(() => window.pirates.adventure.others.some((p) => p.away));
+    await told;
+    await noticed;
     check(true, "the crew sees who is reconnecting");
     await b.context().setOffline(false);
     await b.waitForFunction(() => window.pirates.view.value.link === "open");
@@ -228,12 +253,8 @@ const scenarios = {
     await a.waitForFunction(() => window.pirates.adventure.hud.prompt?.id === "lock-0-a");
     for (let tries = 0; tries < 8 && !(await a.evaluate(() => window.pirates.view.value.save.opened.includes("lock-0-a"))); tries++) {
       await a.keyboard.press("KeyE");
-      await a.waitForSelector(".p-options");
-      const option = await a.evaluate(() => window.pirates.guess());
-      await a.locator(".p-option", { hasText: option }).first().click();
-      await a.waitForSelector(".p-verdict");
-      await a.locator(".p-verdict .p-btn").click();
-      await a.waitForSelector(".p-verdict", { state: "detached" });
+      await win(a);
+      await keep(a);
     }
     const s = await a.evaluate(() => window.pirates.view.value.save);
     check(s.opened.includes("lock-0-a") && s.words.length === 1 && s.xp > 0 && s.coins > 20, "a solved lock opens the chest and pays out");
@@ -268,6 +289,132 @@ const scenarios = {
       check(!violations.length, `${name} page passes axe ${violations.map((v) => `${v.id}: ${v.nodes[0].target}`).join("; ")}`);
     }
     await finish(a);
+  },
+
+  /** Hidden words: found, solved, kept once, guarded, sung by two, and up a tower. */
+  async words() {
+    const { default: pg } = await import("pg");
+    const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+    const a = await sailor("Wendy", { width: 900, height: 560 });
+    await newPirate(a, BASE, "/pirates?test", `Wendy ${tag}`, "Mei Tanaka");
+    await a.getByRole("button", { name: "Set sail" }).click();
+    await playing(a);
+    const save = (p) => p.evaluate(() => window.pirates.view.value.save);
+    const stone = await spot(a, "find-0-0");
+    check((await walk(a, stone, 2.4, 60)) < 3.2, "walks to a carved stone");
+    await a.waitForFunction(() => window.pirates.adventure.hud.prompt?.id === "find-0-0");
+    await picture(a, "word-near");
+    await a.keyboard.press("KeyE");
+    await a.waitForSelector(".p-capture.is-ready");
+    await picture(a, "word-open");
+    const { violations } = await new AxeBuilder({ page: a }).include(".p-capture").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    check(!violations.length, `the word scene passes axe ${violations.map((v) => `${v.id}: ${v.nodes[0].target}`).join("; ")}`);
+    await win(a, "type");
+    await a.waitForTimeout(1200);
+    await picture(a, "word-won");
+    await keep(a);
+    let s = await save(a);
+    const word = s.words[0];
+    check(s.opened.includes("find-0-0") && s.words.length === 1 && s.lore[word]?.k === "inscription" && s.xp > 0, `typing its letters wins “${word}” for the book`);
+    await a.keyboard.press("KeyE");
+    await a.waitForTimeout(500);
+    check((await a.locator(".p-capture").count()) === 0, "a taken word cannot be taken twice");
+    await a.keyboard.press("KeyK");
+    await a.locator(".p-wordlist button").first().click();
+    check(await a.getByText("by a carved stone").isVisible(), "the word book says where it was found");
+    await picture(a, "word-book");
+    await a.keyboard.press("Escape");
+    // Guarded.
+    const code = async (p) => p.evaluate(() => window.pirates.view.value.room.code);
+    void code;
+    const jump = async (page, name, at, more = {}) => {
+      await page.goto("about:blank");
+      await page.waitForTimeout(600);
+      const { rows } = await db.query("select id from players where name = $1", [name]);
+      await db.query("update pirate_saves set save = save || $2::jsonb, room = null where player_id = $1", [rows[0].id, JSON.stringify({ at: { ...at, mode: "foot" }, ...more })]);
+      await page.goto(`${BASE}/pirates?test`);
+      await page.getByRole("button", { name: /^Continue/ }).click();
+      await playing(page);
+    };
+    const echo = await a.evaluate(() => window.pirates.where("find-0-3"));
+    await jump(a, `Wendy ${tag}`, { x: echo.x + 1.5, z: echo.z });
+    for (let i = 0; i < 8 && !(await a.getByText(/echo hides/).count()); i++) {
+      await walk(a, echo, 2, 6, true);
+      await a.keyboard.press("KeyE");
+      await a.waitForTimeout(300);
+    }
+    check((await a.getByText(/echo hides/).count()) > 0, "an echo stays silent while enemies are near");
+    // Up the ladder, with the keys.
+    const rare = await a.evaluate(() => window.pirates.where("find-0-5"));
+    const foot = await a.evaluate(() => { const t = window.pirates.towers()[0]; return { x: t.at.x + Math.sin(t.yaw) * 3.4, z: t.at.z + Math.cos(t.yaw) * 3.4 }; });
+    await jump(a, `Wendy ${tag}`, foot);
+    const look = () => a.evaluate((r) => { const g = window.pirates.adventure; g.orbit.yaw = Math.atan2(r.x - g.at.x, r.z - g.at.z) + Math.PI; g.orbit.pitch = 0.1; }, rare);
+    await look();
+    await a.keyboard.down("KeyW");
+    await a.waitForFunction(() => window.pirates.adventure.hero.climbing()).catch(() => {});
+    await a.waitForTimeout(900);
+    await picture(a, "climb");
+    const up = await a.waitForFunction((y) => window.pirates.adventure.at.y > y - 0.3 && !window.pirates.adventure.hero.climbing(), rare.y).then(() => true, () => false);
+    await a.keyboard.up("KeyW");
+    check(up, "the ladder leads to the lookout");
+    await a.waitForFunction(() => window.pirates.adventure.hud.prompt?.id === "find-0-5");
+    await a.waitForTimeout(300);
+    await a.keyboard.press("KeyE");
+    await win(a);
+    await a.waitForTimeout(1200);
+    await picture(a, "word-rare");
+    await keep(a);
+    s = await save(a);
+    check(s.opened.includes("find-0-5"), "the rare word is won at the top");
+    const cache = await spot(a, "cache-0");
+    await jump(a, `Wendy ${tag}`, { x: cache.x + 1.6, z: cache.z });
+    await a.waitForFunction(() => window.pirates.adventure.hud.prompt?.id === "cache-0");
+    await a.keyboard.press("KeyE");
+    await a.waitForFunction(() => window.pirates.view.value.save.opened.includes("cache-0"));
+    check((await save(a)).coins - s.coins >= 140, "it uncovers a hidden cache");
+    // Two voices.
+    const pair = await spot(a, "find-0-4");
+    await a.evaluate(() => window.pirates.leave());
+    const b = await sailor("Will");
+    await newPirate(b, BASE, "/pirates?test", `Will ${tag}`, "Kofi Asante");
+    await b.getByRole("button", { name: "Set sail" }).click();
+    await playing(b);
+    await b.goto("about:blank");
+    await b.waitForTimeout(600);
+    for (const [name, dx] of [[`Wendy ${tag}`, 1], [`Will ${tag}`, -1]]) {
+      const { rows } = await db.query("select id from players where name = $1", [name]);
+      await db.query("update pirate_saves set save = save || $2::jsonb, room = null where player_id = $1", [rows[0].id, JSON.stringify({ at: { x: pair.x + dx * 1.2, z: pair.z + 1.3, mode: "foot" } })]);
+    }
+    await a.goto(`${BASE}/pirates?test`);
+    await a.getByRole("button", { name: /Sail with a crew/ }).click();
+    await a.getByLabel("Crew name").fill(`Duet ${tag}`);
+    await a.getByRole("button", { name: "Launch the crew" }).click();
+    await playing(a);
+    await a.waitForFunction(() => window.pirates.adventure.hud.prompt?.id === "find-0-4");
+    await a.keyboard.press("KeyE");
+    check(await a.getByText(/second voice/).waitFor().then(() => true, () => false), "a chorus stone asks for a second voice");
+    const room = await a.evaluate(() => window.pirates.view.value.room.code);
+    await b.goto(`${BASE}/pirates?test&crew=${room}`);
+    await b.getByLabel("Crew code").fill(room);
+    await b.getByRole("button", { name: "Join", exact: true }).click();
+    await playing(b);
+    await a.waitForFunction(() => window.pirates.adventure.others.length === 2);
+    await a.keyboard.press("KeyE");
+    for (const p of [a, b]) await p.waitForSelector(".p-capture.is-ready");
+    await picture(a, "chorus");
+    const sung = await a.evaluate(() => window.pirates.guess());
+    for (let tries = 0; tries < 60; tries++) {
+      const p = [a, b][tries % 2];
+      const placed = await p.evaluate(() => (window.pirates.view.value.puzzle?.state === "open" ? window.pirates.view.value.puzzle.placed.length : 99));
+      if (placed >= sung.length) break;
+      await p.keyboard.press(`Key${sung[placed].toUpperCase()}`);
+      await p.waitForTimeout(220);
+    }
+    for (const p of [a, b]) await p.waitForFunction(() => window.pirates.view.value.save.opened.includes("find-0-4"));
+    check(true, `both sing “${sung}” and both keep it`);
+    await db.end();
+    await finish(a);
+    await finish(b);
   },
 
   /** Needs DATABASE_URL, to put a pirate where the story would take an hour to reach. */
@@ -363,10 +510,39 @@ const scenarios = {
     const to = await at(a);
     check(Math.hypot(to.x - from.x, to.z - from.z) > 1.5, "the thumb stick walks");
     const boxes = await a.evaluate(() => [...document.querySelectorAll(".p-stick, .p-key, .p-tool, .p-slot, .p-self, .p-guide")].map((e) => ({ c: e.className, r: e.getBoundingClientRect().toJSON() })));
-    const hit = (p, q) => p.r.left < q.r.right - 1 && q.r.left < p.r.right - 1 && p.r.top < q.r.bottom - 1 && q.r.top < p.r.bottom - 1;
+    // Round keys touch when their circles do, not when their boxes do.
+    const round = (b) => /p-key|p-stick|p-tool|p-mini/.test(b.c);
+    const mid = (b) => [(b.r.left + b.r.right) / 2, (b.r.top + b.r.bottom) / 2];
+    const hit = (p, q) => round(p) && round(q) ? Math.hypot(mid(p)[0] - mid(q)[0], mid(p)[1] - mid(q)[1]) < (p.r.width + q.r.width) / 2 : p.r.left < q.r.right - 1 && q.r.left < p.r.right - 1 && p.r.top < q.r.bottom - 1 && q.r.top < p.r.bottom - 1;
     const clash = boxes.flatMap((p, i) => boxes.slice(i + 1).filter((q) => hit(p, q)).map((q) => `${p.c} / ${q.c}`));
     check(!clash.length, `controls do not overlap ${clash.join(", ")}`);
     check(boxes.every((b) => b.r.left >= 0 && b.r.right <= 390 && b.r.bottom <= 664), "controls stay on the screen");
+    // The keys do something, and each something different.
+    const did = async (name, test) => {
+      await a.getByRole("button", { name, exact: true }).tap();
+      return a.waitForFunction(test, null, { timeout: 4000, polling: 20 }).then(() => true, () => false);
+    };
+    await a.evaluate(() => { const h = window.pirates.adventure.hero; h.stamina = 100; const p = h.figure.play.bind(h.figure); window.played = []; h.figure.play = (n, o) => (window.played.push(n), p(n, o)); });
+    check(await did("Jump", () => !window.pirates.adventure.hero.grounded), "the jump key jumps");
+    await a.waitForTimeout(1500);
+    check(await did("Strike", () => window.pirates.adventure.hero.fighting), "the sword key strikes");
+    await a.waitForTimeout(1500);
+    check(await did("Heavy strike", () => window.played.some((n) => ["heavy", "chop", "spin", "sweep", "bigSwing"].includes(n))), "the heavy key strikes differently");
+    await a.waitForTimeout(2200);
+    check(await did("Dodge", () => window.played.some((n) => n.startsWith("dodge"))), "the dodge key dodges");
+    check((await a.evaluate(() => scrollY)) === 0, "the page does not scroll");
+    // Other screens: sideways, small, tablets; both hands.
+    for (const [w, h] of [[664, 390], [844, 340], [320, 568], [820, 1100], [1180, 760], [390, 664]])
+      for (const lefty of [false, true]) {
+        await a.setViewportSize({ width: w, height: h });
+        await a.evaluate((l) => document.querySelector(".p-touch").classList.toggle("is-lefty", l), lefty);
+        await a.waitForTimeout(250);
+        const r = await a.evaluate(() => [...document.querySelectorAll(".p-stick, .p-key, .p-tool, .p-slot, .p-self, .p-mini")].map((e) => ({ c: e.className, r: e.getBoundingClientRect().toJSON() })));
+        const bad = r.flatMap((p, i) => r.slice(i + 1).filter((q) => hit(p, q)).map((q) => `${p.c} / ${q.c}`));
+        check(!bad.length && r.every((b) => b.r.left >= 0 && b.r.right <= w + 0.5 && b.r.top >= 0 && b.r.bottom <= h + 0.5), `${w}×${h}${lefty ? " left-handed" : ""}: nothing overlaps or leaves the screen ${bad.join(", ")}`);
+        if (!lefty) await picture(a, `touch-${w}`);
+      }
+    await a.evaluate(() => document.querySelector(".p-touch").classList.remove("is-lefty"));
     await a.getByRole("button", { name: "Pause and menu" }).tap();
     await a.getByRole("button", { name: /Captain/ }).tap();
     await a.waitForTimeout(500);
@@ -382,6 +558,12 @@ for (const [name, run] of Object.entries(scenarios)) {
     await run();
   } catch (e) {
     check(false, `${name}: ${e.message.split("\n").slice(0, 3).join(" ")}`);
+    for (const c of browser.contexts())
+      for (const p of c.pages()) {
+        console.log("       ", await p.evaluate(() => { const s = window.pirates, a = s?.adventure; return a && JSON.stringify({ stage: s.view.value.stage, link: s.view.value.link, slain: s.view.value.slain, puzzle: s.view.value.puzzle, hp: a.hp, dead: a.dead, at: a.at, prompt: a.hud.prompt, held: a.held, toasts: s.view.value.toasts }); }).catch((x) => x.message));
+        await p.screenshot({ path: `${OUT}pirates-failed-${name}.png` }).catch(() => {});
+        await c.close();
+      }
   }
 }
 await browser.close();
