@@ -1,4 +1,5 @@
 /** Motion clips, unpacked from public/pirates/clips.bin. See scripts/pirate-assets.ts for how they were made. */
+import { file } from "./files";
 export const JOINTS = ["hips", "spine", "chest", "head", "armL", "foreL", "handL", "armR", "foreR", "handR", "legL", "shinL", "footL", "legR", "shinR", "footR", "blade"] as const;
 export type JointName = (typeof JOINTS)[number];
 export const J = Object.fromEntries(JOINTS.map((j, i) => [j, i])) as Record<JointName, number>;
@@ -29,7 +30,7 @@ export function unpackClips(b: ArrayBuffer) {
 }
 let loading: Promise<void> | null = null;
 export const loadClips = () =>
-  (loading ??= fetch("/pirates/clips.bin")
+  (loading ??= fetch(file("clips.bin"))
     .then((r) => r.arrayBuffer())
     .then(unpackClips)
     .catch((e) => {

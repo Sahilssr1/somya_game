@@ -1,4 +1,5 @@
 /** Trees, palms, bushes, grass and stones. Each kind is one instanced mesh per level of detail. */
+import { file } from "./files";
 import {
   BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, type Material, Matrix4, type Mesh, MeshStandardMaterial, PlaneGeometry, Quaternion, SphereGeometry, Vector3,
 } from "three";
@@ -178,7 +179,7 @@ export class Flora {
 
   static async grow(m: Materials, s: Surfaces, dense: number, view: number): Promise<Flora> {
     const f = new Flora(m, s, dense, view);
-    const gltf = await new GLTFLoader().parseAsync(await unpack("/pirates/trees.glb.gz"), "");
+    const gltf = await new GLTFLoader().parseAsync(await unpack(file("trees.glb.gz")), "");
     gltf.scene.updateMatrixWorld(true);
     const part = (name: string, material: Material, shadow: boolean): Part => {
       const holder = gltf.scene.getObjectByName(name)!;

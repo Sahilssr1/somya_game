@@ -129,7 +129,7 @@ export class Ship {
   private sinceTrail = 0;
   readonly guns: { port: Vector3[]; starboard: Vector3[] } = { port: [], starboard: [] };
 
-  constructor(m: Materials, q: Quality, enemy: boolean) {
+  constructor(m: Materials, q: Quality, enemy: boolean, lit = true) {
     this.root.add(this.body);
     const parts = new Parts();
     const wood = enemy ? m.hullBlack : m.hull;
@@ -346,7 +346,7 @@ export class Ship {
     this.flag.rotation.y = Math.PI / 2;
     this.flag.castShadow = true;
     this.body.add(this.flag);
-    if (q.level !== "low") {
+    if (lit && q.level !== "low") {
       this.lamp = new PointLight(0xffa050, 0, 22, 1.8);
       this.lamp.position.set(0, 6, stern - 0.8);
       this.body.add(this.lamp);

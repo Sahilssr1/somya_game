@@ -25,7 +25,7 @@ import { BEHIND, People, type Person } from "./people";
 import { Trail } from "./sword";
 import { height, loadSea } from "./field";
 import { Flora } from "./flora";
-import { asQuality, type Graphics, Governor, LADDER, pixelRatio, type Preset, PRESETS } from "./graphics";
+import { asQuality, type Graphics, Governor, LADDER, pixelRatio, type Preset, PRESETS, remember } from "./graphics";
 import { Land } from "./land";
 import type { Settings } from "./settings";
 import { groundMaterial, loadSurfaces, reclad, type Surfaces } from "./surfaces";
@@ -160,6 +160,7 @@ export class Adventure {
   private hero!: Hero;
   private heroLook = -1;
   private ownShip: Ship | null = null;
+  private warm = new Group();
   private ownShipId = "";
   /** Light from the whole sky, so that shade stays readable on foot. */
   private fill = new HemisphereLight(0xc4d8ee, 0x8a7452, 1);
@@ -311,7 +312,16 @@ export class Adventure {
     this.camera.position.set(first.x + 5, 6, first.z + 5);
     this.land.settle(this.camera.position);
     this.flora.update(this.camera.position, 1, true);
-    await this.renderer.compileAsync(this.scene, this.camera);
+    // What is not there yet, such as a raider's ship or the letters of a word, is readied too: a drawing program
+    // that is first built in the middle of play stops the picture.
+    const ship = new Ship(this.m, this.q, true, false);
+    const word = new Capture(this.camera, { id: "", source: "", kind: "lock", tongue: "", title: "", text: "", letters: ["A"], length: 1 }, v1, () => {});
+    word.win({ id: "", english: "", text: "A", latin: "A", tongue: "", meaning: "", fresh: false });
+    this.warm.add(ship.root, word.group, warning(), new Tag("#ffffff").sprite);
+    this.warm.visible = false;
+    this.warm.position.y = -500;
+    this.scene.add(this.warm);
+    await (this.post ? this.post.prepare(this.scene, this.camera) : this.renderer.compileAsync(this.scene, this.camera));
     if (this.closed) return;
     // One frame drawn out of sight sends every picture and model to the graphics card before play begins.
     this.draw(0.016);
@@ -728,7 +738,7 @@ export class Adventure {
   private vessel(id: string, name: string, x: number, z: number, yaw: number, speed: number, health: number, enemy: boolean, scale: number) {
     let v = this.vessels.get(id);
     if (!v) {
-      const ship = new Ship(this.m, this.q, enemy);
+      const ship = new Ship(this.m, this.q, enemy, false);
       ship.root.scale.setScalar(scale);
       ship.place(x, z, yaw);
       const tag = new Tag(enemy ? "#ffb39a" : "#bfe3ff");
@@ -774,6 +784,10 @@ export class Adventure {
   /** Menus and conversations hold the player still. */
   hold(on: boolean) {
     this.held = on;
+    if (on && this.better) {
+      this.better = false;
+      if (this.auto) void this.apply(PRESETS[this.governor.preset]);
+    }
     if (on) Object.assign(this.keys, { forward: 0, side: 0, sprint: false, block: false });
   }
   jump() {
@@ -903,7 +917,7 @@ export class Adventure {
       if (!this.ownShip || this.ownShipId !== kind.id) {
         this.ownShip?.root.removeFromParent();
         this.ownShip?.dispose();
-        this.ownShip = new Ship(this.m, this.q, false);
+        this.ownShip = new Ship(this.m, this.q, false, false);
         this.ownShip.root.scale.setScalar(kind.scale);
         this.ownShipId = kind.id;
       }
@@ -1140,11 +1154,17 @@ export class Adventure {
     for (let i = 0; i < parts; i++) this.step(delta / parts);
     this.draw(delta);
   };
+  private better = false;
   private adapt(ms: number) {
     this.pace += (Math.min(ms, 400) - this.pace) * 0.05;
     const change = this.governor.frame(ms);
     if (change === "scale") this.resize();
-    if (change === "preset") void this.apply(PRESETS[this.governor.preset]);
+    if (change !== "preset") return;
+    remember(this.governor.preset);
+    // Changing the picture rebuilds it, which takes a moment. Less detail is needed now; more can wait for a pause.
+    const less = LADDER.indexOf(this.governor.preset) < LADDER.findIndex((p) => PRESETS[p] === this.graphics);
+    if (less) void this.apply(PRESETS[this.governor.preset]);
+    else this.better = true;
   }
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.host;
@@ -1190,7 +1210,13 @@ export class Adventure {
     this.fill.intensity = lerp(1.35, 0.42, night);
     // A lantern held out in front.
     this.lamp.position.set(this.at.x + Math.sin(this.hero.yaw) * 1.3, this.at.y + 1.7, this.at.z + Math.cos(this.hero.yaw) * 1.3);
-    this.lamp.intensity = this.mode === "foot" ? night * 8 : 0;
+    this.lamp.intensity = night * 8;
+    if (this.mode === "ship" && this.ownShip) {
+      // At sea the same lamp hangs at the stern.
+      this.ownShip.toWorld(v1.set(0, 6, -12), this.lamp.position);
+      this.lamp.intensity = 6 + night * 46;
+    }
+    this.lamp.distance = this.mode === "ship" ? 22 : 13;
 
     this.people.solids = this.flora.solids[island];
     this.people.update(delta, time, Date.now() + this.offset, this.camera.position, this.at, this.shots.length ? this.star : "", this.shots.length > 0 || this.capture !== null);

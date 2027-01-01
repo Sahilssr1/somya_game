@@ -10,7 +10,8 @@ export class Chest {
   private page: Mesh;
   open = 0;
 
-  constructor(m: Materials) {
+  /** Every lamp slows everything near it, so a world with many chests asks for them without. */
+  constructor(m: Materials, lit = true) {
     const add = (parent: Group, g: BufferGeometry, material: Material, x = 0, y = 0, z = 0) => {
       const mesh = new Mesh(g, material);
       mesh.position.set(x, y, z);
@@ -85,7 +86,7 @@ export class Chest {
     this.page.geometry.computeVertexNormals();
     this.root.add(this.page);
     this.glow.position.set(0, 0.72, 0.1);
-    this.root.add(this.glow);
+    if (lit) this.root.add(this.glow);
     this.root.visible = false;
     this.set(0, 0);
   }

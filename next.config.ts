@@ -18,6 +18,7 @@ const config: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
   outputFileTracingIncludes: { "/api/**": ["./db/migrations/*.sql"] },
   headers: async () => [
+    { source: "/pirates/:file(.+\\.(?:webp|bin|gz))", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     {
       source: "/:path*",
       headers: [

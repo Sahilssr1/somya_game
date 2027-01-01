@@ -310,7 +310,7 @@ export function buildVillage(island: number, old: Materials, timber: Timber): Vi
 
   const chests = new Map<string, { chest: Chest; open: number; opened: boolean }>();
   for (const c of CHESTS.filter((c) => c.island === island)) {
-    const chest = new Chest(m);
+    const chest = new Chest(m, false);
     chest.compact((g, keep) => compact(g, keep));
     chest.root.visible = true;
     chest.root.position.set(c.at.x, c.at.y - (c.kind === "dig" ? 0.42 : 0.05), c.at.z);

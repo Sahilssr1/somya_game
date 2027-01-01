@@ -109,6 +109,14 @@ export class Post {
     this.quad.material.uniforms.size.value.set(w, h);
   }
 
+  /** Gets everything ready to be drawn in here, without drawing it. */
+  async prepare(scene: Scene, camera: PerspectiveCamera) {
+    const { renderer } = this;
+    renderer.setRenderTarget(this.target);
+    const ready = renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
+    await ready;
+  }
   render(scene: Scene, camera: PerspectiveCamera, sky: Sky, time: number, delta: number, night: number) {
     const { renderer } = this;
     renderer.setRenderTarget(this.target);

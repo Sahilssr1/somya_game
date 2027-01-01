@@ -1,11 +1,12 @@
 /** Scanned surfaces. Several of each size share one array texture, so that one material can show them all. */
+import { file } from "./files";
 import { DataArrayTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, type Object3D, RepeatWrapping, RGBAFormat, SRGBColorSpace, Texture, TextureLoader, UnsignedByteType, type WebGLProgramParametersWithUniforms } from "three";
 import { shared } from "@/voyage/island";
 import { type Materials, translucent } from "@/voyage/materials";
 
 /** A webp of square pictures stacked on top of one another. */
 async function stack(name: string, srgb: boolean, anisotropy: number): Promise<DataArrayTexture> {
-  const picture = await createImageBitmap(await (await fetch(`/pirates/${name}.webp`)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  const picture = await createImageBitmap(await (await fetch(file(`${name}.webp`))).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
   const { width, height } = picture;
   const canvas = typeof OffscreenCanvas === "undefined" ? Object.assign(document.createElement("canvas"), { width, height }) : new OffscreenCanvas(width, height);
   const c = canvas.getContext("2d", { willReadFrequently: true }) as CanvasRenderingContext2D;
@@ -39,7 +40,7 @@ export interface Surfaces {
 export async function loadSurfaces(fine: boolean, anisotropy: number): Promise<Surfaces> {
   const tag = fine ? "" : "-s";
   const leaf = async (name: string) => {
-    const t = await new TextureLoader().loadAsync(`/pirates/leaf-${name}.webp`);
+    const t = await new TextureLoader().loadAsync(file(`leaf-${name}.webp`));
     t.colorSpace = SRGBColorSpace;
     t.anisotropy = Math.min(4, anisotropy);
     return t;

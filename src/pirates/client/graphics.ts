@@ -24,11 +24,26 @@ export const PRESETS: Record<Preset, Graphics> = {
 export const PRESET_TEXT: Record<Preset, string> = { low: "Older phones and laptops", medium: "Most phones and laptops", high: "Strong laptops and desktops", ultra: "Powerful graphics cards" };
 export const LADDER: Preset[] = ["low", "medium", "high", "ultra"];
 
+const SETTLED = "lq-pirates-settled";
+export function remember(p: Preset) {
+  try {
+    localStorage.setItem(SETTLED, p);
+  } catch {
+    /* it is measured again next time */
+  }
+}
 /** What the browser tells us is only a hint, so this is merely where the governor starts. */
 export function firstGuess(): Preset {
   if (typeof matchMedia === "undefined") return "medium";
+  // Where the governor settled last time is worth more than any hint.
+  try {
+    const last = localStorage.getItem(SETTLED) as Preset | null;
+    if (last && LADDER.includes(last)) return last;
+  } catch {
+    /* storage is blocked */
+  }
   const { deviceMemory: memory, hardwareConcurrency: cores } = navigator as Navigator & { deviceMemory?: number };
-  return (memory !== undefined && memory <= 3) || (cores ?? 8) <= 3 ? "low" : "medium";
+  return (memory !== undefined && memory <= 4) || (cores ?? 8) <= 4 ? "low" : "medium";
 }
 /** Screens with very fine pixels are drawn a little coarser: nobody can see the difference, and it costs half. */
 export const pixelRatio = (g: Graphics, device: number, scale = 1) => Math.max(0.5, Math.min(device, g.effects >= 2 ? 2 : 1.5) * g.resolution * scale);

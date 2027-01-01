@@ -1,4 +1,5 @@
 /** Ready-made land heights, one number for every square metre of an island. */
+import { file } from "./files";
 import { groundHeight, ISLANDS } from "@/voyage/islands-data";
 
 /** How far from its centre an island is mapped, as a share of its radius. */
@@ -30,7 +31,7 @@ export function unpackField(n: number, packed: Int16Array) {
 export function loadField(n: number): Promise<void> {
   let p = loading.get(n);
   if (!p) {
-    p = unpack(`/pirates/land-${n}.bin`)
+    p = unpack(file(`land-${n}.bin`))
       .then((b) => unpackField(n, new Int16Array(b)))
       .catch(() => void loading.delete(n));
     loading.set(n, p);
@@ -39,7 +40,7 @@ export function loadField(n: number): Promise<void> {
 }
 export async function loadSea(): Promise<{ depth: Float32Array; size: number } | undefined> {
   try {
-    const packed = new Int8Array(await unpack("/pirates/sea.bin"));
+    const packed = new Int8Array(await unpack(file("sea.bin")));
     const depth = new Float32Array(packed.length);
     let last = 0;
     for (let i = 0; i < depth.length; i++) {
