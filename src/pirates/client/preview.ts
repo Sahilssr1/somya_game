@@ -3,8 +3,11 @@ import { ACESFilmicToneMapping, AmbientLight, CylinderGeometry, DirectionalLight
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { createMaterials } from "@/voyage/materials";
 import { qualityFor } from "@/voyage/quality";
-import { disposeBaked, Figure } from "./bake";
+import { disposeBodies } from "./body";
+import { loadClips } from "./clips";
+import { Figure } from "./figure";
 import { HEROES } from "./looks";
+import { loadSurfaces, type Surfaces } from "./surfaces";
 
 export class HeroPreview {
   private renderer = new WebGLRenderer({ antialias: true, alpha: true });
@@ -12,6 +15,11 @@ export class HeroPreview {
   private camera = new PerspectiveCamera(27, 1, 0.1, 30);
   private m = createMaterials(qualityFor("low"));
   private figure: Figure | null = null;
+  private surfaces: Surfaces | null = null;
+  private ready: Promise<unknown>;
+  private wanted = 0;
+  private closed = false;
+  private act = 3;
   private raf = 0;
   private time = 0;
   private spin = 0.5;
@@ -45,6 +53,10 @@ export class HeroPreview {
     deck.position.y = -0.07;
     deck.receiveShadow = true;
     this.scene.add(deck);
+    this.ready = Promise.all([loadSurfaces(false, 4), loadClips()]).then(([s]) => {
+      if (this.closed) s.dispose();
+      else this.surfaces = s;
+    });
     this.watch = new ResizeObserver(() => this.resize());
     this.watch.observe(host);
     this.resize();
@@ -58,11 +70,16 @@ export class HeroPreview {
     this.raf = requestAnimationFrame(loop);
   }
   show(n: number) {
-    this.figure?.dispose();
-    this.figure = new Figure(this.m, { ...HEROES[n].look, detail: 1 });
-    this.figure.pirate.pose("guard", 0.01);
-    this.scene.add(this.figure.root);
-    this.spin = 0.5;
+    this.wanted = n;
+    void this.ready.then(() => {
+      if (!this.surfaces || this.wanted !== n) return;
+      this.figure?.dispose();
+      this.figure = new Figure(this.m, this.surfaces, HEROES[n].look);
+      this.figure.ready = 0;
+      this.scene.add(this.figure.root);
+      this.spin = 0.5;
+      this.act = this.time + 2.5;
+    });
   }
   turn(by: number) {
     this.spin += by;
@@ -71,7 +88,13 @@ export class HeroPreview {
     this.time += d;
     if (this.figure) {
       this.figure.root.rotation.y = this.spin + (this.still ? 0 : Math.sin(this.time * 0.35) * 0.35);
-      this.figure.pirate.update(d, this.time);
+      this.figure.eyes = this.camera.position;
+      if (this.time > this.act && !this.still) {
+        this.act = this.time + 6;
+        this.figure.ready = 1 - this.figure.ready;
+        if (this.figure.ready) this.figure.play((["cutRight", "sweep", "cheer"] as const)[Math.floor(this.time / 6) % 3], { seconds: 1.3, fade: 0.2 });
+      }
+      this.figure.update(d, this.time);
     }
     this.renderer.render(this.scene, this.camera);
   }
@@ -87,10 +110,12 @@ export class HeroPreview {
     this.camera.updateProjectionMatrix();
   }
   dispose() {
+    this.closed = true;
     cancelAnimationFrame(this.raf);
     this.watch.disconnect();
     this.figure?.dispose();
-    disposeBaked();
+    disposeBodies();
+    this.surfaces?.dispose();
     this.m.dispose();
     this.scene.environment?.dispose();
     this.renderer.dispose();
