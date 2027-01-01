@@ -89,7 +89,7 @@ export interface Chest {
   island: number;
   at: Spot;
   yaw: number;
-  kind: "lock" | "grand" | "dig" | "vault";
+  kind: "lock" | "grand" | "dig" | "vault" | "cache";
 }
 export interface Thing {
   id: string;
@@ -177,6 +177,26 @@ export const CAMPS: Camp[] = [
   camp("c4x", 4, 78, 0, ["unwriter"], 7),
 ];
 
+/** Words hidden in the land. What you have to do for them differs; what they give is theirs for good. */
+export type FindKind = "inscription" | "scroll" | "echo" | "chorus" | "rare";
+export interface Find {
+  id: string;
+  island: number;
+  n: number;
+  kind: FindKind;
+  at: Spot;
+}
+/** Height of a watchtower's floor above the ground it stands on. */
+export const TOWER = 5.47;
+export const towers = BUILDINGS.filter((b) => b.kind === "watch");
+const FIND_SPOTS: [FindKind, number, number][] = [["inscription", 33, 36], ["inscription", 66, -10], ["scroll", 13, 33], ["echo", 52, -29], ["chorus", 42, -5]];
+export const FINDS: Find[] = ISLANDS.flatMap((_, i) => [
+  ...FIND_SPOTS.map(([kind, inland, side], n) => ({ id: `find-${i}-${n}`, island: i, n, kind, at: claim(i, inland, side, 1.2) })),
+  ...towers.filter((t) => t.island === i).slice(0, 1).map((t) => ({ id: `find-${i}-5`, island: i, n: 5, kind: "rare" as const, at: { ...t.at, y: t.at.y + TOWER } })),
+]);
+/** A chest that nobody sees until the island's rare word is theirs. */
+CHESTS.push(...ISLANDS.map((_, i) => chest(`cache-${i}`, i, 78, -14, "cache")));
+
 /** The end of each island's jetty, the shore it starts from, and where ships lie. */
 export const DOCKS = ISLANDS.map((_, i) => {
   const s = shores[i];
@@ -188,8 +208,8 @@ export const DOCKS = ISLANDS.map((_, i) => {
 });
 export const JETTY_HEIGHT = 1.55;
 /** Floor height where people walk: the land, or a jetty over the water. */
-export function floor(x: number, z: number): number {
-  let h = groundHeight(x, z);
+export function floor(x: number, z: number, land = groundHeight(x, z)): number {
+  let h = land;
   for (const d of DOCKS) {
     const dx = x - d.root.x;
     const dz = z - d.root.z;
@@ -212,10 +232,16 @@ export function nearestIsland(p: { x: number; z: number }): number {
 export const onIsland = (p: { x: number; z: number }, n: number) => Math.hypot(ISLANDS[n].x - p.x, ISLANDS[n].z - p.z) < ISLANDS[n].radius * 1.5;
 export const landmass = (i: Island) => i.radius;
 
-const SOLID = [...FEATURES, ...BUILDINGS.map((b) => ({ x: b.at.x, z: b.at.z, r: b.radius }))];
-/** Push a walker out of buildings and rocks of known size. */
-export function collide(p: { x: number; z: number }, radius: number) {
+const SOLID: { x: number; z: number; r: number; low?: boolean }[] = [...FEATURES, ...CAMPS.map((c) => ({ x: c.at.x, z: c.at.z, r: 0.62, low: true })), ...CAMPS.map((c) => ({ x: c.at.x + 1.9, z: c.at.z - 1.3, r: 0.5, low: true })), ...FINDS.filter((f) => f.kind === "inscription" || f.kind === "scroll").map((f) => ({ x: f.at.x, z: f.at.z, r: 0.55, low: true })), ...BUILDINGS.map((b) => ({ x: b.at.x, z: b.at.z, r: b.radius }))];
+/** The floor of a watchtower, for somebody who is already up there. */
+export function perch(x: number, z: number, y: number): number | null {
+  for (const t of towers) if (Math.abs(x - t.at.x) < 1.9 && Math.abs(z - t.at.z) < 1.9 && Math.hypot(x - t.at.x, z - t.at.z) < 1.75 && y > t.at.y + TOWER - 0.7) return t.at.y + TOWER;
+  return null;
+}
+/** Push a walker out of buildings and rocks of known size; with `tall`, only out of what stands higher than a head. */
+export function collide(p: { x: number; z: number }, radius: number, tall = false) {
   for (const b of SOLID) {
+    if (tall && b.low) continue;
     const dx = p.x - b.x;
     const dz = p.z - b.z;
     const min = b.r + radius;

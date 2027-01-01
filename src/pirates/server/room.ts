@@ -5,10 +5,12 @@
  */
 import { dailiesFor, levelOf, maxHealth, type Goal, QUEST, QUESTS, TROPHIES, BOTTLES } from "../shared/quests";
 import { ITEMS, shipClass, SHIPS, shopStock } from "../shared/items";
-import { visited, GRADES, MAX_CREW, type EnemyState, type PlayerState, type RaiderState, type Reward, type RoomInfo, type Save, type ToClient, type ToServer } from "../shared/protocol";
-import { lettersFor, plain, TONGUE_IDS, WORDS } from "../shared/vocabulary";
-import { CAMPS, CHESTS, collide, DOCKS, ENEMIES, flat, FLOTSAM, floor, groundHeight, ISLANDS, nearestIsland, NPCS, SEA_LANES, spawnPoint, SWIM_DEPTH, THINGS, onIsland, type EnemyKind } from "../shared/world";
-import { makePuzzle, type Random, type Riddle } from "./puzzles";
+import { visited, GRADES, MAX_CREW, type PlayerState, type RaiderState, type Reward, type RoomInfo, type Save, type ToClient, type ToServer } from "../shared/protocol";
+import { lettersFor, plain, TONGUE_IDS, TONGUES, WORDS } from "../shared/vocabulary";
+import { CAMPS, CHESTS, DOCKS, ENEMIES, flat, FLOTSAM, floor, groundHeight, ISLANDS, nearestIsland, NPCS, SEA_LANES, spawnPoint, SWIM_DEPTH, THINGS, onIsland, FINDS, type Find, towers, TOWER } from "../shared/world";
+import { ATTACKS, connects } from "../shared/combat";
+import { type Foe, Foes } from "./foes";
+import { makeFind, makePuzzle, type Song, type Random, type Riddle } from "./puzzles";
 
 export interface Member {
   id: string;
@@ -18,8 +20,9 @@ export interface Member {
   puzzle: Riddle | null;
   shop: number | null;
   lastMove: number;
-  lastSlash: number;
-  combo: number;
+  /** When the sword arm is free again. */
+  armReady: number;
+  rolledAt: number;
   stamina: number;
   blockedAt: number;
   reload: { port: number; starboard: number };
@@ -31,20 +34,6 @@ export interface Member {
   dirty: boolean;
   chatAt: number;
 }
-interface Foe extends EnemyState {
-  camp: string;
-  island: number;
-  home: { x: number; z: number };
-  roam: number;
-  until: number;
-  target: string | null;
-  goal: { x: number; z: number } | null;
-  back: number;
-  phase: number;
-  hurtBy: Set<string>;
-  announced: boolean;
-  minion?: boolean;
-}
 interface Raider extends RaiderState {
   lane: number;
   tier: number;
@@ -53,20 +42,22 @@ interface Raider extends RaiderState {
   hurtBy: Set<string>;
 }
 
-export const TICK = 100;
+/** The world moves twenty times a second and is described ten times a second. */
+export const TICK = 50;
 const RUN = 7.4;
 const ROLL = 11;
-const REACH = 2.9;
 const RESPAWN = 60_000;
 const BOSS_RESPAWN = 240_000;
 
 export class Room {
   readonly members = new Map<string, Member>();
-  readonly foes: Foe[] = [];
+  private fight: Foes;
+  readonly foes: Foe[];
   readonly raiders: Raider[] = [];
   private flotsam = new Map<string, number>();
   private later: { at: number; run: () => void }[] = [];
   private n = 0;
+  private ticked = 0;
   private plates = 0;
   private heldSince = 0;
   /** Players away longer than this lose their place. */
@@ -78,15 +69,13 @@ export class Room {
     private random: Random = Math.random,
     private day: () => string = () => new Date(Date.now() + 19_800_000).toISOString().slice(0, 10),
   ) {
-    for (const camp of CAMPS) for (const kind of camp.enemies) this.foes.push(this.spawn(kind, camp.id, camp.island, camp.at, camp.roam));
+    this.fight = new Foes({
+      random, near: (p, r) => this.near(p, r), member: (id) => this.members.get(id), open: (f, m) => m.save.unlocked >= f.island && !this.locked(f, m),
+      harm: (m, amount, by, source, now, blow) => this.harm(m, amount, by, source, now, undefined, blow), fell: (f, now) => this.fell(f, now), later: (at, run) => void this.later.push({ at, run }),
+    });
+    this.foes = this.fight.list;
+    for (const camp of CAMPS) for (const kind of camp.enemies) this.foes.push(this.fight.spawn(kind, camp.id, camp.island, camp.at, camp.roam));
     SEA_LANES.forEach((lane, i) => this.raiders.push({ id: lane.id, lane: i, tier: lane.tier, x: lane.x, z: lane.z, yaw: this.random() * 6, speed: 0, hp: 70 + lane.tier * 25, max: 70 + lane.tier * 25, reload: 0, back: 0, hurtBy: new Set() }));
-  }
-
-  private spawn(kind: EnemyKind, camp: string, island: number, at: { x: number; z: number }, roam: number): Foe {
-    const type = ENEMIES[kind];
-    const a = this.random() * 6.28;
-    const r = this.random() * roam * 0.6;
-    return { id: `e${this.n++}`, kind, camp, island, home: { x: at.x, z: at.z }, roam, x: at.x + Math.sin(a) * r, z: at.z + Math.cos(a) * r, yaw: a, hp: type.health, max: type.health, act: "idle", until: 0, target: null, goal: null, back: 0, phase: 0, hurtBy: new Set(), announced: false };
   }
 
   // ------------------------------------------------------------ Coming and going
@@ -95,7 +84,7 @@ export class Room {
     const old = this.members.get(id);
     if (!old && this.crew().length >= MAX_CREW) return null;
     const m: Member = old ?? {
-      id, save, send, state: this.place(id, name, save), puzzle: null, shop: null, lastMove: now, lastSlash: 0, combo: 0, stamina: 100, blockedAt: 0, reload: { port: 0, starboard: 0 }, deadUntil: 0, hurtUntil: 0, slack: 6, gone: 0, dirty: false, chatAt: 0,
+      id, save, send, state: this.place(id, name, save), puzzle: null, shop: null, lastMove: now, armReady: 0, rolledAt: 0, stamina: 100, blockedAt: 0, reload: { port: 0, starboard: 0 }, deadUntil: 0, hurtUntil: 0, slack: 6, gone: 0, dirty: false, chatAt: 0,
     };
     m.send = send;
     m.gone = 0;
@@ -167,12 +156,22 @@ export class Room {
       case "move":
         return dead ? undefined : this.move(m, msg, now);
       case "slash":
-        return dead ? undefined : this.slash(m, msg.yaw, now);
+        return dead ? undefined : this.slash(m, msg, now);
       case "use":
         return dead ? undefined : this.use(m, msg.id, now);
       case "answer":
         return this.answer(m, msg.id, msg.value, now);
+      case "pick":
+        return this.pick(m, msg.id, msg.n);
       case "leave-puzzle":
+        // A chorus ends for both when one walks away.
+        for (const p of m.puzzle?.song?.pair ?? []) {
+          const o = this.members.get(p);
+          if (o && o !== m && o.puzzle?.puzzle.id === m.puzzle!.puzzle.id) {
+            o.puzzle = null;
+            o.send({ t: "judged", right: false, done: true });
+          }
+        }
         m.puzzle = null;
         return;
       case "say-next":
@@ -226,9 +225,9 @@ export class Room {
     const top = s.mode === "ship" ? shipClass(m.save.ship).speed * 1.12 : msg.stance === "roll" ? ROLL : RUN;
     m.slack = Math.min(s.mode === "ship" ? 14 : 7, m.slack + top * 1.15 * seconds);
     const went = flat(s, msg);
-    const blocked = s.mode === "foot" ? groundHeight(msg.x, msg.z) < SWIM_DEPTH && floor(msg.x, msg.z) < 1 : groundHeight(msg.x, msg.z) > -1.2;
+    const blocked = s.mode === "foot" ? groundHeight(msg.x, msg.z) < Math.min(SWIM_DEPTH, groundHeight(s.x, s.z) - 0.02) && floor(msg.x, msg.z) < 1 : groundHeight(msg.x, msg.z) > -1.2;
     // Climbing is limited by what legs can do; falling is not.
-    const high = s.mode === "foot" && msg.y > Math.max(-1.1, floor(msg.x, msg.z)) + 4.5;
+    const high = s.mode === "foot" && msg.y > Math.max(-1.1, floor(msg.x, msg.z)) + (towers.some((t) => flat(t.at, msg) < 2.4) ? TOWER + 2.2 : 4.5);
     if (went > m.slack || blocked || high) return m.send({ t: "fix", x: s.x, y: s.y, z: s.z });
     m.slack -= went;
     s.x = msg.x;
@@ -237,72 +236,42 @@ export class Room {
     s.yaw = msg.yaw;
     s.speed = s.mode === "ship" ? Math.max(-2, Math.min(top, msg.speed)) : msg.speed;
     if (msg.stance === "block" && s.stance !== "block") m.blockedAt = now;
+    if (msg.stance === "roll" && s.stance !== "roll") m.rolledAt = now;
     s.stance = s.mode === "ship" ? "sail" : msg.stance === "dead" ? "idle" : msg.stance;
   }
 
-  private slash(m: Member, yaw: number, now: number) {
+  /** A swing of the sword. It is judged when the blade arrives, against where the player saw everybody stand. */
+  private slash(m: Member, msg: Extract<ToServer, { t: "slash" }>, now: number) {
     const s = m.state;
-    if (s.mode !== "foot" || !Number.isFinite(yaw) || now - m.lastSlash < 420 || m.stamina < 9 || s.stance === "swim") return;
-    m.combo = now - m.lastSlash < 1100 ? (m.combo + 1) % 3 : 0;
-    m.lastSlash = now;
-    m.stamina -= 9;
-    s.yaw = yaw;
-    this.tell({ t: "swing", id: m.id }, m.id);
-    const base = ITEMS.get(m.save.weapon)?.damage ?? 10;
-    const power = base * (m.combo === 2 ? 1.6 : 1) * (1 + (s.level - 1) * 0.04) * (0.9 + this.random() * 0.2);
-    const inFront = (p: { x: number; z: number }, extra: number) => {
-      const d = flat(s, p);
-      if (d > REACH + extra) return false;
-      return d < 1 || Math.cos(Math.atan2(p.x - s.x, p.z - s.z) - yaw) > 0.45;
-    };
-    for (const f of this.foes) if (f.hp > 0 && inFront(f, (ENEMIES[f.kind].scale - 1) * 1.4)) this.wound(f, m, Math.round(power), now);
-    if (this.info.pvp)
-      for (const o of this.members.values())
-        if (o !== m && !o.gone && !o.deadUntil && o.state.mode === "foot" && inFront(o.state, 0)) this.harm(o, Math.round(power * 0.55), m.state.name, m.state, now, m);
-  }
-
-  private wound(f: Foe, m: Member, amount: number, now: number) {
-    f.hp = Math.max(0, f.hp - amount);
-    f.hurtBy.add(m.id);
-    this.near(f, 120).forEach((o) => o.send({ t: "hit", enemy: f.id, amount, by: m.id }));
-    const boss = ENEMIES[f.kind].boss;
-    if (f.hp <= 0) return this.fell(f, now);
-    f.target = m.id;
-    // Heavy types and bosses do not flinch out of a blow they have begun.
-    if (!boss && f.kind !== "brute" && f.act !== "wind") {
-      f.act = "hurt";
-      f.until = now + 330;
-    }
-    if (f.kind === "unwriter" && f.phase < (f.hp < f.max * 0.35 ? 2 : f.hp < f.max * 0.7 ? 1 : 0)) this.summon(f, now);
-    if (f.kind === "vellum" && f.phase === 0 && f.hp < f.max * 0.5) {
-      f.phase = 1;
-      this.summon(f, now);
-    }
-  }
-
-  private summon(f: Foe, now: number) {
-    if (f.kind === "unwriter") f.phase++;
-    f.act = "summon";
-    f.until = now + 1600;
-    const kind: EnemyKind = f.kind === "unwriter" ? "scribe" : "raider";
+    const blow = ATTACKS[msg.strike];
+    if (!blow || s.mode !== "foot" || !Number.isFinite(msg.yaw) || s.stance === "swim" || m.stamina < blow.stamina * 0.8) return;
+    // Messages bunch up on the way, so one may come early, but not one after another.
+    if (now < m.armReady - 130) return;
+    m.armReady = Math.max(now, m.armReady) + blow.next * 1000;
+    m.stamina -= blow.stamina;
+    m.slack = Math.min(9, m.slack + blow.step);
+    s.yaw = msg.yaw;
+    this.tell({ t: "swing", id: m.id, strike: msg.strike }, m.id);
+    // The press took a while to get here, so less of the wind-up is left.
+    const impact = now + Math.max(40, blow.wind * 1000 - 110);
+    const late = Math.max(0, Math.min(400, now - (Number.isFinite(msg.seen) ? msg.seen : now)));
+    this.fight.sense(m, blow, msg.yaw, now, impact);
     this.later.push({
-      at: now + 1100,
+      at: impact,
       run: () => {
-        for (let i = 0; i < 2; i++) {
-          const a = f.yaw + (i ? 1.6 : -1.6);
-          const helper = this.spawn(kind, f.camp, f.island, { x: f.x + Math.sin(a) * 4, z: f.z + Math.cos(a) * 4 }, 0.1);
-          helper.minion = true;
-          helper.target = f.target;
-          this.foes.push(helper);
-        }
+        if (m.deadUntil || m.gone || s.mode !== "foot") return;
+        const base = ITEMS.get(m.save.weapon)?.damage ?? 10;
+        const power = base * blow.power * (1 + (s.level - 1) * 0.04) * (0.92 + this.random() * 0.16);
+        this.fight.struck(m, blow, msg.yaw, power, impact, impact - late);
+        if (!this.info.pvp) return;
+        for (const o of this.members.values())
+          if (o !== m && !o.gone && !o.deadUntil && o.state.mode === "foot" && connects(s, msg.yaw, blow, o.state, 0.36, 0.25)) this.harm(o, Math.round(power * 0.5), m.state.name, s, impact, m, blow);
       },
     });
   }
 
   private fell(f: Foe, now: number) {
     const type = ENEMIES[f.kind];
-    f.act = "dead";
-    f.until = now;
     f.back = now + (f.minion ? 7000 : type.boss ? BOSS_RESPAWN : RESPAWN);
     f.target = null;
     this.near(f, 150).forEach((o) => o.send({ t: "fell", id: f.id, drop: type.coins }));
@@ -322,23 +291,33 @@ export class Room {
   }
 
   /** Something hits a player. Returns true if it was parried. */
-  private harm(m: Member, amount: number, by: string, source: { x: number; z: number }, now: number, rival?: Member): boolean {
+  private harm(m: Member, amount: number, by: string, source: { x: number; z: number }, now: number, rival?: Member, blow: { heavy?: boolean; breaks?: boolean; push: number } = { push: 0.5 }): boolean {
     const s = m.state;
-    if (m.deadUntil || now < m.hurtUntil || s.stance === "roll") return false;
-    const facing = Math.cos(Math.atan2(source.x - s.x, source.z - s.z) - s.yaw) > 0.2;
-    if (s.stance === "block" && facing && m.stamina > 5) {
-      const parried = now - m.blockedAt < 340;
-      m.stamina = Math.max(0, m.stamina - (parried ? 4 : 18));
-      const through = parried ? 0 : Math.round(amount * 0.2);
-      s.hp = Math.max(1, s.hp - through);
-      m.send({ t: "hurt", hp: s.hp, by, amount: through, blocked: true });
-      return parried;
+    // Only the quick part of a dodge is out of reach.
+    if (m.deadUntil || now < m.hurtUntil || (s.stance === "roll" && now - m.rolledAt < 480)) return false;
+    const from = { x: r2(source.x), z: r2(source.z) };
+    const facing = Math.cos(Math.atan2(source.x - s.x, source.z - s.z) - s.yaw) > 0.1;
+    if (s.stance === "block" && facing && m.stamina > 4) {
+      const parried = now - m.blockedAt < 380 && !blow.breaks;
+      if (parried || !(blow.breaks || blow.heavy)) {
+        m.stamina = Math.max(0, m.stamina - (parried ? 3 : 17));
+        const through = parried ? 0 : Math.round(amount * 0.15);
+        s.hp = Math.max(1, s.hp - through);
+        m.slack = Math.min(9, m.slack + blow.push);
+        m.send({ t: "hurt", hp: s.hp, by, amount: through, blocked: true, parried, from, push: parried ? 0 : blow.push * 0.5 });
+        return parried;
+      }
+      // A heavy blow or a kick goes through a guard, but the guard still takes the worst of it.
+      amount *= 0.55;
+      m.stamina = Math.max(0, m.stamina - 40);
+      m.blockedAt = 0;
     }
     const armour = ITEMS.get(m.save.coat)?.armour ?? 0;
     const real = Math.max(1, Math.round(amount * (1 - armour)));
     s.hp = Math.max(0, s.hp - real);
     m.hurtUntil = now + 420;
-    m.send({ t: "hurt", hp: s.hp, by, amount: real });
+    m.slack = Math.min(10, m.slack + blow.push + 0.5);
+    m.send({ t: "hurt", hp: s.hp, by, amount: real, heavy: blow.heavy || blow.breaks, broken: s.stance === "block" && facing, from, push: blow.push });
     if (s.hp <= 0) this.die(m, by, now, rival);
     return false;
   }
@@ -417,10 +396,20 @@ export class Room {
       if (thing.kind === "lantern") return save.opened.includes(id) ? undefined : this.pose(m, id, "lantern", thing.island, now);
       return;
     }
+    const find = FINDS.find((f) => f.id === id);
+    if (find) return this.seek(m, find, now);
     const chest = CHESTS.find((c) => c.id === id);
     if (!chest || flat(chest.at, s) > 4.2 || m.save.opened.includes(id)) return;
     if (chest.kind === "lock") return this.pose(m, id, "lock", chest.island, now);
     if (chest.kind === "vault") return m.send({ t: "note", text: "Two plates in the floor, one door. It opens while someone stands on each." });
+    if (chest.kind === "cache") {
+      if (!m.save.opened.includes(`find-${chest.island}-5`)) return;
+      m.save.opened.push(id);
+      this.near(chest.at, 60).forEach((o) => o.send({ t: "opened", chest: id }));
+      this.reward(m, { xp: 90 + chest.island * 45, coins: 140 + chest.island * 70, items: ["elixir"] }, "A secret cache", chest.at);
+      this.trophy(m, "cache");
+      return this.changed(m);
+    }
     const wanted = this.wants(m, (g) => (chest.kind === "dig" ? g.type === "dig" && g.island === chest.island : g.type === "open" && g.chest === id));
     if (!wanted) return m.send({ t: "note", text: chest.kind === "dig" ? "The ground is hard. You see no reason to dig here." : "The lid will not move. Something on this island is still unfinished." });
     m.save.opened.push(id);
@@ -428,6 +417,58 @@ export class Room {
     this.reward(m, chest.kind === "dig" ? { xp: 60, coins: 70, items: ["rum"] } : { xp: 50 + chest.island * 40, coins: 60 + chest.island * 50, items: ["rum"] }, chest.kind === "dig" ? "Buried treasure" : "The great chest", chest.at);
     this.progress(m, (g) => ((g.type === "dig" && chest.kind === "dig" && g.island === chest.island) || (g.type === "open" && g.chest === id) ? 1 : 0));
     this.changed(m);
+  }
+
+  /** Somebody reaches for a word that is hidden in the land. */
+  private seek(m: Member, find: Find, now: number) {
+    const s = m.state;
+    if (m.save.opened.includes(find.id)) return;
+    if (flat(find.at, s) > (find.kind === "rare" ? 2.6 : 4) || Math.abs(s.y - find.at.y) > 2.6) return;
+    if (find.island > m.save.unlocked) return m.send({ t: "note", text: "The marks mean nothing to you yet." });
+    if (find.kind === "echo" && this.foes.some((f) => f.hp > 0 && flat(f, find.at) < 15)) return m.send({ t: "note", text: "The echo hides while the Errata are near. Drive them off first." });
+    if (m.puzzle?.puzzle.source === find.id && (!m.puzzle.until || m.puzzle.until > now)) return m.send({ t: "puzzle", puzzle: m.puzzle.puzzle });
+    const r = makeFind(`p${this.n++}`, find, m.save.tongue, m.save.grade, this.random, now);
+    if (find.kind === "chorus") {
+      const other = this.near(find.at, 7).filter((o) => o !== m && !o.deadUntil && o.state.mode === "foot" && !o.puzzle).sort((a, b) => flat(a.state, s) - flat(b.state, s))[0];
+      if (!other) return m.send({ t: "note", text: "The stone hums two notes at once. It needs a second voice beside yours." });
+      // Each of the two holds every other letter, so neither can sing it alone.
+      const order = r.puzzle.letters!.map((_, i) => i);
+      const mine = order.filter((i) => i % 2 === 0);
+      const song: Song = { pair: [m.id, other.id], placed: [] };
+      for (const [who, letters, partner] of [[m, mine, other], [other, order.filter((i) => i % 2), m]] as const) {
+        who.puzzle = { ...r, puzzle: { ...r.puzzle, mine: [...letters], partner: partner.state.name, placed: [] }, song };
+        who.send({ t: "puzzle", puzzle: who.puzzle.puzzle });
+      }
+      return;
+    }
+    m.puzzle = r;
+    m.send({ t: "puzzle", puzzle: r.puzzle });
+  }
+  /** One letter of a chorus. Both voices hear whether it was right. */
+  private pick(m: Member, id: string, n: number) {
+    const r = m.puzzle;
+    if (!r?.song || r.puzzle.id !== id || !r.puzzle.mine?.includes(n) || r.song.placed.includes(n)) return;
+    const pair = r.song.pair.map((p) => this.members.get(p)).filter((p): p is Member => p?.puzzle?.puzzle.id === id);
+    const right = plain(r.puzzle.letters![n]) === r.answers[0][r.song.placed.length];
+    if (right) r.song.placed.push(n);
+    for (const p of pair) {
+      p.puzzle!.puzzle.placed = [...r.song.placed];
+      p.send({ t: "picked", id, n, right, by: m.state.name });
+    }
+    if (r.song.placed.length < r.answers[0].length) return;
+    for (const p of pair) {
+      this.win(p, r);
+      this.trophy(p, "duet");
+    }
+  }
+  /** Says so, and pays out. */
+  private win(m: Member, r: Riddle) {
+    m.puzzle = null;
+    const w = r.word;
+    const form = w?.forms[m.save.tongue];
+    const fresh = Boolean(w && !m.save.words.includes(w.id));
+    m.send({ t: "judged", right: true, done: true, lesson: w && form ? { id: w.id, english: w.english, text: form.text, latin: form.latin, tongue: TONGUES[m.save.tongue].name, meaning: w.meaning, rare: w.hidden === 5, fresh } : undefined });
+    this.solved(m, r, true, spotOf(r.puzzle.source));
   }
 
   private crewVault(id: string) {
@@ -474,7 +515,7 @@ export class Room {
 
   private answer(m: Member, id: string, value: string, now: number) {
     const r = m.puzzle;
-    if (!r || r.puzzle.id !== id) return;
+    if (!r || r.puzzle.id !== id || r.song) return;
     // A little grace covers the time an answer spends on the wire.
     const late = r.until > 0 && now > r.until + 1500;
     const right = !late && r.answers.includes(plain(String(value).slice(0, 60)));
@@ -485,19 +526,18 @@ export class Room {
       // The shrine and typed puzzles can be tried again at once. A missed choice brings a new word next time.
       return m.send({ t: "judged", right: false, done: over, answer: over && r.puzzle.kind !== "shrine" ? r.shown : undefined });
     }
-    m.puzzle = null;
-    const w = r.word;
-    const form = w?.forms[m.save.tongue];
-    m.send({ t: "judged", right: true, done: true, lesson: w && form ? { english: w.english, text: form.text, latin: form.latin, tongue: r.puzzle.tongue } : undefined });
     const { source, kind } = r.puzzle;
-    const spot = CHESTS.find((c) => c.id === source)?.at ?? THINGS.find((t) => t.id === source)?.at ?? NPCS.find((n) => n.id === source)?.at;
-    const helpers = spot && kind !== "riddle" ? this.near(spot, 24).filter((o) => o !== m && !o.save.opened.includes(source) && ISLANDS[o.save.unlocked] && onIsland(spot, nearestIsland(spot)) && nearestIsland(spot) <= o.save.unlocked) : [];
+    const spot = spotOf(source);
+    this.win(m, r);
+    const helpers = spot && kind !== "riddle" ? this.near(spot, kind === "rare" ? 12 : 24).filter((o) => o !== m && !o.save.opened.includes(source) && ISLANDS[o.save.unlocked] && onIsland(spot, nearestIsland(spot)) && nearestIsland(spot) <= o.save.unlocked) : [];
     // A lock opens for the whole crew beside it; the shrine needs each player's own letters.
-    for (const o of kind === "shrine" ? [m] : [m, ...helpers]) this.solved(o, r, o === m, spot);
+    if (kind !== "shrine") for (const o of helpers) this.solved(o, r, false, spot);
     if (helpers.length) for (const o of [m, ...helpers]) this.trophy(o, "crew");
   }
 
   private solved(m: Member, r: Riddle, own: boolean, spot?: { x: number; z: number }) {
+    // Nothing pays twice, however often it is answered.
+    if (r.puzzle.kind !== "riddle" && m.save.opened.includes(r.puzzle.source)) return;
     const { source, kind } = r.puzzle;
     const island = spot ? nearestIsland(spot) : 0;
     const factor = own ? GRADES[r.grade].factor : 0.6;
@@ -510,17 +550,26 @@ export class Room {
       if (kind === "lock") this.near(spot!, 60).forEach((o) => o.send({ t: "opened", chest: source }));
     }
     const fresh = r.word && !m.save.words.includes(r.word.id);
-    if (fresh) m.save.words.push(r.word!.id);
+    if (fresh) {
+      m.save.words.push(r.word!.id);
+      m.save.lore[r.word!.id] = { t: m.save.tongue, i: island, d: this.day(), k: kind };
+    }
     m.save.stats.solved++;
-    const base = { lock: [30, 26], cipher: [36, 18], riddle: [18, 10], shrine: [55, 20], lantern: [34, 16] }[kind];
-    this.reward(m, { xp: Math.round((base[0] + island * 8) * factor), coins: Math.round((base[1] + island * 6) * factor), word: fresh ? r.word!.id : undefined }, own ? "Well read" : "Crew puzzle", spot);
+    const base = { lock: [30, 26], cipher: [36, 18], riddle: [18, 10], shrine: [55, 20], lantern: [34, 16], inscription: [44, 24], scroll: [38, 22], echo: [56, 34], chorus: [80, 60], rare: [130, 90] }[kind];
+    this.reward(m, { xp: Math.round((base[0] + island * 8) * factor), coins: Math.round((base[1] + island * 6) * factor), word: fresh ? r.word!.id : undefined }, own ? (source.startsWith("find") ? "Word captured" : "Well read") : "Crew puzzle", spot);
     this.trophy(m, "first-word");
     if (own && r.grade === "expert") this.trophy(m, "expert");
     if (m.save.words.length >= 10) this.trophy(m, "ten-words");
     if (m.save.words.length >= WORDS.length) this.trophy(m, "all-words");
+    if (source.startsWith("find") && spot) {
+      this.near(spot, 60).forEach((o) => o.send({ t: "captured", by: m.id, x: spot.x, z: spot.z }));
+      this.begin(m, "s6");
+      if (kind === "rare") m.send({ t: "note", text: "The word remembers where something was buried. A new mark glows on your map." });
+      if (m.save.opened.filter((x) => x.startsWith("find")).length >= 10) this.trophy(m, "hunter");
+    }
     this.daily(m, "solve", 1);
     if (fresh) this.progress(m, (g) => (g.type === "words" ? 1 : 0));
-    this.progress(m, (g) => ((kind === "lock" && g.type === "locks" && g.island === island) || (kind === "cipher" && g.type === "stones") || (kind === "lantern" && g.type === "lanterns") || (kind === "shrine" && g.type === "shrine" && g.island === island) ? 1 : 0));
+    this.progress(m, (g) => ((kind === "lock" && g.type === "locks" && g.island === island) || (kind === "cipher" && g.type === "stones") || (kind === "lantern" && g.type === "lanterns") || (kind === "shrine" && g.type === "shrine" && g.island === island) || (source.startsWith("find") && g.type === "finds" && (g.island ?? island) === island && (!g.rare || kind === "rare")) ? 1 : 0));
     this.changed(m);
   }
 
@@ -554,6 +603,7 @@ export class Room {
       : g.type === "lanterns" ? has(THINGS.filter((t) => t.kind === "lantern").map((t) => t.id))
       : g.type === "shrine" ? has([`shrine-${g.island}`])
       : g.type === "words" ? save.words.length
+      : g.type === "finds" ? save.opened.filter((x) => x.startsWith(`find-${g.island ?? ""}`) && (!g.rare || x.endsWith("-5"))).length
       : g.type === "bottles" ? save.found.filter((f) => f.startsWith("bottle")).length - 1
       : g.type === "riddles" ? save.found.filter((f) => f.startsWith("riddle:")).length
       : g.type === "visit" ? Number(m.state.mode === "foot" && onIsland(m.state, g.island))
@@ -791,7 +841,9 @@ export class Room {
 
   // ------------------------------------------------------------ The clock
 
-  tick(now: number, delta = TICK / 1000) {
+  tick(now: number) {
+    const delta = this.ticked ? Math.min(0.25, Math.max(0, now - this.ticked) / 1000) : TICK / 1000;
+    this.ticked = now;
     for (let i = this.later.length - 1; i >= 0; i--) if (this.later[i].at <= now) this.later.splice(i, 1)[0].run();
     for (const m of [...this.members.values()]) {
       if (m.gone && now - m.gone > Room.GRACE) {
@@ -801,7 +853,7 @@ export class Room {
       const s = m.state;
       const strain = s.stance === "run" ? -7 : s.stance === "roll" ? -26 : s.stance === "block" ? 3 : s.stance === "swim" ? -4 : 19;
       m.stamina = Math.min(100, Math.max(0, m.stamina + strain * delta));
-      const safe = !this.foes.some((f) => f.target === m.id);
+      const safe = !this.foes.some((f) => f.target === m.id && f.hp > 0);
       if (!m.deadUntil && safe && s.hp < s.max && now > m.hurtUntil + 6000) s.hp = Math.min(s.max, s.hp + 2.2 * delta);
     }
     const plates = THINGS.filter((t) => t.kind === "plate" && this.crew().some((m) => !m.gone && m.state.mode === "foot" && flat(m.state, t.at) < 1.7)).length;
@@ -809,83 +861,10 @@ export class Room {
     if (plates < 2) this.heldSince = 0;
     else if (!this.heldSince) this.heldSince = now;
     else if (now - this.heldSince > 1500) this.crewVault("vault-2");
-    for (let i = this.foes.length - 1; i >= 0; i--) {
-      const f = this.foes[i];
-      if (f.act === "dead") {
-        if (f.minion) {
-          if (now > f.back) this.foes.splice(i, 1);
-        } else if (now > f.back && !this.near(f.home, 30).length) Object.assign(f, this.spawn(f.kind, f.camp, f.island, f.home, f.roam), { id: f.id });
-        continue;
-      }
-      this.think(f, now, delta);
-    }
+    this.fight.tick(now, delta);
     for (const r of this.raiders) this.sail(r, now, delta);
   }
 
-  private think(f: Foe, now: number, delta: number) {
-    const type = ENEMIES[f.kind];
-    const awake = this.near(f, 90).length > 0;
-    if (!awake) {
-      f.target = null;
-      f.act = "idle";
-      return;
-    }
-    const open = (m: Member | undefined) => m && !m.gone && !m.deadUntil && m.state.mode === "foot" && m.save.unlocked >= f.island;
-    let prey = f.target ? this.members.get(f.target) : undefined;
-    if (!open(prey) || flat(prey!.state, f.home) > 42 || (this.locked(f, prey!) && !f.hurtBy.size)) {
-      f.target = null;
-      prey = undefined;
-    }
-    if (!prey) {
-      prey = this.near(f, type.sight).filter((m) => open(m) && !this.locked(f, m)).sort((a, b) => flat(a.state, f) - flat(b.state, f))[0];
-      if (prey) {
-        f.target = prey.id;
-        if (type.boss && !f.announced) {
-          f.announced = true;
-          this.near(f, 60).forEach((m) => m.send({ t: "boss", id: f.id, title: type.boss!.title, line: type.boss!.line }));
-          // Time for the introduction to play before the first blow.
-          f.act = "idle";
-          f.until = now + 5200;
-          f.yaw = Math.atan2(prey.state.x - f.x, prey.state.z - f.z);
-        }
-      }
-    }
-    if (now < f.until && f.act !== "walk") return;
-
-    if (f.act === "wind") {
-      this.strike(f, now);
-      return;
-    }
-    if (prey) {
-      const d = flat(prey.state, f);
-      const to = Math.atan2(prey.state.x - f.x, prey.state.z - f.z);
-      f.yaw = to;
-      const ranged = f.kind === "musketeer";
-      if (d < type.reach * (ranged ? 1 : 0.92)) {
-        if (ranged && d < 5) return this.walk(f, to + Math.PI, type.speed * 0.8, delta);
-        const slam = f.kind === "unwriter" && this.random() < 0.34;
-        f.act = slam ? "slam" : "wind";
-        f.until = now + type.windup * (f.phase ? 0.85 : 1) * (slam ? 1.7 : 1) * 1000;
-        if (slam) {
-          this.near(f, 60).forEach((m) => m.send({ t: "slam", x: f.x, z: f.z, r: 6.5 }));
-          this.later.push({ at: f.until, run: () => f.hp > 0 && this.near(f, 6.5).forEach((m) => m.state.y < floor(m.state.x, m.state.z) + 0.7 && this.harm(m, type.damage * 1.3, type.name, f, f.until)) });
-        }
-        return;
-      }
-      return this.walk(f, to, type.speed * (f.phase ? 1.15 : 1), delta);
-    }
-    // On patrol: amble between points near the camp, with pauses.
-    if (!f.goal || flat(f, f.goal) < 0.8) {
-      f.act = "idle";
-      f.until = now + 1500 + this.random() * 4500;
-      const a = this.random() * 6.28;
-      f.goal = { x: f.home.x + Math.sin(a) * f.roam * this.random(), z: f.home.z + Math.cos(a) * f.roam * this.random() };
-      if (f.hp < f.max) f.hp = Math.min(f.max, f.hp + f.max * 0.2);
-      f.hurtBy.clear();
-      return;
-    }
-    this.walk(f, Math.atan2(f.goal.x - f.x, f.goal.z - f.z), 1.5, delta);
-  }
   /** Bosses keep to themselves until the story reaches them. */
   private locked(f: Foe, m: Member): boolean {
     if (!ENEMIES[f.kind].boss) return false;
@@ -896,51 +875,6 @@ export class Room {
     const step = QUEST.get(quest)!.steps.findIndex((s) => s.goal.type === "defeat" && s.goal.kinds?.includes(f.kind));
     return at.step < step;
   }
-  private walk(f: Foe, yaw: number, speed: number, delta: number) {
-    f.act = "walk";
-    f.yaw = yaw;
-    const next = { x: f.x + Math.sin(yaw) * speed * delta, z: f.z + Math.cos(yaw) * speed * delta };
-    // Give each other room, so that a gang surrounds instead of stacking.
-    for (const o of this.foes) {
-      if (o === f || o.hp <= 0) continue;
-      const d = flat(next, o);
-      if (d < 1.15 && d > 0.01) {
-        next.x += ((next.x - o.x) / d) * (1.15 - d) * 0.5;
-        next.z += ((next.z - o.z) / d) * (1.15 - d) * 0.5;
-      }
-    }
-    collide(next, 0.45);
-    if (groundHeight(next.x, next.z) < 0.5) {
-      f.goal = null;
-      return;
-    }
-    f.x = next.x;
-    f.z = next.z;
-  }
-  private strike(f: Foe, now: number) {
-    const type = ENEMIES[f.kind];
-    f.act = "slash";
-    f.until = now + type.rest * (f.phase ? 0.8 : 1) * 1000;
-    const prey = f.target ? this.members.get(f.target) : undefined;
-    if (f.kind === "musketeer") {
-      if (!prey) return;
-      // Harder to hit someone who is moving.
-      const hit = flat(prey.state, f) < type.reach * 1.2 && this.random() < (prey.state.stance === "run" || prey.state.stance === "roll" ? 0.35 : 0.8);
-      this.near(f, 90).forEach((m) => m.send({ t: "shot", from: f.id, x: f.x, z: f.z, tx: prey.state.x, tz: prey.state.z, hit }));
-      if (hit) this.harm(prey, type.damage, type.name, f, now);
-      return;
-    }
-    for (const m of this.near(f, type.reach * 1.18)) {
-      if (Math.cos(Math.atan2(m.state.x - f.x, m.state.z - f.z) - f.yaw) < 0.35 || m.state.mode !== "foot") continue;
-      if (this.harm(m, type.damage * (0.88 + this.random() * 0.24), type.name, f, now)) {
-        // A clean parry leaves it open.
-        f.act = "hurt";
-        f.until = now + (type.boss ? 1300 : 1900);
-        this.near(f, 60).forEach((o) => o.send({ t: "hit", enemy: f.id, amount: 0, by: m.id, parried: true }));
-      }
-    }
-  }
-
   private sail(r: Raider, now: number, delta: number) {
     if (r.hp <= 0) {
       if (now > r.back && !this.near(SEA_LANES[r.lane], 200).length) Object.assign(r, { x: SEA_LANES[r.lane].x, z: SEA_LANES[r.lane].z, hp: r.max, speed: 0 });
@@ -980,7 +914,7 @@ export class Room {
       t: "world",
       now,
       players: this.crew().map((o) => ({ ...o.state, x: r2(o.state.x), y: r2(o.state.y), z: r2(o.state.z), yaw: r2(o.state.yaw), hp: Math.round(o.state.hp), speed: r2(o.state.speed) })),
-      enemies: this.foes.filter((f) => flat(f, s) < reach && !(f.act === "dead" && now > f.until + 8000)).map((f) => ({ id: f.id, kind: f.kind, x: r2(f.x), z: r2(f.z), yaw: r2(f.yaw), hp: Math.round(f.hp), max: f.max, act: f.act })),
+      enemies: this.foes.filter((f) => flat(f, s) < reach && !(f.act === "dead" && now > f.until + 8000)).map((f) => ({ id: f.id, kind: f.kind, x: r2(f.x), z: r2(f.z), yaw: r2(f.yaw), hp: Math.round(f.hp), max: f.max, act: f.act, how: f.how, seq: f.seq, ms: f.act === "wind" ? Math.round(f.until - f.since) : undefined })),
       raiders: this.raiders.filter((r) => flat(r, s) < 720).map((r) => ({ id: r.id, x: r2(r.x), z: r2(r.z), yaw: r2(r.yaw), speed: r2(r.speed), hp: Math.round(r.hp), max: r.max })),
       gone: FLOTSAM.filter((f) => (this.flotsam.get(f.id) ?? 0) > now).map((f) => f.id),
       plates: this.plates,
@@ -990,4 +924,5 @@ export class Room {
     for (const m of this.members.values()) if (!m.gone) this.sync(m, now);
   }
 }
+const spotOf = (source: string) => (CHESTS.find((c) => c.id === source) ?? FINDS.find((f) => f.id === source) ?? THINGS.find((t) => t.id === source) ?? NPCS.find((n) => n.id === source))?.at;
 const r2 = (n: number) => Math.round(n * 100) / 100;

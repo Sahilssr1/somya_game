@@ -2,12 +2,12 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import { coastlines, jetties } from "../client/chart";
 import type { Hud as HudState } from "../client/adventure";
-import { goalOf } from "../client/goals";
+import { cachesShown, goalOf } from "../client/goals";
 import { rewardText, type Session, useStore, type View } from "../client/session";
 import { ITEMS } from "../shared/items";
 import { levelOf, xpFor } from "../shared/quests";
 import { flat, ISLANDS } from "../shared/world";
-import { Bolt, Cannon, Coin, Cup, Flask, Heart, Scroll, Star, Wheel } from "./icons";
+import { Bolt, Cannon, Coin, Cup, Flask, Hand, Heart, Quill, Scroll, Star, Wheel } from "./icons";
 
 function Meter({ label, value, of, kind, icon }: { label: string; value: number; of: number; kind: string; icon: React.ReactNode }) {
   return (
@@ -34,7 +34,7 @@ const Land = memo(function Land() {
     </>
   );
 });
-function Minimap({ hud, goal }: { hud: HudState; goal: { x: number; z: number } | null }) {
+function Minimap({ hud, goal, marks }: { hud: HudState; goal: { x: number; z: number } | null; marks: ReturnType<typeof cachesShown> }) {
   const reach = hud.mode === "ship" ? 210 : 62;
   const turn = (hud.view * 180) / Math.PI - 180;
   const k = reach / 100;
@@ -67,6 +67,9 @@ function Minimap({ hud, goal }: { hud: HudState; goal: { x: number; z: number } 
             {hud.raiders.map((f, n) => (
               <circle key={n} className="p-foe" cx={f.x} cy={f.z} r={7 * k} />
             ))}
+            {marks.map((c) => (
+              <path key={c.id} className="p-cache" d="M0-9 9 0 0 9-9 0Z" transform={`translate(${c.at.x} ${c.at.z}) scale(${k})`} />
+            ))}
             {hud.crew.filter((c) => !c.you).map((c) => <circle key={c.id} className="p-mate" cx={c.x} cy={c.z} r={6 * k} />)}
           </g>
         </g>
@@ -89,15 +92,16 @@ export function Hud({ session, view, touch, tracked, onPotion, onShip }: { sessi
   const ashore = hud && island !== undefined && flat(hud, ISLANDS[island]) < ISLANDS[island].radius * 1.7 ? island : null;
   // The name of an island, as you come to it.
   useEffect(() => {
-    if (ashore === null || !hud?.ready) return;
+    if (ashore === null || !hud?.started) return;
     setPlace(ISLANDS[ashore].name);
     const t = setTimeout(() => setPlace(null), 4200);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ashore, hud?.ready]);
+  }, [ashore, hud?.started]);
   const goal = useMemo(() => (save && hud ? goalOf(tracked, save, hud, hud.raiders) : null), [save, hud, tracked]);
   if (!hud || !save) return null;
   const level = levelOf(save.xp);
+  const caches = cachesShown(save);
   const mates = hud.crew.filter((c) => !c.you);
   if (hud.cinematic)
     return hud.title ? (
@@ -108,7 +112,7 @@ export function Hud({ session, view, touch, tracked, onPotion, onShip }: { sessi
       </div>
     ) : null;
   return (
-    <div className={`p-hud ${hud.mode === "ship" ? "is-sailing" : ""}`}>
+    <div className={`p-hud ${hud.mode === "ship" ? "is-sailing" : ""} ${hud.capturing ? "is-capturing" : ""}`}>
       <div className="p-self">
         <div className="p-level" role="img" aria-label={`Level ${level}`}>
           <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -139,7 +143,7 @@ export function Hud({ session, view, touch, tracked, onPotion, onShip }: { sessi
       </div>
 
       <div className="p-guide">
-        <Minimap hud={hud} goal={goal?.spot ?? null} />
+        <Minimap hud={hud} goal={goal?.spot ?? null} marks={caches} />
         {goal ? (
           <div className="p-goal-text">
             <p className="p-goal-text__name">{goal.quest.name}</p>
@@ -172,9 +176,16 @@ export function Hud({ session, view, touch, tracked, onPotion, onShip }: { sessi
         </div>
       ) : null}
 
+      {hud.whisper > 0.15 && !hud.capturing && !hud.prompt ? (
+        <p className="p-whisper" style={{ opacity: 0.35 + hud.whisper * 0.65 }}>
+          <Quill size={20} /> A word is hidden near here
+        </p>
+      ) : hud.tower && !hud.prompt && !hud.climbing && !hud.capturing ? (
+        <p className="p-whisper">Walk into the ladder to climb</p>
+      ) : null}
       {hud.prompt && !hud.dead ? (
         <button type="button" className="p-prompt" onClick={() => session.adventure?.interact()}>
-          {touch ? null : <kbd>E</kbd>}
+          {touch ? <Hand size={22} /> : <kbd>E</kbd>}
           <span>
             {hud.prompt.verb} {hud.prompt.name}
           </span>

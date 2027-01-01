@@ -1,4 +1,5 @@
-import type { EnemyKind } from "./world";
+import type { Strike } from "./combat";
+import type { EnemyKind, FindKind } from "./world";
 import type { Tongue } from "./vocabulary";
 
 export type Grade = "easy" | "medium" | "hard" | "expert";
@@ -20,6 +21,8 @@ export interface Save {
   quests: Record<string, { step: number; n: number }>;
   unlocked: number;
   words: string[];
+  /** Where and when each word was won, and in which language. */
+  lore: Record<string, { t: Tongue; i: number; d: string; k: string }>;
   letters: Record<number, number[]>;
   opened: string[];
   found: string[];
@@ -35,7 +38,7 @@ export interface Save {
   won: boolean;
 }
 export const freshSave = (): Save => ({
-  look: 0, tongue: "es", grade: "easy", xp: 0, coins: 20, quests: { m0: { step: 0, n: 0 } }, unlocked: 0, words: [], letters: {}, opened: [], found: [], items: { rum: 2, "rusty-cutlass": 1, "linen-shirt": 1 },
+  look: 0, tongue: "es", grade: "easy", xp: 0, coins: 20, quests: { m0: { step: 0, n: 0 } }, unlocked: 0, words: [], lore: {}, letters: {}, opened: [], found: [], items: { rum: 2, "rusty-cutlass": 1, "linen-shirt": 1 },
   weapon: "rusty-cutlass", coat: "linen-shirt", ship: "sloop", trophies: [], daily: { day: "", n: {}, done: [] }, stats: { defeated: 0, sunk: 0, solved: 0, deaths: 0, duels: 0 }, at: { x: NaN, z: NaN, mode: "foot" }, hp: 100, won: false,
 });
 
@@ -70,7 +73,14 @@ export interface EnemyState {
   yaw: number;
   hp: number;
   max: number;
-  act: "idle" | "walk" | "wind" | "slash" | "hurt" | "dead" | "slam" | "summon";
+  /** What it is doing. `stagger` leaves it open; `guard` is circling with the sword up. */
+  act: "idle" | "walk" | "guard" | "wind" | "slash" | "hurt" | "stagger" | "block" | "dodge" | "dead" | "summon";
+  /** Which blow, or which way a dodge went. */
+  how?: string;
+  /** Goes up with every new act, so that the same blow twice in a row still shows twice. */
+  seq?: number;
+  /** How long it lasts, in milliseconds, when that matters. */
+  ms?: number;
 }
 export interface RaiderState {
   id: string;
@@ -84,7 +94,7 @@ export interface RaiderState {
 export interface Puzzle {
   id: string;
   source: string;
-  kind: "lock" | "cipher" | "riddle" | "shrine" | "lantern";
+  kind: "lock" | "cipher" | "riddle" | "shrine" | "lantern" | FindKind;
   title: string;
   /** The question, and a line in larger type when there is a word to look at. */
   text: string;
@@ -93,6 +103,14 @@ export interface Puzzle {
   options?: string[];
   letters?: string[];
   length?: number;
+  /** For a chorus: which of the letters this player may place. */
+  mine?: number[];
+  /** Who sings the other half. */
+  partner?: string;
+  /** Letters already in place. */
+  placed?: number[];
+  /** One line that says what the word is. */
+  clue?: string;
   /** Milliseconds, for expert puzzles. */
   limit?: number;
   tongue: string;
@@ -100,9 +118,10 @@ export interface Puzzle {
 
 export type ToServer =
   | { t: "move"; x: number; y: number; z: number; yaw: number; stance: Stance; speed: number }
-  | { t: "slash"; yaw: number }
+  | { t: "slash"; yaw: number; strike: Strike; seen: number }
   | { t: "use"; id: string }
   | { t: "answer"; id: string; value: string }
+  | { t: "pick"; id: string; n: number }
   | { t: "leave-puzzle" }
   | { t: "say-next"; npc: string }
   | { t: "helm"; on: boolean }
@@ -117,6 +136,16 @@ export type ToServer =
   | { t: "rise" }
   | { t: "ping"; at: number };
 
+export interface Lesson {
+  id: string;
+  english: string;
+  text: string;
+  latin: string;
+  tongue: string;
+  meaning: string;
+  rare?: boolean;
+  fresh: boolean;
+}
 export interface Reward {
   xp?: number;
   coins?: number;
@@ -128,17 +157,19 @@ export type ToClient =
   | { t: "world"; now: number; players: PlayerState[]; enemies: EnemyState[]; raiders: RaiderState[]; gone: string[]; plates: number }
   | { t: "save"; save: Save }
   | { t: "fix"; x: number; y: number; z: number }
-  | { t: "hurt"; hp: number; by: string; amount: number; blocked?: boolean }
-  | { t: "hit"; enemy: string; amount: number; by: string; parried?: boolean }
-  | { t: "swing"; id: string }
+  | { t: "hurt"; hp: number; by: string; amount: number; blocked?: boolean; parried?: boolean; broken?: boolean; heavy?: boolean; from?: { x: number; z: number }; push?: number }
+  | { t: "hit"; enemy: string; amount: number; by: string; parried?: boolean; blocked?: boolean; heavy?: boolean; from?: { x: number; z: number } }
+  | { t: "swing"; id: string; strike: Strike }
   | { t: "fell"; id: string; drop: number }
   | { t: "shot"; from: string; x: number; z: number; tx: number; tz: number; hit: boolean }
   | { t: "volley"; from: string; side: "port" | "starboard"; to?: string; hits: number; flight: number }
   | { t: "sunk"; id: string }
-  | { t: "slam"; x: number; z: number; r: number }
+  | { t: "slam"; x: number; z: number; r: number; ms: number }
   | { t: "boss"; id: string; title: string; line: string }
   | { t: "puzzle"; puzzle: Puzzle }
-  | { t: "judged"; right: boolean; answer?: string; done: boolean; lesson?: { english: string; text: string; latin: string; tongue: string } }
+  | { t: "judged"; right: boolean; answer?: string; done: boolean; lesson?: Lesson }
+  | { t: "picked"; id: string; n: number; right: boolean; by: string }
+  | { t: "captured"; by: string; x: number; z: number }
   | { t: "reward"; reward: Reward; why: string; from?: { x: number; z: number } }
   | { t: "opened"; chest: string }
   | { t: "quest"; id: string; state: "new" | "step" | "done"; text: string; reward?: Reward; unlock?: number }

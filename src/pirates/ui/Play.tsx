@@ -3,16 +3,18 @@ import { type FormEvent, type PointerEvent as Touch, type RefObject, useCallback
 import { useFullscreen } from "@/components/Fullscreen";
 import { Expand, Shrink, SoundOff, SoundOn } from "@/components/icons";
 import { Session, useStore } from "../client/session";
+import { PRESETS } from "../client/graphics";
 import type { Settings } from "../client/settings";
 import type { Item } from "../shared/items";
 import type { Save } from "../shared/protocol";
 import { QUESTS } from "../shared/quests";
 import { Book, type Tab } from "./Book";
 import { Hud } from "./Hud";
-import { Crew, Cutlass, Dodge, Leap, Pause, Quill2, Shield } from "./icons";
+import { Crew, Cutlass, Dodge, Heavy, Leap, Pause, Quill2, Shield, Target } from "./icons";
 import { SettingsForm } from "./Settings";
 import { Sheet } from "./Sheet";
-import { LetterSheet, PuzzleSheet, ShopSheet, Slain, SpeechSheet, Victory } from "./Talk";
+import { CaptureView } from "./Capture";
+import { LetterSheet, ShopSheet, Slain, SpeechSheet, Victory } from "./Talk";
 
 type Open = null | "pause" | "book" | "settings" | "help" | "crew";
 const mainQuest = (save: Save | null) => (save ? (QUESTS.find((q) => q.kind === "main" && save.quests[q.id]?.step >= 0) ?? QUESTS.find((q) => save.quests[q.id]?.step >= 0))?.id : undefined) ?? "m0";
@@ -45,7 +47,7 @@ export function Play({ code, root, settings, onSettings, first, onLeave }: { cod
           onSettings={onSettings}
           onLeave={onLeave}
           onLight={() => {
-            const light = { ...settings, quality: "low" as const };
+            const light: Settings = { ...settings, preset: "low", graphics: PRESETS.low };
             initial.current = { settings: light, first: null };
             onSettings(light);
             setAttempt((n) => n + 1);
@@ -146,7 +148,8 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
         Space: () => a.jump(),
         KeyF: () => a.slash(),
         KeyQ: () => (mode === "ship" ? a.fire("port") : a.roll()),
-        KeyR: () => (mode === "ship" ? a.fire("starboard") : undefined),
+        KeyR: () => (mode === "ship" ? a.fire("starboard") : a.slash(true)),
+        KeyT: () => a.toggleLock(),
         KeyE: () => a.interact(),
         KeyM: () => turnTo("chart"),
         KeyJ: () => turnTo("quests"),
@@ -169,7 +172,11 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
       const press = e.type === "mousedown";
       if (e.button === 0 && press) {
         if (mode === "ship") a.fire("port");
-        else a.slash();
+        else a.slash(e.shiftKey);
+      }
+      if (e.button === 1 && press) {
+        e.preventDefault();
+        a.toggleLock();
       }
       if (e.button === 2) {
         if (mode === "ship") {
@@ -277,7 +284,7 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
     );
 
   return (
-    <div className={`p-table ${touch ? "is-touch" : ""} ${film ? "is-film" : ""} ${locked ? "is-locked" : ""}`}>
+    <div className={`p-table ${touch ? "is-touch" : ""} ${film ? "is-film" : ""} ${locked ? "is-locked" : ""} ${hud?.capturing ? "is-capturing-page" : ""}`}>
       <div className="p-look" onPointerDown={grab} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()} onWheel={(e) => session.adventure?.zoom(e.deltaY * 0.004)} />
       <div className="p-bars" aria-hidden="true" />
       <Hud session={session} view={view} touch={touch} tracked={tracked} onPotion={potion} onShip={(side) => session.adventure?.fire(side)} />
@@ -303,13 +310,13 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
               </button>
             ) : null}
           </div>
-          {touch && !paper ? <TouchControls session={session} ship={mode === "ship"} /> : null}
+          {touch && !paper && !view.slain ? <TouchControls session={session} ship={mode === "ship"} lock={Boolean(hud?.lock)} lefty={settings.lefty} size={settings.controls} /> : null}
           <Chat view={view} open={talking} onClose={() => setTalking(false)} send={(text) => session.send({ t: "chat", text })} />
-          {!touch && !locked && !paper && !view.slain ? <p className="p-hint">Click to look with the mouse. WASD to move, {mode === "ship" ? "Q and R to fire" : "click or F to strike"}, Esc for the menu.</p> : null}
+          {!touch && !locked && !paper && !view.slain && !hud?.capturing ? <p className="p-hint">Click to look with the mouse. WASD to move, {mode === "ship" ? "Q and R to fire" : "click or F to strike"}, Esc for the menu.</p> : null}
         </>
       )}
       {view.slain ? <Slain session={session} slain={view.slain} sea={mode === "ship"} /> : null}
-      {view.puzzle ? <PuzzleSheet key={view.puzzle.puzzle.id} session={session} state={view.puzzle} /> : null}
+      {view.puzzle ? <CaptureView key={view.puzzle.puzzle.id} session={session} state={view.puzzle} /> : null}
       {view.speech ? <SpeechSheet key={view.speech.npc} session={session} speech={view.speech} /> : null}
       {view.shop && save ? <ShopSheet session={session} npc={view.shop} save={save} hull={hud?.hull ?? 100} /> : null}
       {view.letter ? <LetterSheet session={session} text={view.letter} /> : null}
@@ -345,7 +352,6 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
               Save and leave
             </button>
           </nav>
-          {hud?.slow ? <p className="p-kind">This device is finding the scenery heavy. Settings has a lighter picture.</p> : null}
         </Sheet>
       ) : null}
       {open === "book" && save && hud ? (
@@ -367,7 +373,7 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
       ) : null}
       {open === "settings" && save ? (
         <Sheet title="Settings" onClose={() => setOpen(null)}>
-          <SettingsForm settings={settings} onChange={onSettings} save={save} onPrefs={(p) => session.send({ t: "prefs", ...p })} inGame />
+          <SettingsForm settings={settings} onChange={onSettings} save={save} onPrefs={(p) => session.send({ t: "prefs", ...p })} chosen={session.adventure?.chosen} />
         </Sheet>
       ) : null}
       {open === "help" ? (
@@ -430,7 +436,10 @@ export function Controls() {
     ["Look around", "Mouse, or arrow keys", "Drag the picture"],
     ["Run", "Hold Shift", "Push the stick to its edge"],
     ["Jump", "Space", "Jump"],
-    ["Strike", "Left click, or F", "Sword"],
+    ["Quick strike. Lean left, right or forwards for a different cut", "Left click, or F", "Sword"],
+    ["Heavy strike, which breaks a guard", "R, or Shift and left click", "Large sword"],
+    ["Keep an enemy in view", "T, or middle click", "Target"],
+    ["Climb a ladder", "Walk into it", "Push towards it"],
     ["Block, or parry just before a blow lands", "Hold right click, or V", "Hold the shield"],
     ["Dodge", "Q", "Dodge"],
     ["Speak, open, pick up, board", "E", "Tap the label"],
@@ -505,7 +514,7 @@ function Chat({ view, open, onClose, send }: { view: import("../client/session")
   );
 }
 
-function TouchControls({ session, ship }: { session: Session; ship: boolean }) {
+function TouchControls({ session, ship, lock, lefty, size }: { session: Session; ship: boolean; lock: boolean; lefty: boolean; size: number }) {
   const base = useRef<HTMLDivElement>(null);
   const [knob, setKnob] = useState<[number, number]>([0, 0]);
   const finger = useRef<number | null>(null);
@@ -539,7 +548,7 @@ function TouchControls({ session, ship }: { session: Session; ship: boolean }) {
   });
   const block = (on: boolean) => () => session.adventure && (session.adventure.keys.block = on);
   return (
-    <>
+    <div className={`p-touch ${lefty ? "is-lefty" : ""}`} style={{ "--size": size } as React.CSSProperties}>
       <div
         ref={base}
         className="p-stick"
@@ -560,6 +569,12 @@ function TouchControls({ session, ship }: { session: Session; ship: boolean }) {
           <button type="button" className="p-key p-key--strike" aria-label="Strike" {...act(() => session.adventure?.slash())}>
             <Cutlass size={34} />
           </button>
+          <button type="button" className="p-key p-key--heavy" aria-label="Heavy strike" {...act(() => session.adventure?.slash(true))}>
+            <Heavy size={28} />
+          </button>
+          <button type="button" className="p-key p-key--lock" aria-label="Keep an enemy in view" aria-pressed={lock} {...act(() => session.adventure?.toggleLock())}>
+            <Target size={22} />
+          </button>
           <button type="button" className="p-key p-key--block" aria-label="Block" onPointerDown={block(true)} onPointerUp={block(false)} onPointerCancel={block(false)} onPointerLeave={block(false)}>
             <Shield size={26} />
           </button>
@@ -571,6 +586,6 @@ function TouchControls({ session, ship }: { session: Session; ship: boolean }) {
           </button>
         </div>
       )}
-    </>
+    </div>
   );
 }

@@ -1,15 +1,14 @@
 /** One stay in one room: the socket, the 3D world, and everything the interface needs to show. */
 import { useSyncExternalStore } from "react";
-import type { Puzzle, Reward, RoomInfo, Save, ToClient, ToServer } from "../shared/protocol";
+import type { Lesson, Puzzle, Reward, RoomInfo, Save, ToClient, ToServer } from "../shared/protocol";
 import { ITEMS } from "../shared/items";
 import { TROPHIES } from "../shared/quests";
 import { word, WORDS } from "../shared/vocabulary";
-import { CHESTS, DOCKS, NPCS, THINGS } from "../shared/world";
+import { CHESTS, DOCKS, FINDS, NPCS, THINGS, towers } from "../shared/world";
 import type { Adventure, Hud } from "./adventure";
 import { Link, type LinkState } from "./link";
 import type { Settings } from "./settings";
 
-export type Lesson = NonNullable<Extract<ToClient, { t: "judged" }>["lesson"]>;
 export interface Toast {
   id: number;
   kind: "reward" | "note" | "trophy" | "quest";
@@ -37,7 +36,7 @@ export interface View {
   why: string;
   room: RoomInfo | null;
   save: Save | null;
-  puzzle: { puzzle: Puzzle; ends: number; state: "open" | "wrong" | "missed" | "right"; answer?: string; lesson?: Lesson } | null;
+  puzzle: { puzzle: Puzzle; ends: number; state: "open" | "wrong" | "missed" | "right"; answer?: string; lesson?: Lesson; /** Letters of a chorus that are in place. */ placed: number[]; refused?: { n: number } } | null;
   speech: { npc: string; lines: string[]; quest: boolean } | null;
   shop: string | null;
   letter: string | null;
@@ -126,7 +125,7 @@ export class Session {
     try {
       const { Adventure } = await import("./adventure");
       if (this.closed) return;
-      const a = new Adventure(this.host, this.settings.quality, this.send, (now) => this.hud.set({ now }), () => this.view.set({ stage: "failed" }));
+      const a = new Adventure(this.host, this.settings, this.send, (now) => this.hud.set({ now }), () => this.view.set({ stage: "failed" }));
       this.adventure = a;
       a.save = this.view.value.save;
       a.pvp = this.view.value.room?.pvp ?? false;
@@ -155,6 +154,7 @@ export class Session {
     a.look = { sensitivity: s.sensitivity, invert: s.invert, still: s.still };
     a.sound.volume(s.master, s.music, s.effects);
     a.sound.set(!s.mute);
+    a.setGraphics(s);
   }
 
   // ------------------------------------------------------------ From the server
@@ -170,6 +170,7 @@ export class Session {
         if (!this.adventure && !this.building) return void this.raise(m.at);
         // The line came back. Whatever was open belongs to the old connection.
         view.set({ puzzle: null, shop: null });
+        this.adventure?.release();
         break;
       case "save":
         view.set({ save: m.save });
@@ -180,13 +181,26 @@ export class Session {
         if (!view.value.slain && m.players.some((p) => p.id === this.you && p.stance === "dead")) view.set({ slain: { by: "", at: Date.now() } });
         break;
       case "puzzle":
-        view.set({ puzzle: { puzzle: m.puzzle, ends: m.puzzle.limit ? Date.now() + m.puzzle.limit : 0, state: "open" }, speech: null, shop: null });
+        view.set({ puzzle: { puzzle: m.puzzle, ends: m.puzzle.limit ? Date.now() + m.puzzle.limit : 0, state: "open", placed: m.puzzle.placed ?? [] }, speech: null, shop: null });
         break;
       case "judged": {
         const p = view.value.puzzle;
         if (!p) break;
         sound?.chime(m.right);
+        if (m.lesson?.rare) sound?.fanfare();
         view.set({ puzzle: { ...p, state: m.right ? "right" : m.done ? "missed" : "wrong", answer: m.answer, lesson: m.lesson } });
+        break;
+      }
+      case "picked": {
+        const p = view.value.puzzle;
+        if (!p || p.puzzle.id !== m.id) break;
+        if (m.right) {
+          sound?.note(p.placed.length);
+          view.set({ puzzle: { ...p, placed: [...p.placed, m.n] } });
+        } else {
+          sound?.chime(false);
+          view.set({ puzzle: { ...p, refused: { n: m.n } } });
+        }
         break;
       }
       case "speech":
@@ -243,15 +257,21 @@ export class Session {
 
   /** For tests: where something stands, and the option that fits the word on show. The word list ships with the game, so this gives nothing away. */
   where(id: string) {
-    return [...NPCS, ...CHESTS, ...THINGS].find((x) => x.id === id)?.at;
+    return [...NPCS, ...CHESTS, ...THINGS, ...FINDS].find((x) => x.id === id)?.at;
+  }
+  towers() {
+    return towers;
   }
   docks() {
     return DOCKS;
   }
-  guess() {
+  guess(): string | undefined {
     const p = this.view.value.puzzle!.puzzle;
-    const w = WORDS.find((w) => w.english === p.show);
-    return w?.forms[this.view.value.save!.tongue].text;
+    const t = this.view.value.save!.tongue;
+    const w = WORDS.find((w) => w.meaning === p.clue) ?? WORDS.find((w) => w.english === p.show || w.forms[t].text === p.show);
+    if (!w) return undefined;
+    const fits = [w.forms[t].text, w.forms[t].latin, w.english, w.meaning];
+    return p.options ? p.options.find((o) => fits.includes(o) || o.startsWith(`${w.forms[t].text} (`)) : w.forms[t].latin.normalize("NFD").replace(/[^a-zA-Z]/g, "");
   }
 
   answer(value: string) {
@@ -261,6 +281,7 @@ export class Session {
   closePuzzle() {
     this.send({ t: "leave-puzzle" });
     this.view.set({ puzzle: null });
+    this.adventure?.release();
   }
   closeSpeech() {
     const s = this.view.value.speech;

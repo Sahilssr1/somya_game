@@ -7,7 +7,7 @@ import { HEROES } from "../client/looks";
 import { ITEMS, type Item, shipClass } from "../shared/items";
 import { GRADES, type Save, visited } from "../shared/protocol";
 import { dailiesFor, levelOf, maxHealth, type Quest, QUESTS, TROPHIES, xpFor } from "../shared/quests";
-import { TONGUES, WORDS } from "../shared/vocabulary";
+import { DIFFICULTY, TONGUE_IDS, TONGUES, WORDS } from "../shared/vocabulary";
 import { DOCKS, FLOTSAM, ISLANDS, NPCS } from "../shared/world";
 import { Anchor, Chart as ChartIcon, Coat, Coin, Crew, Cup, Cutlass, Flask, Hat, Lock, Quill, Relic, Satchel, Scroll, Skull, Star, Tick } from "./icons";
 
@@ -285,29 +285,84 @@ function Bag({ save, live }: BookProps) {
   );
 }
 
+const HOW: Record<string, string> = {
+  lock: "a word-locked chest", cipher: "a cipher stone", riddle: "a riddle", shrine: "a shrine", lantern: "a lantern", inscription: "a carved stone", scroll: "a torn scroll", echo: "an echo", chorus: "a chorus stone, with a crewmate", rare: "the top of a watchtower",
+};
+const KINDS_HIDDEN = ["inscription", "inscription", "scroll", "echo", "chorus", "rare"];
 function Words({ save }: BookProps) {
-  const t = save.tongue;
-  const known = WORDS.filter((w) => save.words.includes(w.id));
+  const [island, setIsland] = useState(-1);
+  const [open, setOpen] = useState<string | null>(null);
+  const has = (id: string) => save.words.includes(id);
+  const count = (list: typeof WORDS) => list.filter((w) => has(w.id)).length;
+  const shown = WORDS.filter((w) => island < 0 || w.tier === island).sort((a, b) => Number(has(b.id)) - Number(has(a.id)) || a.tier - b.tier);
+  const mine = TONGUE_IDS.map((t) => ({ t, n: save.words.filter((id) => (save.lore[id]?.t ?? save.tongue) === t).length })).filter((x) => x.n);
   return (
     <>
-      <p className="p-lead">
-        {known.length} of {WORDS.length} words recovered. You are learning {TONGUES[t].name}.
-      </p>
-      {known.length ? (
-        <dl className="p-words">
-          {known.map((w) => (
-            <div key={w.id}>
-              <dt lang={t}>
-                {w.forms[t].text}
-                {w.forms[t].text !== w.forms[t].latin ? <small lang={`${t}-Latn`}>{w.forms[t].latin}</small> : null}
-              </dt>
-              <dd>{w.english}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <p>No words yet. Open a word-locked chest or answer a riddle, and the word is yours to keep.</p>
-      )}
+      <div className="p-lexicon">
+        <p className="p-lead">
+          {count(WORDS)} of {WORDS.length} words recovered
+        </p>
+        <i className="p-rope" aria-hidden="true">
+          <b style={{ scale: `${count(WORDS) / WORDS.length} 1` }} />
+        </i>
+        {mine.length ? <p className="p-kind">{mine.map((x) => `${TONGUES[x.t].name} ${x.n}`).join(", ")}</p> : <p>None yet. Listen for whispering near the rocks, open a word-locked chest, or answer a riddle.</p>}
+      </div>
+      <div className="p-filter" role="group" aria-label="Island">
+        <button type="button" aria-pressed={island < 0} onClick={() => setIsland(-1)}>
+          All
+        </button>
+        {ISLANDS.map((i, n) => (
+          <button key={i.id} type="button" aria-pressed={island === n} onClick={() => setIsland(n)}>
+            {n <= save.unlocked ? i.name : `Island ${n + 1}`}{" "}
+            <small>
+              {count(WORDS.filter((w) => w.tier === n))}/{WORDS.filter((w) => w.tier === n).length}
+            </small>
+          </button>
+        ))}
+      </div>
+      <ul className="p-wordlist">
+        {shown.map((w) => {
+          const known = has(w.id);
+          const lore = save.lore[w.id];
+          const t = lore?.t ?? save.tongue;
+          const form = w.forms[t];
+          const place = ISLANDS[w.tier];
+          if (!known)
+            return (
+              <li key={w.id} className="is-lost">
+                <span className="p-wordlist__word">{w.hidden === 5 ? "A rare word" : w.hidden !== undefined ? "A hidden word" : "A lost word"}</span>
+                <span>{DIFFICULTY[w.tier]}</span>
+                <span>{w.tier > save.unlocked ? "Somewhere uncharted" : w.hidden !== undefined ? `${place.name}: ${HOW[KINDS_HIDDEN[w.hidden]]}` : "Behind a lock, a riddle or a cipher"}</span>
+              </li>
+            );
+          return (
+            <li key={w.id} className={w.hidden === 5 ? "is-rare" : ""}>
+              <button type="button" aria-expanded={open === w.id} onClick={() => setOpen(open === w.id ? null : w.id)}>
+                <span className="p-wordlist__word" lang={t}>
+                  {form.text}
+                  {form.text !== form.latin ? <small lang={`${t}-Latn`}> {form.latin}</small> : null}
+                </span>
+                <span>{w.english}</span>
+                <Tick size={20} />
+              </button>
+              {open === w.id ? (
+                <dl>
+                  <dt>Language</dt>
+                  <dd>{TONGUES[t].name}</dd>
+                  <dt>Meaning</dt>
+                  <dd>{w.meaning}</dd>
+                  <dt>Difficulty</dt>
+                  <dd>{DIFFICULTY[w.tier]}</dd>
+                  <dt>Found</dt>
+                  <dd>{lore ? `${ISLANDS[lore.i].name}, by ${HOW[lore.k] ?? "chance"}, ${new Date(`${lore.d}T12:00:00Z`).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" })}` : "On an earlier voyage"}</dd>
+                  <dt>Status</dt>
+                  <dd>Collected</dd>
+                </dl>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
     </>
   );
 }

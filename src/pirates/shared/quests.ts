@@ -12,6 +12,7 @@ export type Goal =
   | { type: "sink"; count: number }
   | { type: "salvage"; count: number }
   | { type: "words"; count: number }
+  | { type: "finds"; count: number; island?: number; rare?: boolean }
   | { type: "riddles"; count: number }
   | { type: "bottles"; count: number }
   | { type: "find"; thing: string }
@@ -102,6 +103,8 @@ export const QUESTS: Quest[] = [
   { id: "s2", name: "Flotsam", kind: "side", island: 1, after: "m0", text: "Half of Pia's stock is still floating.", steps: [{ text: "Haul six crates out of the sea", goal: { type: "salvage", count: 6 } }], reward: { xp: 130, coins: 140 } },
   { id: "s3", name: "Clear the Lanes", kind: "side", island: 2, after: "m1", text: "Every raider sunk is a letter delivered.", steps: [{ text: "Sink four Errata ships", goal: { type: "sink", count: 4 } }], reward: { xp: 320, coins: 280 } },
   { id: "s4", name: "A Working Vocabulary", kind: "side", island: 0, text: "Words weigh nothing, so carry as many as you can.", steps: [{ text: "Collect twenty-five words", goal: { type: "words", count: 25 } }], reward: { xp: 250, coins: 200 } },
+  { id: "s5", name: "Carved and Forgotten", kind: "side", island: 0, text: "The old settlers left words in the land itself. Look behind the rocks, and listen for whispering.", steps: [{ text: "Capture three hidden words in Saffron Cove", goal: { type: "finds", count: 3, island: 0 } }], reward: { xp: 110, coins: 80 } },
+  { id: "s6", name: "From the Crow’s Nest", kind: "side", island: 0, text: "Every watchtower guards a rare word, and every rare word knows where something is buried.", steps: [{ text: "Capture the rare word on each of the five islands", goal: { type: "finds", count: 5, rare: true } }], reward: { xp: 600, coins: 500 } },
   { id: "h0", name: "Letters to Nobody", kind: "hidden", island: 0, text: "Five bottles, one handwriting.", steps: [{ text: "Find the five bottled letters", goal: { type: "bottles", count: 5 } }], reward: { xp: 350, coins: 300 } },
   { id: "h1", name: "Inkblot", kind: "hidden", island: 1, text: "Something small and black is watching you from the rocks above the falls.", steps: [{ text: "Win the cat's trust", goal: { type: "find", thing: "cat-1" } }], reward: { xp: 120, coins: 0, item: "ships-cat" } },
   { id: "k0", name: "Two Hands on the Door", kind: "crew", island: 2, after: "m1", text: "The temple vault opens only while two people stand on its two plates. Bring a friend.", steps: [{ text: "Open the vault together", goal: { type: "open", chest: "vault-2" } }], reward: { xp: 400, coins: 400, item: "elixir" } },
@@ -155,6 +158,9 @@ export const TROPHIES = [
   { id: "crew", name: "All Hands", text: "Solve a puzzle beside a crewmate." },
   { id: "rich", name: "Purse Strings", text: "Hold a thousand coins." },
   { id: "expert", name: "Native Speaker", text: "Solve an expert puzzle." },
+  { id: "hunter", name: "Word Hunter", text: "Capture ten hidden words." },
+  { id: "cache", name: "X Marks Nothing", text: "Open a cache that is on no map." },
+  { id: "duet", name: "Duet", text: "Sing a chorus stone with a crewmate." },
   { id: "captain", name: "Unabridged", text: "Command a galleon." },
 ];
 

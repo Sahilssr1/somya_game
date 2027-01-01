@@ -1,22 +1,35 @@
 /** The 3D side of the game: your own movement, everyone else's as the server reports it, the camera and the scenery. */
-import { ACESFilmicToneMapping, Color, Group, HemisphereLight, type Mesh, MeshStandardMaterial, NoToneMapping, type Object3D, PCFShadowMap, PerspectiveCamera, PointLight, Scene, type Sprite, Vector3, WebGLRenderer } from "three";
+import { ACESFilmicToneMapping, Color, Group, HemisphereLight, type Mesh, MeshStandardMaterial, NoToneMapping, type Object3D, PCFShadowMap, PerspectiveCamera, PointLight, Scene, type Sprite, Vector3, WebGLRenderer, ShaderChunk } from "three";
 import { Sound } from "@/voyage/audio";
 import { Effects } from "@/voyage/effects";
-import { createIsland, type IslandView, shared, terrainMaterial } from "@/voyage/island";
+import { createIsland, type IslandView, shared } from "@/voyage/island";
 import { createMaterials } from "@/voyage/materials";
 import { clamp, lerp, smooth } from "@/voyage/noise";
 import { Ocean } from "@/voyage/ocean";
-import type { Gait, PoseName } from "@/voyage/pirate";
 import { Post } from "@/voyage/post";
-import { type Choice, type Quality, qualityFor } from "@/voyage/quality";
+import type { Quality } from "@/voyage/quality";
 import { Ship } from "@/voyage/ship";
 import { Sky, type WeatherName } from "@/voyage/sky";
 import { shipClass } from "../shared/items";
-import type { EnemyState, PlayerState, RaiderState, Save, Stance, ToClient, ToServer } from "../shared/protocol";
+import type { EnemyState, PlayerState, RaiderState, Save, ToClient, ToServer } from "../shared/protocol";
 import { lettersFor } from "../shared/vocabulary";
-import { CHESTS, collide, DOCKS, ENEMIES, FLOTSAM, flat, floor, groundHeight, ISLANDS, keepClear, nearestIsland, NPCS, SWIM_DEPTH, THINGS, timeOfDay } from "../shared/world";
-import { disposeBaked, Figure } from "./bake";
-import { FOES, FOLK, hero } from "./looks";
+import { CHESTS, collide, DOCKS, ENEMIES, FLOTSAM, flat, ISLANDS, keepClear, nearestIsland, NPCS, FINDS, towers, THINGS, timeOfDay } from "../shared/world";
+import type { Attack } from "../shared/combat";
+import { disposeBodies } from "./body";
+import { Capture, NEAR } from "./capture";
+import { loadClips } from "./clips";
+import { Figure } from "./figure";
+import { Finds } from "./finds";
+import { floor, Hero, type World } from "./hero";
+import { BEHIND, People, type Person } from "./people";
+import { Trail } from "./sword";
+import { height, loadSea } from "./field";
+import { Flora } from "./flora";
+import { asQuality, type Graphics, Governor, LADDER, pixelRatio, type Preset, PRESETS } from "./graphics";
+import { Land } from "./land";
+import type { Settings } from "./settings";
+import { groundMaterial, loadSurfaces, reclad, type Surfaces } from "./surfaces";
+import { FOLK, hero as lookOf } from "./looks";
 import { buildVillage, flotsam, letterSprite, Tag, type Village, warning } from "./structures";
 
 export interface Prompt {
@@ -25,7 +38,7 @@ export interface Prompt {
   name: string;
 }
 export interface Hud {
-  ready: boolean;
+  started: boolean;
   mode: "foot" | "ship";
   hp: number;
   max: number;
@@ -49,18 +62,15 @@ export interface Hud {
   crew: { id: string; name: string; hp: number; max: number; x: number; z: number; away: boolean; you: boolean; mode: "foot" | "ship" }[];
   foes: { x: number; z: number }[];
   raiders: { x: number; z: number }[];
-  slow: boolean;
-}
-interface Actor {
-  figure: Figure;
-  tag: Tag;
-  /** Where the server last put it. */
-  to: { x: number; y: number; z: number; yaw: number };
-  seen: number;
-  act: string;
-  kind: string;
-  hp: number;
-  combo: number;
+  /** Held in view, and how it is doing. */
+  lock: string | null;
+  ready: boolean;
+  climbing: boolean;
+  capturing: boolean;
+  /** How near a hidden word is, 0 to 1. */
+  whisper: number;
+  /** At the foot of a watchtower. */
+  tower: boolean;
 }
 interface Vessel {
   ship: Ship;
@@ -85,13 +95,17 @@ export interface Keys {
   block: boolean;
 }
 
+// Sun shadows cover a square round the player. They thin out towards its edge instead of ending in a line.
+{
+  let n = 0;
+  ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace(/return mix\( 1\.0, shadow, shadowIntensity \);/g, (line) =>
+    n++ < 3 ? "return mix( 1.0, shadow, shadowIntensity * smoothstep( 0.0, 0.16, min( min( shadowCoord.x, 1.0 - shadowCoord.x ), min( shadowCoord.y, 1.0 - shadowCoord.y ) ) ) );" : line,
+  );
+}
 const v1 = new Vector3();
 const v2 = new Vector3();
 const eyeAt = new Vector3();
 const eyeLook = new Vector3();
-const WALK = 4.3;
-const SPRINT = 7.1;
-const SWIM = 2.7;
 const turnTo = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 export class Adventure {
@@ -112,15 +126,38 @@ export class Adventure {
   private effects!: Effects;
   private post: Post | null = null;
   private m!: ReturnType<typeof createMaterials>;
-  private land!: MeshStandardMaterial;
+  private land!: Land;
+  private flora!: Flora;
+  private surfaces!: Surfaces;
+  private timber!: ReturnType<typeof reclad>;
+  private graphics: Graphics;
+  private governor: Governor;
+  private fps = 0;
   private views = new Map<number, IslandView>();
   private villages = new Map<number, Village>();
-  private folk: { figure: Figure; id: string; tag: Tag }[] = [];
-  private actors = new Map<string, Actor>();
+  private folk: { figure: Figure; id: string; tag: Tag; idle: number }[] = [];
+  private people!: People;
+  private finds!: Finds;
+  private trail!: Trail;
+  private foeTrail!: Trail;
+  private flames: { at: Vector3; lit: () => boolean }[] = [];
+  private pool: { light: PointLight; at: Vector3 | null; want: number }[] = [];
+  private newest = 0;
+  private sortedFlames = 0;
+  private burning: { at: Vector3; d: number }[] = [];
+  /** The word being won, if there is one. */
+  capture: Capture | null = null;
+  private captureAt = new Vector3();
+  private captureSide = 1;
+  private gazing = 0;
+  private whispered = 0;
+  private gullAt = 20;
+  private lock: string | null = null;
+  private readyUntil = 0;
   private vessels = new Map<string, Vessel>();
   private letters = new Map<string, Sprite>();
   private crates = new Map<string, Group>();
-  private hero: Figure | null = null;
+  private hero!: Hero;
   private heroLook = -1;
   private ownShip: Ship | null = null;
   private ownShipId = "";
@@ -130,21 +167,13 @@ export class Adventure {
   private shots: Shot[] = [];
   private shotTime = 0;
   private after: (() => void) | null = null;
-  private rings: { mesh: Mesh; until: number; r: number }[] = [];
+  private rings: { mesh: Mesh; until: number; r: number; last: number }[] = [];
   private tags: { sprite: Sprite; until: number }[] = [];
   private queue: { at: number; run: () => void }[] = [];
 
-  private at = new Vector3();
-  private fall = 0;
-  private grounded = true;
-  private yaw = 0;
-  private speed = 0;
-  private rolling = 0;
-  private rollYaw = 0;
-  private swing = 0;
-  private combo = 0;
-  private stamina = 100;
-  private winded = 0;
+  private get at() {
+    return this.hero.at;
+  }
   private hp = 100;
   private dead = false;
   private mode: "foot" | "ship" = "foot";
@@ -152,7 +181,6 @@ export class Adventure {
   private hull = 100;
   private orbit = { yaw: Math.PI, pitch: 0.28, reach: 4.6 };
   private shake = 0;
-  private stepAt = 0;
   private gone = new Set<string>();
   private held = false;
 
@@ -166,8 +194,6 @@ export class Adventure {
   private closed = false;
   private cleanup: (() => void)[] = [];
   private pace = 16;
-  private slowFor = 0;
-  private scale = 1;
   private mirrorTurn = 0;
   private others: PlayerState[] = [];
   private enemies: EnemyState[] = [];
@@ -175,13 +201,17 @@ export class Adventure {
 
   constructor(
     private host: HTMLElement,
-    choice: Choice,
+    settings: Settings,
     private send: (m: ToServer) => void,
     private onHud: (h: Hud) => void,
     onLost: () => void,
   ) {
-    this.q = qualityFor(choice);
-    this.renderer = new WebGLRenderer({ antialias: !this.q.post, powerPreference: "high-performance" });
+    this.graphics = settings.graphics;
+    this.fps = settings.fps;
+    const auto = settings.preset === "auto";
+    this.governor = new Governor(LADDER.find((p) => PRESETS[p] === settings.graphics) ?? "medium", auto, settings.fps || 60);
+    this.q = asQuality(this.graphics);
+    this.renderer = new WebGLRenderer({ antialias: this.graphics.effects === 0 && this.graphics.smoothing > 0, powerPreference: "high-performance", stencil: false });
     const r = this.renderer;
     r.toneMapping = this.q.post ? NoToneMapping : ACESFilmicToneMapping;
     r.shadowMap.enabled = this.q.shadow > 0;
@@ -194,7 +224,7 @@ export class Adventure {
     });
     host.append(r.domElement);
     this.hud = {
-      ready: false, mode: "foot", hp: 100, max: 100, stamina: 100, hull: 100, hullMax: 100, speed: 0, sail: 0, reload: { port: 0, starboard: 0 }, prompt: null, island: 0, x: 0, z: 0, yaw: 0, view: 0, boss: null, dead: false, cinematic: false, title: null, crew: [], foes: [], raiders: [], slow: false,
+      started: false, mode: "foot", hp: 100, max: 100, stamina: 100, hull: 100, hullMax: 100, speed: 0, sail: 0, reload: { port: 0, starboard: 0 }, prompt: null, island: 0, x: 0, z: 0, yaw: 0, view: 0, boss: null, dead: false, cinematic: false, title: null, crew: [], foes: [], raiders: [], lock: null, ready: false, climbing: false, capturing: false, whisper: 0, tower: false,
     };
   }
 
@@ -203,13 +233,39 @@ export class Adventure {
   /** Builds what is needed near `first`; the other islands follow while you play. */
   async build(first: { x: number; z: number }, progress: (done: number, what: string) => void) {
     const near = nearestIsland(first);
-    const steps: [string, () => void][] = [
-      ["Mixing tar and canvas", () => ((this.m = createMaterials(this.q)), (this.land = terrainMaterial(this.m)))],
+    const fine = this.graphics.textures === "large";
+    const grip = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    // Everything that has to be fetched is fetched side by side, while the first materials are mixed.
+    const cargo = Promise.all([loadSurfaces(fine, grip), loadSea(), loadClips()]);
+    let sea: Awaited<ReturnType<typeof loadSea>>;
+    const steps: [string, () => unknown][] = [
+      ["Mixing tar and canvas", () => (this.m = createMaterials(this.q))],
+      [
+        "Unpacking the charts",
+        async () => {
+          [this.surfaces, sea] = await cargo;
+          this.timber = reclad(this.m, this.surfaces);
+          this.land = new Land(groundMaterial(this.surfaces, this.m, fine));
+          this.scene.add(this.land.group);
+          this.people = new People(this.scene, this.m, this.surfaces);
+          this.people.shadows = this.graphics.shadows > 0;
+          this.trail = new Trail(this.scene);
+          this.foeTrail = new Trail(this.scene);
+          this.finds = new Finds(this.scene, this.m, this.timber);
+          this.scene.add(this.camera);
+          // A fixed number of lamps, lent to whichever flames are nearest.
+          for (let i = 0; i < 3; i++) {
+            const light = new PointLight(0xff9440, 0, 20, 1.7);
+            this.scene.add(light);
+            this.pool.push({ light, at: null, want: 0 });
+          }
+        },
+      ],
       [
         "Raising the wind",
         () => {
           this.sky = new Sky(this.renderer, this.scene, this.m.noise, this.q);
-          this.ocean = new Ocean(this.sky, this.m.ripples, this.m.foam, this.q);
+          this.ocean = new Ocean(this.sky, this.m.ripples, this.m.foam, this.q, sea);
           this.effects = new Effects(this.scene, this.m.noise, this.m.iron, this.q);
           this.effects.onThunder = (d) => this.sound.thunder(d);
           this.scene.add(this.ocean.mesh, this.lamp, this.fill);
@@ -221,18 +277,27 @@ export class Adventure {
           }
         },
       ],
-      [`Charting ${ISLANDS[near].name}`, () => this.addIsland(near)],
-      ["Hanging the lanterns", () => this.addVillage(near)],
+      ["Planting the palms", async () => ((this.flora = await Flora.grow(this.m, this.surfaces, this.graphics.view, this.graphics.view)), this.scene.add(this.flora.group))],
+      ...[near, ...ISLANDS.map((_, i) => i).filter((i) => i !== near)].map((i): [string, () => unknown] => [
+        i === near ? `Charting ${ISLANDS[i].name}` : `Sighting ${ISLANDS[i].name}`,
+        async () => {
+          await this.land.open(i);
+          this.flora.sow(i);
+          this.addIsland(i);
+          this.addVillage(i);
+        },
+      ]),
       ["Waking the crew", () => this.dress(this.save?.look ?? 0)],
     ];
     for (const [n, [what, run]] of steps.entries()) {
       progress(n / (steps.length + 1), what);
-      await new Promise((done) => setTimeout(done, 16));
+      await new Promise((done) => setTimeout(done, 0));
       if (this.closed) return;
-      run();
+      await run();
+      if (this.closed) return;
     }
     progress(steps.length / (steps.length + 1), "Waiting for the tide");
-    if (this.q.post) this.post = new Post(this.renderer, this.q);
+    if (this.q.post) this.post = new Post(this.renderer, this.q, this.graphics.smoothing);
     this.weather = this.weatherNow(near);
     this.sky.set(this.weather, 0.001);
     this.sky.update(0.1, 0, v1.set(first.x, 0, first.z));
@@ -244,52 +309,108 @@ export class Adventure {
     document.addEventListener("visibilitychange", wake);
     this.cleanup.push(() => observer.disconnect(), () => document.removeEventListener("visibilitychange", wake));
     this.camera.position.set(first.x + 5, 6, first.z + 5);
+    this.land.settle(this.camera.position);
+    this.flora.update(this.camera.position, 1, true);
     await this.renderer.compileAsync(this.scene, this.camera);
     if (this.closed) return;
+    // One frame drawn out of sight sends every picture and model to the graphics card before play begins.
+    this.draw(0.016);
     progress(1, "");
-    void this.finishWorld(near);
   }
-  private async finishWorld(near: number) {
-    const rest = ISLANDS.map((_, i) => i).filter((i) => i !== near).sort((a, b) => flat(ISLANDS[a], ISLANDS[near]) - flat(ISLANDS[b], ISLANDS[near]));
-    for (const i of rest) {
-      for (const run of [() => this.addIsland(i), () => this.addVillage(i)]) {
-        await new Promise((done) => ("requestIdleCallback" in window ? requestIdleCallback(done, { timeout: 1500 }) : setTimeout(done, 350)));
-        if (this.closed) return;
-        run();
+  /** Changes the picture while playing. Textures of another size arrive a moment later. */
+  setGraphics(s: Settings) {
+    this.fps = s.fps;
+    this.governor.aim(s.fps || 60);
+    const auto = s.preset === "auto";
+    const wanted = auto ? PRESETS[this.governor.preset] : s.graphics;
+    if (!auto || !this.auto) this.governor = new Governor(auto ? this.governor.preset : (LADDER.find((p) => PRESETS[p] === s.graphics) ?? "medium"), auto, s.fps || 60);
+    this.auto = auto;
+    void this.apply(wanted);
+  }
+  private auto = true;
+  /** The preset the governor has settled on. */
+  get chosen(): Preset {
+    return this.governor.preset;
+  }
+  private async apply(g: Graphics) {
+    const old = this.graphics;
+    if (!this.land || JSON.stringify(old) === JSON.stringify(g)) return this.resize();
+    this.graphics = g;
+    this.q = asQuality(g);
+    const shadow = this.sky.light.shadow;
+    if (g.shadows !== old.shadows) {
+      this.renderer.shadowMap.enabled = g.shadows > 0;
+      this.sky.light.castShadow = g.shadows > 0;
+      shadow.mapSize.setScalar(g.shadows || 512);
+      shadow.map?.dispose();
+      shadow.map = null;
+    }
+    if (g.effects !== old.effects || g.smoothing !== old.smoothing) {
+      this.post?.dispose();
+      this.post = g.effects ? new Post(this.renderer, this.q, g.smoothing) : null;
+      this.renderer.toneMapping = this.post ? NoToneMapping : ACESFilmicToneMapping;
+      this.ocean.mirrored(g.effects >= 3);
+    }
+    this.land.view = g.view;
+    this.flora.setView(g.view);
+    this.people.shadows = g.shadows > 0;
+    for (const a of this.people.all.values()) a.figure.shadow(g.shadows > 0);
+    this.scene.traverse((o) => {
+      const material = (o as Mesh).material as MeshStandardMaterial | MeshStandardMaterial[] | undefined;
+      // Turning shadows or tone on and off changes the shaders themselves.
+      if (g.shadows > 0 !== old.shadows > 0 || g.effects > 0 !== old.effects > 0) for (const x of Array.isArray(material) ? material : material ? [material] : []) x.needsUpdate = true;
+    });
+    this.resize();
+    if (g.textures !== old.textures) {
+      const next = await loadSurfaces(g.textures === "large", Math.min(8, this.renderer.capabilities.getMaxAnisotropy())).catch(() => null);
+      if (!next || this.closed || this.graphics !== g) return next?.dispose();
+      for (const key of ["land", "wood", "gear"] as const) for (const part of ["color", "relief"] as const) {
+        // The old picture has another size, so its place on the graphics card is given back first.
+        const t = this.surfaces[key][part];
+        t.dispose();
+        t.copy(next[key][part]).needsUpdate = true;
       }
     }
   }
   private addIsland(i: number) {
     if (this.views.has(i)) return;
-    const view = createIsland(ISLANDS[i], this.m, this.land, this.q, keepClear);
+    const view = createIsland(ISLANDS[i], this.m, this.m.rock, this.q, keepClear, true);
     this.scene.add(view.group);
     this.views.set(i, view);
+    for (const at of view.torches) this.flames.push({ at, lit: () => true });
   }
   private addVillage(i: number) {
     if (this.villages.has(i)) return;
-    const village = buildVillage(i, this.m, this.q.level === "low");
+    const village = buildVillage(i, this.m, this.timber);
+    for (const at of village.fires) this.flames.push({ at, lit: () => true });
+    for (const t of village.things.values()) if (t.lit) this.flames.push({ at: t.lit, lit: () => Boolean(t.flame?.visible) });
     this.scene.add(village.group);
     this.villages.set(i, village);
     for (const n of NPCS.filter((n) => n.island === i)) {
-      const figure = new Figure(this.m, FOLK[n.look]);
-      figure.root.position.set(n.at.x, n.at.y, n.at.z);
+      const figure = new Figure(this.m, this.surfaces, FOLK[n.look]);
+      figure.root.position.set(n.at.x, height(n.at.x, n.at.z), n.at.z);
       figure.root.rotation.y = n.yaw;
-      figure.pirate.pose("stand", 0.01);
+      figure.ground = height;
       const tag = new Tag("#f1dfb4");
       tag.set(n.name, null);
       tag.sprite.position.y = 2.15;
       figure.root.add(tag.sprite);
       village.group.add(figure.root);
-      this.folk.push({ figure, id: n.id, tag });
+      this.folk.push({ figure, id: n.id, tag, idle: 4 + Math.random() * 12 });
     }
     this.refresh();
   }
   private dress(look: number) {
     if (this.heroLook === look && this.hero) return;
-    this.hero?.dispose();
+    const figure = new Figure(this.m, this.surfaces, lookOf(look));
+    figure.ground = (x, z) => floor(x, z);
+    figure.shadow(this.graphics.shadows > 0);
     this.heroLook = look;
-    this.hero = new Figure(this.m, hero(look));
-    this.scene.add(this.hero.root);
+    if (this.hero) {
+      this.hero.figure.dispose();
+      this.hero.figure = figure;
+    } else this.hero = new Hero(figure);
+    this.scene.add(figure.root);
   }
 
   /** Puts the scenery in step with what this player has opened, found and lit. */
@@ -297,11 +418,13 @@ export class Adventure {
     const { save } = this;
     if (!save || !this.m) return;
     this.dress(save.look);
+    this.finds.refresh(save, new Map(CHESTS.filter((c) => c.kind === "cache").map((c) => [c.id, c.at])));
     for (const [i, village] of this.villages) {
       for (const [id, c] of village.chests) {
         const opened = save.opened.includes(id);
         if (opened && !c.opened) c.opened = true;
         if (id.startsWith("dig")) c.chest.root.visible = opened;
+        if (id.startsWith("cache")) c.chest.root.visible = opened || save.opened.includes(`find-${i}-5`);
       }
       for (const [id, t] of village.things) {
         if (t.thing.kind === "bottle" || t.thing.kind === "cat") t.group.visible = !save.found.includes(id);
@@ -337,12 +460,13 @@ export class Adventure {
   receive(m: ToClient) {
     switch (m.t) {
       case "welcome":
+        this.newest = 0;
         this.me = m.you;
         this.save = m.save;
         this.offset = m.now - Date.now();
         this.hp = m.save.hp;
-        this.at.set(m.at.x, m.at.y, m.at.z);
-        this.setMode(m.save.at.mode === "ship" ? "ship" : "foot", this.yaw);
+        this.hero.place(m.at.x, m.at.y, m.at.z);
+        this.setMode(m.save.at.mode === "ship" ? "ship" : "foot", this.hero.yaw);
         this.refresh();
         break;
       case "save":
@@ -350,63 +474,94 @@ export class Adventure {
         this.refresh();
         break;
       case "world":
-        this.offset = m.now - Date.now();
+        {
+          // The quickest message so far tells best how the two clocks differ.
+          // A picture that was overtaken on the way is older than what is shown already.
+          if (m.now < this.newest) break;
+          this.newest = m.now;
+          const gap = m.now - Date.now();
+          this.offset = gap > this.offset ? gap : this.offset + (gap - this.offset) * 0.02;
+        }
         this.others = m.players;
         this.enemies = m.enemies;
         this.raiders = m.raiders;
         this.gone = new Set(m.gone);
-        this.meet();
+        this.meet(m.now);
         break;
       case "fix":
-        this.at.set(m.x, m.y, m.z);
-        this.fall = 0;
+        this.hero.place(m.x, m.y, m.z);
         if (this.mode === "foot") this.snap = true;
         if (this.ownShip && this.mode === "ship") this.ownShip.place(m.x, m.z, this.ownShip.heading);
         break;
       case "hurt":
         this.hp = m.hp;
+        if (this.mode === "ship") {
+          if (m.amount) {
+            this.shake = Math.min(1, 0.25 + m.amount / 60);
+            this.sound.hit();
+          }
+          break;
+        }
+        if (this.dead) break;
+        this.readyUntil = this.time + 6;
         if (m.blocked) {
           this.sound.clang();
-          this.effects.emit("spark", this.front(1.1), m.amount ? 12 : 26, v1.set(0, 1.4, 0).clone(), 5, 0.5);
+          this.effects.emit("spark", this.front(0.75), m.parried ? 34 : 14, new Vector3(0, 1.4, 0), m.parried ? 6 : 4, 0.5);
+          this.hero.knock(m.from, m.push ?? 0, m.amount, m.parried ? "parried" : "blocked");
+          if (m.parried) this.float("Parried!", "#ffe08a", this.front(0.9));
         } else if (m.amount) {
-          this.shake = Math.min(1, 0.3 + m.amount / 45);
-          this.sound.hit();
-          if (this.mode === "foot" && !this.dead) this.hero?.pirate.pose("hurt", 0.09);
-          this.wait(0.3, () => this.rest());
+          this.sound.thud(Boolean(m.heavy));
+          this.sound.grunt(false);
+          this.effects.emit("dust", this.front(0.25), 5, new Vector3(0, 0.6, 0), 1, 0.4);
+          this.shake = Math.max(this.shake, m.heavy ? 0.5 : 0.2);
+          this.hero.knock(m.from, m.push ?? 0.4, m.amount, m.broken ? "broken" : m.heavy ? "heavy" : "hit");
+          if (m.broken) this.float("Guard broken", "#ffb39a", this.front(0.6));
         }
         break;
       case "hit": {
-        const a = this.actors.get(m.enemy);
-        if (!a) break;
+        const a = this.people.all.get(m.enemy);
+        if (!a?.foe) break;
         const at = a.figure.root.position.clone();
-        at.y += 1.35;
-        if (m.parried) {
-          this.sound.clang();
-          this.effects.emit("spark", at, 30, new Vector3(0, 1.5, 0), 6, 0.55);
-          this.float("Parried!", "#ffe08a", at);
-        } else {
-          this.effects.emit("spark", at, 7, new Vector3(0, 1, 0), 4, 0.5);
-          if (m.by === this.me) {
-            this.sound.hit();
-            this.float(String(m.amount), "#fff3d6", at);
-            this.shake = Math.max(this.shake, 0.16);
+        at.y += 1.35 * a.figure.scale;
+        // Your own blows have been seen and heard already, at the moment they landed.
+        const mine = m.by === this.me && this.time - (this.met.get(m.enemy) ?? -9) < 0.6;
+        const answer = () => {
+          if (m.parried) {
+            this.float("Open!", "#ffe08a", at);
+            a.figure.flinch(0, 1);
+            return;
           }
-          this.sound.grunt(ENEMIES[a.kind as keyof typeof ENEMIES].scale > 1.15);
-        }
+          if (m.blocked) {
+            this.sound.clang();
+            this.effects.emit("spark", at, 16, new Vector3(0, 1, 0), 4.5, 0.5);
+            a.figure.play("blocked", { seconds: 0.4, to: 0.6, fade: 0.04 });
+            if (m.by === this.me) this.float("Blocked", "#cfd6dd", at);
+            return;
+          }
+          if (!mine) this.impact(a, m.from ?? this.at, Boolean(m.heavy));
+          if (m.by === this.me) this.float(String(m.amount), m.heavy ? "#ffd27a" : "#fff3d6", at);
+        };
+        answer();
         break;
       }
-      case "swing": {
-        const a = this.actors.get(m.id);
-        if (a) this.flourish(a.figure, a.combo++ % 3);
+      case "swing":
+        this.people.swing(m.id, m.strike);
         break;
-      }
       case "fell": {
-        const a = this.actors.get(m.id);
-        if (a) this.effects.emit("glint", v1.copy(a.figure.root.position).setY(a.figure.root.position.y + 0.8).clone(), 26, new Vector3(0, 1.6, 0), 2);
+        const a = this.people.all.get(m.id);
+        if (a) {
+          const at = a.figure.root.position.clone();
+          this.wait(0.9, () => {
+            this.sound.thud(true);
+            this.effects.emit("dust", at.setY(at.y + 0.15), 12, new Vector3(0, 0.7, 0), 1.6, 0.6);
+          });
+          this.wait(1.2, () => this.effects.emit("glint", at.clone().setY(at.y + 0.5), 20, new Vector3(0, 1.4, 0), 1.6));
+        }
+        if (this.lock === m.id) this.lock = null;
         break;
       }
       case "shot": {
-        const from = new Vector3(m.x, groundHeight(m.x, m.z) + 1.45, m.z);
+        const from = new Vector3(m.x, height(m.x, m.z) + 1.45, m.z);
         const way = new Vector3(m.tx - m.x, 0, m.tz - m.z).normalize();
         from.addScaledVector(way, 0.9);
         this.effects.emit("flash", from, 1, way.clone().multiplyScalar(2), 0.4, 0.28);
@@ -429,15 +584,16 @@ export class Adventure {
       }
       case "slam": {
         const mesh = warning();
-        mesh.position.set(m.x, groundHeight(m.x, m.z) + 0.15, m.z);
+        mesh.position.set(m.x, height(m.x, m.z) + 0.15, m.z);
         this.scene.add(mesh);
-        this.rings.push({ mesh, until: this.time + 1.36, r: m.r });
-        this.wait(1.36, () => {
-          this.shake = 1;
+        const last = Math.max(0.2, m.ms / 1000 - 0.1);
+        this.rings.push({ mesh, until: this.time + last, r: m.r, last });
+        this.wait(last, () => {
+          this.shake = m.r > 4 ? 0.8 : 0.35;
           this.sound.cannon(10);
           for (let i = 0; i < 18; i++) {
             const a = (i / 18) * Math.PI * 2;
-            this.effects.emit("smoke", new Vector3(m.x + Math.cos(a) * m.r * 0.8, mesh.position.y, m.z + Math.sin(a) * m.r * 0.8), 1, new Vector3(Math.cos(a) * 3, 1.5, Math.sin(a) * 3), 1, 0.5);
+            this.effects.emit("dust", new Vector3(m.x + Math.cos(a) * m.r * 0.8, mesh.position.y, m.z + Math.sin(a) * m.r * 0.8), 1, new Vector3(Math.cos(a) * 3, 1.5, Math.sin(a) * 3), 1, 0.5);
           }
         });
         break;
@@ -452,17 +608,32 @@ export class Adventure {
         if (m.from) this.effects.emit("glint", new Vector3(m.from.x, floor(m.from.x, m.from.z) + 1, m.from.z), 18, new Vector3(0, 1.2, 0), 1.2);
         if (m.reward.coins) this.sound.coins();
         break;
+      case "puzzle":
+        this.reach(m.puzzle);
+        break;
+      case "judged":
+        if (m.right) {
+          this.capture?.win(m.lesson);
+          this.hero.figure.play("cheer", { seconds: 1.5, fade: 0.25 });
+        } else this.capture?.refuse();
+        break;
+      case "captured":
+        // Everybody near sees the word leave the land.
+        if (m.by !== this.me) for (let i = 0; i < 4; i++) this.wait(i * 0.12, () => this.effects.emit("glint", new Vector3(m.x, height(m.x, m.z) + 1 + i * 0.5, m.z), 16, new Vector3(0, 2.2, 0), 1.2));
+        break;
       case "dead":
-        this.dead = true;
+        this.dead = this.hero.dead = true;
+        this.release();
+        this.hero.figure.play("dieKnees", { seconds: 1.8, hold: true, legs: true });
         this.hp = 0;
         if (this.mode === "ship" && this.ownShip) this.ownShip.sinking = 0.01;
         break;
       case "alive":
-        this.dead = false;
+        this.dead = this.hero.dead = false;
         this.hp = m.hp;
-        this.at.set(m.x, m.y, m.z);
+        this.hero.place(m.x, m.y, m.z);
         this.setMode("foot", 0);
-        this.rest();
+        this.hero.figure.play("getUp", { seconds: 1.2, from: 0.9, fade: 0.01, legs: true });
         break;
     }
   }
@@ -470,7 +641,7 @@ export class Adventure {
     this.queue.push({ at: this.time + seconds, run });
   }
   private front(d: number) {
-    return new Vector3(this.at.x + Math.sin(this.yaw) * d, this.at.y + 1.35, this.at.z + Math.cos(this.yaw) * d);
+    return new Vector3(this.at.x + Math.sin(this.hero.yaw) * d, this.at.y + 1.3, this.at.z + Math.cos(this.hero.yaw) * d);
   }
   private float(text: string, color: string, at: Vector3) {
     if (this.tags.length > 14) return;
@@ -482,86 +653,78 @@ export class Adventure {
   }
 
   /** Brings the cast on stage to match the latest picture from the server. */
-  private meet() {
+  private meet(now: number) {
     if (!this.m) return;
-    const now = this.time;
     for (const p of this.others) {
       if (p.id === this.me) {
         // The server is the judge of health; position stays with the player.
         if (!this.dead) this.hp = p.hp;
         // After a reload or a dropped line, the server still knows how things stood.
-        if (p.stance === "dead") this.dead = true;
+        if (p.stance === "dead") this.dead = this.hero.dead = true;
         this.hull = p.hull;
         this.hud.max = p.max;
         continue;
       }
       if (p.mode === "ship") {
         this.vessel(p.id, p.name, p.x, p.z, p.yaw, p.speed, p.hull / shipClass(p.ship).hull, false, shipClass(p.ship).scale);
-        this.dismiss(p.id);
+        this.people.dismiss(p.id);
         continue;
       }
       this.scuttle(p.id);
-      let a = this.actors.get(p.id);
-      const kind = `hero${p.look}`;
-      if (a && a.kind !== kind) {
-        this.dismiss(p.id);
-        a = undefined;
-      }
-      if (!a) a = this.enter(p.id, kind, new Figure(this.m, hero(p.look)), p, "#bfe3ff");
-      a.to = { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
-      a.seen = now;
-      a.tag.set(p.away ? `${p.name} (reconnecting)` : p.name, p.hp / p.max);
-      const gait: Gait = p.stance === "run" ? "run" : p.stance === "walk" ? (p.speed > 2.7 ? "run" : "walk") : p.stance === "swim" || p.stance === "jump" || p.stance === "roll" || p.stance === "dead" ? p.stance : "stand";
-      a.figure.pirate.gait = gait;
-      a.figure.pirate.sheathe(p.stance === "swim");
-      if (p.stance === "block" && a.act !== "block") a.figure.pirate.pose("parry", 0.12);
-      if (p.stance !== "block" && a.act === "block") a.figure.pirate.pose("stand", 0.25);
-      a.act = p.stance;
+      this.people.mate(p, now, this.time);
     }
-    for (const e of this.enemies) {
-      const type = ENEMIES[e.kind];
-      let a = this.actors.get(e.id);
-      if (!a) {
-        if (e.act === "dead" && e.hp <= 0) continue;
-        a = this.enter(e.id, e.kind, new Figure(this.m, FOES[e.kind], type.scale), { ...e, y: groundHeight(e.x, e.z) }, type.boss ? "#ffb39a" : "#f0c9b6");
-        a.figure.pirate.anger = 1;
-        a.tag.sprite.position.y = 2.2;
-      }
-      a.to = { x: e.x, y: groundHeight(e.x, e.z), z: e.z, yaw: e.yaw };
-      a.seen = now;
-      a.hp = e.hp;
-      a.tag.set(type.name, e.hp / e.max);
-      a.tag.sprite.visible = e.act !== "dead" && flat(e, this.at) < 24;
-      const p = a.figure.pirate;
-      if (e.act !== a.act) {
-        const poses: Record<string, PoseName> = { idle: "stand", walk: "stand", wind: e.kind === "musketeer" ? "aim" : "wind", slash: e.kind === "musketeer" ? "aim" : "slash", hurt: "hurt", slam: "slam", summon: "cheer", dead: "stand" };
-        p.pose(poses[e.act], { wind: 0.3, slash: 0.13, hurt: 0.1, slam: 0.5 }[e.act as string] ?? 0.25);
-        if (e.act === "slash" && flat(e, this.at) < 20 && e.kind !== "musketeer") this.sound.swing();
-        a.act = e.act;
-      }
-      p.gait = e.act === "dead" ? "dead" : e.act === "walk" ? (e.kind === "brute" || flat(a.figure.root.position, e) < 0.12 ? "walk" : "run") : "stand";
-    }
+    for (const e of this.enemies) this.people.enemy(e, now, this.time, this.at);
     for (const r of this.raiders) if (r.hp > 0 || this.vessels.has(r.id)) this.vessel(r.id, "Errata raider", r.x, r.z, r.yaw, r.speed, r.hp / r.max, true, 0.95);
   }
-  private enter(id: string, kind: string, figure: Figure, at: { x: number; y: number; z: number; yaw: number }, color: string): Actor {
-    figure.root.position.set(at.x, at.y, at.z);
-    figure.root.rotation.y = at.yaw;
-    figure.shadow(this.q.level !== "low");
-    const tag = new Tag(color);
-    tag.sprite.position.y = 2.12;
-    figure.root.add(tag.sprite);
-    this.scene.add(figure.root);
-    const actor: Actor = { figure, tag, to: at, seen: this.time, act: "", kind, hp: 0, combo: 0 };
-    this.actors.set(id, actor);
-    return actor;
+  /** A body takes a blow: it gives way at once, in the direction of the cut. */
+  private impact(p: Person, from: { x: number; z: number }, heavy: boolean) {
+    const r = p.figure.root;
+    const at = r.position.clone();
+    const way = Math.atan2(from.x - at.x, from.z - at.z);
+    const k = p.figure.scale;
+    at.x += Math.sin(way) * 0.24 * k;
+    at.z += Math.cos(way) * 0.24 * k;
+    at.y += 1.25 * k;
+    p.figure.flinch(way - r.rotation.y, heavy ? 1.6 : 0.95);
+    p.stall = heavy ? 0.085 : 0.05;
+    this.effects.emit("dust", at, heavy ? 8 : 4, new Vector3(-Math.sin(way), 0.4, -Math.cos(way)), 1.1, 0.42);
+    this.effects.emit("spark", at, heavy ? 12 : 6, new Vector3(-Math.sin(way) * 2, 1, -Math.cos(way) * 2), 2.6, 0.4);
+    this.sound.thud(heavy);
+    if (Math.random() < 0.6) this.sound.grunt(k > 1.15);
   }
-  private dismiss(id: string) {
-    const a = this.actors.get(id);
-    if (!a) return;
-    a.tag.dispose();
-    a.figure.dispose();
-    this.actors.delete(id);
+  private met = new Map<string, number>();
+
+  // ------------------------------------------------------------ Winning a word
+
+  /** Turns to the word and lets its pieces out. */
+  private reach(puzzle: Extract<ToClient, { t: "puzzle" }>["puzzle"]) {
+    this.release();
+    const spot = [...CHESTS, ...FINDS, ...THINGS, ...NPCS].find((x) => x.id === puzzle.source)?.at ?? this.at;
+    this.captureAt.set(spot.x, Math.max(spot.y, height(spot.x, spot.z)) + 1.05, spot.z);
+    const to = Math.atan2(spot.x - this.at.x, spot.z - this.at.z);
+    if (flat(spot, this.at) > 0.3) this.hero.yaw = to;
+    this.hero.figure.play(puzzle.kind === "lock" ? "unlock" : puzzle.kind === "scroll" ? "interact" : "raise", { fade: 0.25, hold: puzzle.kind !== "lock", loop: puzzle.kind === "lock", to: puzzle.kind === "lock" ? undefined : puzzle.kind === "scroll" ? 0.55 : 0.55, legs: true });
+    // Look from whichever side has more room.
+    const room = (side: number) => {
+      const a = to + side * 1.25;
+      return this.clear(new Vector3((this.at.x + spot.x) / 2, this.at.y + 1.5, (this.at.z + spot.z) / 2), a, 0.12, 4.4);
+    };
+    this.captureSide = room(1) >= room(-1) ? 1 : -1;
+    this.camera.updateMatrixWorld(true);
+    this.capture = new Capture(this.camera, puzzle, this.captureAt, (at, n) => this.effects.emit("glint", at, n, new Vector3(0, 0.3, 0), 0.6));
+    this.effects.emit("glint", this.captureAt.clone(), 40, new Vector3(0, 1.5, 0), 1.6);
+    this.sound.chime(true);
   }
+  /** Lets go of the word, won or not. */
+  release() {
+    if (!this.capture) return;
+    const source = this.captureAt.clone();
+    if (this.capture) this.effects.emit("glint", source, 10, new Vector3(0, 0.8, 0), 1);
+    this.capture.dispose();
+    this.capture = null;
+    if (!this.dead) this.hero.figure.stop(0.3);
+  }
+
   private vessel(id: string, name: string, x: number, z: number, yaw: number, speed: number, health: number, enemy: boolean, scale: number) {
     let v = this.vessels.get(id);
     if (!v) {
@@ -598,6 +761,7 @@ export class Adventure {
 
   turn(dx: number, dy: number) {
     const k = 0.0032 * this.look.sensitivity;
+    this.turnedAt = this.time;
     this.orbit.yaw -= dx * k;
     this.orbit.pitch = clamp(this.orbit.pitch + dy * k * (this.look.invert ? -1 : 1), -0.55, 1.25);
   }
@@ -605,7 +769,7 @@ export class Adventure {
     this.orbit.reach = clamp(this.orbit.reach + by, 2.6, 8);
   }
   private busy() {
-    return this.held || this.dead || this.shots.length > 0;
+    return this.held || this.dead || this.shots.length > 0 || this.capture !== null;
   }
   /** Menus and conversations hold the player still. */
   hold(on: boolean) {
@@ -613,48 +777,91 @@ export class Adventure {
     if (on) Object.assign(this.keys, { forward: 0, side: 0, sprint: false, block: false });
   }
   jump() {
-    if (this.busy() || this.mode === "ship" || !this.grounded || this.rolling > 0 || this.stamina < 8) return;
-    this.fall = 5.4;
-    this.grounded = false;
-    this.stamina -= 8;
+    if (!this.busy() && this.mode === "foot") this.hero.jump();
   }
   roll() {
-    if (this.busy() || this.mode === "ship" || !this.grounded || this.rolling > 0 || this.stamina < 22) return;
-    this.rolling = 0.52;
-    this.stamina -= 22;
-    const [x, z] = this.wish();
-    this.rollYaw = x || z ? Math.atan2(x, z) : this.yaw;
-    this.sound.swing();
+    if (!this.busy() && this.mode === "foot") this.hero.dodge(this.keys, this.world());
   }
-  slash() {
-    if (this.busy() || this.mode === "ship" || this.rolling > 0 || this.time < this.swing || this.stamina < 9 || this.swimming()) return;
-    // Turn to the nearest foe in reach, which spares phones a second stick.
-    let best: { d: number; yaw: number } | null = null;
-    for (const [id, a] of this.actors) {
-      const rival = this.others.some((p) => p.id === id);
-      if (a.act === "dead" || (rival && a.kind.startsWith("hero") && !this.pvp)) continue;
-      const d = flat(a.figure.root.position, this.at);
-      if (d > 4.6 || (best && d > best.d)) continue;
-      best = { d, yaw: Math.atan2(a.figure.root.position.x - this.at.x, a.figure.root.position.z - this.at.z) };
+  slash(heavy = false) {
+    if (this.busy() || this.mode === "ship" || this.hero.swimming() || this.hero.climbing()) return;
+    this.readyUntil = this.time + 5;
+    this.hero.strike(heavy);
+  }
+  /** Keeps one enemy in view, or lets it go. */
+  toggleLock() {
+    if (this.lock) {
+      this.lock = null;
+      return;
     }
-    this.yaw = best ? best.yaw : this.orbit.yaw + Math.PI;
-    this.combo = this.time - this.swing < 0.75 ? (this.combo + 1) % 3 : 0;
-    this.swing = this.time + 0.44;
-    this.stamina -= 9;
-    if (this.hero) this.flourish(this.hero, this.combo);
-    this.sound.swing();
-    this.send({ t: "slash", yaw: this.yaw });
+    const view = this.orbit.yaw + Math.PI;
+    let best = 99;
+    for (const p of this.rivals()) {
+      const r = p.figure.root.position;
+      const d = flat(r, this.at);
+      const off = Math.abs(turnTo(view, Math.atan2(r.x - this.at.x, r.z - this.at.z)));
+      if (d < 20 && d + off * 7 < best) [best, this.lock] = [d + off * 7, p.id];
+    }
+    if (this.lock) this.sound.tap();
   }
   pvp = false;
-  private flourish(f: Figure, n: number) {
-    const [ready, blow] = ([["wind", "slash"], ["slash", "back"], ["guard", "thrust"]] as [PoseName, PoseName][])[n % 3];
-    f.pirate.pose(ready, 0.07);
-    this.wait(0.08, () => f.pirate.pose(blow, 0.12));
-    if (f === this.hero) this.wait(0.46, () => this.time > this.swing && this.rest());
-    else this.wait(0.5, () => f.pirate.pose("stand", 0.25));
+  /** Everybody a blade may meet. */
+  private rivals(): Person[] {
+    return [...this.people.all.values()].filter((p) => !p.dead && (p.foe || this.pvp));
   }
-  private rest() {
-    if (this.hero && !this.dead) this.hero.pirate.pose(this.keys.block ? "parry" : "stand", 0.22);
+  private foes: Person[] = [];
+  private world(): World {
+    return {
+      solids: this.flora.solids[this.hud.island], foes: this.foes, sea: (x, z) => this.ocean.height(x, z), view: this.orbit.yaw + Math.PI, lock: (this.lock && this.people.all.get(this.lock)) || null,
+      on: (event, strong = 0) => this.happened(event, strong),
+      strike: (strike, yaw) => this.send({ t: "slash", yaw, strike, seen: Date.now() + this.offset - BEHIND }),
+      met: (people, blow) => this.struck(people, blow),
+    };
+  }
+  private struck(people: Person[], blow: Attack) {
+    this.hero.stall = blow.heavy ? 0.085 : 0.045;
+    if (blow.heavy) this.shake = Math.max(this.shake, 0.22);
+    for (const p of people) {
+      if (p.act === "dodge") continue;
+      this.met.set(p.id, this.time);
+      // What a guard will stop is left for the server to say.
+      if (p.act === "block" && !blow.heavy) this.met.delete(p.id);
+      else this.impact(p, this.at, Boolean(blow.heavy));
+    }
+  }
+  private happened(event: string, strong: number) {
+    const { sound, effects, at } = this;
+    const here = new Vector3(at.x, at.y + 0.05, at.z);
+    const land = height(at.x, at.z);
+    const wet = land < 0.35;
+    switch (event) {
+      case "swing":
+        sound.whoosh(strong > 0);
+        break;
+      case "step":
+        sound.step(wet ? (at.y > 1 ? "wood" : "water") : "sand");
+        if (wet && at.y < 1) effects.emit("spray", here.setY(0.1), 3, new Vector3(0, 1.2, 0), 0.9, 0.2);
+        else if (strong > 4 && !wet) effects.emit("dust", here, 2, new Vector3(0, 0.35, 0), 0.4, 0.3);
+        break;
+      case "land":
+        sound.step(wet && at.y > 1 ? "wood" : "sand");
+        effects.emit("dust", here, Math.min(12, Math.round(strong)), new Vector3(0, 0.5, 0), 1.3, 0.45);
+        break;
+      case "jump":
+      case "dodge":
+        sound.whoosh(false);
+        effects.emit("dust", here, 5, new Vector3(0, 0.4, 0), 0.9, 0.4);
+        break;
+      case "splash":
+        effects.splash(here.setY(0.1), 0.35);
+        sound.splash();
+        break;
+      case "stroke":
+        sound.step("water");
+        effects.emit("spray", here.setY(0.05), 2, new Vector3(0, 0.8, 0), 0.7, 0.18);
+        break;
+      case "climb":
+        sound.step("wood");
+    }
   }
   interact() {
     if (this.busy() || !this.hud.prompt) return;
@@ -663,9 +870,24 @@ export class Adventure {
     else if (id === "land") this.send({ t: "helm", on: false });
     else this.send({ t: "use", id });
     this.sound.tap();
+    // The body answers at once, while the server thinks.
+    if (this.mode === "foot" && id !== "board") {
+      const f = this.hero.figure;
+      if (/^(glyph|bottle|cat)/.test(id)) f.play("pickUp", { seconds: 0.95, legs: true });
+      else if (/^dig/.test(id)) f.play("dig", { seconds: 1.4, legs: true });
+      else if (/^(grand|cache)/.test(id)) f.play("interact", { seconds: 1, legs: true });
+      const sprite = this.letters.get(id);
+      if (sprite) {
+        // The letter flies to the hand that reaches for it.
+        this.flying.push({ sprite, t: 0, from: sprite.position.clone() });
+        this.letters.delete(id);
+        this.sound.note(5);
+      }
+    }
     // The server answers a boarding with the new position; get ready to switch.
     if (id === "board" || id === "land") this.switching = id === "board" ? "ship" : "foot";
   }
+  private flying: { sprite: Sprite; t: number; from: Vector3 }[] = [];
   private switching: "ship" | "foot" | null = null;
   fire(side: "port" | "starboard") {
     if (this.busy() || this.mode !== "ship" || this.sailing[side] > this.time) return;
@@ -689,142 +911,43 @@ export class Adventure {
       this.scene.add(this.ownShip.root);
       this.ownShip.place(this.at.x, this.at.z, yaw);
       this.ownShip.throttle = this.sailing.throttle = 0;
-      if (this.hero) this.hero.root.visible = false;
+      this.hero.figure.root.visible = false;
       this.orbit.yaw = yaw;
       this.orbit.pitch = 0.32;
     } else {
       this.ownShip?.root.removeFromParent();
-      if (this.hero) this.hero.root.visible = true;
-      this.yaw = yaw;
-      this.fall = 0;
-      this.grounded = true;
+      this.hero.figure.root.visible = true;
+      this.hero.yaw = yaw;
     }
     this.snap = true;
   }
   private snap = true;
 
-  /** Wanted direction in world space, from the stick and the camera. */
-  private wish(): [number, number] {
-    const { forward: f, side: s } = this.keys;
-    const l = Math.hypot(f, s);
-    if (l < 0.08) return [0, 0];
-    const a = this.orbit.yaw + Math.PI;
-    const k = Math.min(1, l) / l;
-    return [(Math.sin(a) * f - Math.cos(a) * s) * k, (Math.cos(a) * f + Math.sin(a) * s) * k];
-  }
-  private swimming() {
-    return floor(this.at.x, this.at.z) < -1.05 && this.at.y < 0.3;
-  }
-
-  private walk(delta: number) {
-    const swim = this.swimming();
-    let [x, z] = this.busy() ? [0, 0] : this.wish();
-    let pace = swim ? SWIM : this.keys.block ? 1.7 : this.keys.sprint && this.stamina > 0 && this.winded <= 0 ? SPRINT : WALK;
-    if (this.rolling > 0) {
-      this.rolling -= delta;
-      [x, z] = [Math.sin(this.rollYaw), Math.cos(this.rollYaw)];
-      pace = 8.6;
-      this.yaw = this.rollYaw;
-    }
-    // Swinging a sword roots you a little.
-    if (this.time < this.swing) pace *= 0.35;
-    const strength = Math.hypot(x, z);
-    const moving = strength > 0.05;
-    const goal = moving ? pace * Math.min(1, strength) : 0;
-    this.speed += (goal - this.speed) * (1 - Math.exp(-delta * (this.grounded ? 13 : 3)));
-    if (moving) {
-      const to = Math.atan2(x, z);
-      if (this.time >= this.swing && !this.keys.block) this.yaw += turnTo(this.yaw, to) * (1 - Math.exp(-delta * 13));
-      this.drift = to;
-    }
-    if (this.keys.block && !moving) this.yaw += turnTo(this.yaw, this.orbit.yaw + Math.PI) * (1 - Math.exp(-delta * 12));
-    const step = this.speed * delta;
-    const next = { x: this.at.x + Math.sin(this.drift) * step, z: this.at.z + Math.cos(this.drift) * step };
-    collide(next, 0.35);
-    for (const s of this.views.get(this.hud.island)?.solids ?? []) {
-      const dx = next.x - s.x;
-      const dz = next.z - s.z;
-      const min = s.r + 0.35;
-      const d2 = dx * dx + dz * dz;
-      if (d2 >= min * min || d2 < 1e-6) continue;
-      const d = Math.sqrt(d2);
-      next.x = s.x + (dx / d) * min;
-      next.z = s.z + (dz / d) * min;
-    }
-    for (const n of NPCS) {
-      const d = flat(n.at, next);
-      if (d < 0.75 && d > 0.01) {
-        next.x = n.at.x + ((next.x - n.at.x) / d) * 0.75;
-        next.z = n.at.z + ((next.z - n.at.z) / d) * 0.75;
-      }
-    }
-    const here = floor(this.at.x, this.at.z);
-    const there = floor(next.x, next.z);
-    const run = Math.hypot(next.x - this.at.x, next.z - this.at.z);
-    // Legs manage a steep path but not a cliff. Jumping clears a kerb such as a jetty's edge.
-    const wall = there - Math.max(here, this.at.y) > Math.max(0.42, run * 1.5) && there > this.at.y + 0.42;
-    const deep = groundHeight(next.x, next.z) < SWIM_DEPTH + 0.4 && there < 1;
-    if (!wall && !deep) {
-      this.at.x = next.x;
-      this.at.z = next.z;
-    } else this.speed *= 0.5;
-
-    const ground = floor(this.at.x, this.at.z);
-    if (ground < -1.05 && this.at.y < 0.6) {
-      const sea = this.ocean.height(this.at.x, this.at.z) - 1.06;
-      if (this.at.y > sea + 0.5) {
-        this.fall -= 14 * delta;
-        this.at.y += this.fall * delta;
-        if (this.at.y <= sea + 0.5) {
-          this.effects.splash(new Vector3(this.at.x, 0.1, this.at.z), 0.35);
-          this.sound.splash();
-        }
-      } else this.at.y += (sea - this.at.y) * (1 - Math.exp(-delta * 6));
-      this.grounded = true;
-    } else if (!this.grounded || this.at.y > ground + 0.35) {
-      this.grounded = false;
-      this.fall -= 14.5 * delta;
-      this.at.y += this.fall * delta;
-      if (this.at.y <= ground) {
-        if (this.fall < -7) this.shake = Math.max(this.shake, 0.25);
-        this.at.y = ground;
-        this.fall = 0;
-        this.grounded = true;
-        this.sound.step("sand");
-      }
-    } else {
-      this.at.y += (ground - this.at.y) * (1 - Math.exp(-delta * 22));
-      this.fall = 0;
-    }
-
-    const sprinting = pace === SPRINT && moving && this.grounded;
-    this.stamina = clamp(this.stamina + (sprinting ? -8 : this.keys.block ? 3 : this.rolling > 0 ? 0 : swim && moving ? -4 : 18) * delta, 0, 100);
-    if (this.stamina <= 0) this.winded = 1.6;
-    this.winded -= delta;
-
-    const h = this.hero;
-    if (!h) return;
-    h.root.position.copy(this.at);
-    h.root.rotation.y += turnTo(h.root.rotation.y, this.yaw) * (1 - Math.exp(-delta * 18));
-    h.pirate.gait = this.dead ? "dead" : this.rolling > 0 ? "roll" : swim ? "swim" : !this.grounded ? "jump" : this.speed > 3 ? "run" : this.speed > 0.35 ? "walk" : "stand";
-    h.pirate.sheathe(swim);
-    if (this.keys.block !== this.blocking) {
-      this.blocking = this.keys.block;
-      if (this.time >= this.swing) h.pirate.pose(this.blocking ? "parry" : "stand", 0.12);
-    }
-    if (this.speed > 0.6 && this.grounded && this.rolling <= 0) {
-      this.stepAt -= delta * this.speed;
-      if (this.stepAt < 0) {
-        this.stepAt = swim ? 2.6 : 1.75;
-        const g = groundHeight(this.at.x, this.at.z);
-        this.sound.step(swim || g < 0.35 ? (g < 0.35 && this.at.y > 1 ? "wood" : "water") : "sand");
-        if (!swim && this.speed > 5 && g > 0.6) this.effects.emit("smoke", v1.copy(this.at).clone(), 1, new Vector3(0, 0.5, 0), 0.4, 0.13);
-        if (!swim && g < 0.35 && this.at.y < 1) this.effects.emit("spray", v1.copy(this.at).setY(0.1).clone(), 3, new Vector3(0, 1.2, 0), 0.9, 0.22);
-      }
+  private onFoot(delta: number) {
+    const { hero } = this;
+    this.foes = this.rivals();
+    const target = this.lock ? this.people.all.get(this.lock) : undefined;
+    if (this.lock && (!target || target.dead || flat(target.figure.root.position, this.at) > 24)) this.lock = null;
+    hero.held = this.busy();
+    hero.dead = this.dead;
+    const calm = this.time > this.readyUntil && !this.lock;
+    hero.figure.ready = calm || hero.swimming() ? 0 : 1;
+    hero.figure.anger = calm ? 0 : 0.7;
+    const near = this.lock ? target : this.foes.find((p) => flat(p.figure.root.position, this.at) < 9);
+    hero.figure.eyes = this.capture ? this.captureAt : near ? near.figure.root.position : (NPCS.find((n) => flat(n.at, this.at) < 4)?.at as Vector3 | undefined) ?? null;
+    hero.update(delta, this.time, this.keys, this.world());
+    // While a lock is held the camera turns to keep both in the picture.
+    if (this.lock && target && !this.busy()) {
+      const to = Math.atan2(target.figure.root.position.x - this.at.x, target.figure.root.position.z - this.at.z) - Math.PI;
+      this.orbit.yaw += turnTo(this.orbit.yaw, to) * (1 - Math.exp(-delta * 5));
+      this.orbit.pitch += (0.24 - this.orbit.pitch) * (1 - Math.exp(-delta * 2));
+    } else if (this.time > this.turnedAt + 1.6 && hero.speed > 2 && Math.abs(this.keys.side) > 0.2 && !hero.fighting && !this.busy()) {
+      // Left alone, it drifts round behind you, slowly enough not to be noticed.
+      const off = turnTo(this.orbit.yaw, hero.yaw + Math.PI);
+      if (Math.abs(off) < 2.2) this.orbit.yaw += off * (1 - Math.exp(-delta * 0.7));
     }
   }
-  private drift = 0;
-  private blocking = false;
+  private turnedAt = -9;
 
   private steer(delta: number, night: number) {
     const s = this.ownShip;
@@ -841,17 +964,17 @@ export class Adventure {
     for (const [ahead, side] of [[13, 0], [6, 4], [6, -4], [-10, 0]]) {
       const x = s.position.x + (Math.sin(s.heading) * ahead + Math.cos(s.heading) * side) * kind.scale;
       const z = s.position.z + (Math.cos(s.heading) * ahead - Math.sin(s.heading) * side) * kind.scale;
-      const h = groundHeight(x, z);
+      const h = height(x, z);
       if (h < -3.2) continue;
-      const gx = groundHeight(x + 3, z) - groundHeight(x - 3, z);
-      const gz = groundHeight(x, z + 3) - groundHeight(x, z - 3);
+      const gx = height(x + 3, z) - height(x - 3, z);
+      const gz = height(x, z + 3) - height(x, z - 3);
       const l = Math.hypot(gx, gz) || 1;
       const push = Math.min(0.5, (h + 3.2) * 0.12);
       s.position.x -= (gx / l) * push;
       s.position.z -= (gz / l) * push;
       s.speed *= 0.96;
     }
-    if (groundHeight(s.position.x, s.position.z) > -1.6) Object.assign(s.position, before);
+    if (height(s.position.x, s.position.z) > -1.6) Object.assign(s.position, before);
     this.at.copy(s.position);
     if (s.speed > 4 && Math.random() < delta * s.speed * 2)
       for (const side of [-1, 1]) this.effects.emit("spray", s.toWorld(v1.set(side * 1.1, 0.4, 12.4), new Vector3()), 2, new Vector3(Math.cos(s.heading) * side * 2.6, 1.8 + s.speed * 0.12, -Math.sin(s.heading) * side * 2.6), 1.8, 0.75);
@@ -926,26 +1049,24 @@ export class Adventure {
       [
         { seconds: 6.5, cut: true, fov: [38, 32], title: { main: "Every word was once kept in a single book." }, view: (t, at, look) => (at.set(i.x, 0, i.z).addScaledVector(out, i.radius * (2.3 - t * 0.35)).addScaledVector(side, 70 - t * 50), (at.y = 3 + t * 9), look.set(i.x, 14, i.z)) },
         { seconds: 6, cut: true, fov: [46, 40], title: { main: "The Red Errata tore it apart, and scattered it across five islands." }, view: (t, at, look) => (at.set(d.end.x, 6 + t * 2, d.end.z).addScaledVector(side, 16 - t * 9).addScaledVector(out, 9), look.set(d.root.x, 3, d.root.z)) },
-        { seconds: 5.5, cut: true, fov: [40, 30], blur: 0.5, focus: () => this.camera.position.distanceTo(this.at), title: { kicker: "Pirates of the Lost Words", main: "Bring them home." }, view: (t, at, look) => (at.set(this.at.x + Math.sin(this.yaw + 0.5) * (4.2 - t), this.at.y + 1.5, this.at.z + Math.cos(this.yaw + 0.5) * (4.2 - t)), look.copy(this.at).setY(this.at.y + 1.35)) },
+        { seconds: 5.5, cut: true, fov: [40, 30], blur: 0.5, focus: () => this.camera.position.distanceTo(this.at), title: { kicker: "Pirates of the Lost Words", main: "Bring them home." }, view: (t, at, look) => (at.set(this.at.x + Math.sin(this.hero.yaw + 0.5) * (4.2 - t), this.at.y + 1.5, this.at.z + Math.cos(this.hero.yaw + 0.5) * (4.2 - t)), look.copy(this.at).setY(this.at.y + 1.35)) },
       ],
       after,
     );
   }
   private star = "";
-  private starAt = { x: 0, z: 0 };
   private introduce(id: string, title: string, line: string) {
     this.sound.play("battle");
     const at0 = this.enemies.find((e) => e.id === id);
     if (!at0) return;
     const scale = ENEMIES[at0.kind].scale;
     this.star = id;
-    this.starAt = { x: at0.x, z: at0.z };
     this.film([
       {
-        seconds: 4.6, cut: true, fov: [42, 34], blur: 0.6, focus: () => this.camera.position.distanceTo(v2.set(at0.x, groundHeight(at0.x, at0.z) + 1.5, at0.z)), title: { main: title, line },
+        seconds: 4.6, cut: true, fov: [42, 34], blur: 0.6, focus: () => this.camera.position.distanceTo(v2.set(at0.x, height(at0.x, at0.z) + 1.5, at0.z)), title: { main: title, line },
         view: (t, at, look) => {
-          const a = this.actors.get(id)?.figure.root;
-          const y = groundHeight(at0.x, at0.z);
+          const a = this.people.all.get(id)?.figure.root;
+          const y = height(at0.x, at0.z);
           const face = (a?.rotation.y ?? at0.yaw) + 0.45 - t * 0.35;
           at.set(at0.x + Math.sin(face) * (4.4 - t * 1.3) * scale, y + 0.7 * scale + t * 0.7, at0.z + Math.cos(face) * (4.4 - t * 1.3) * scale);
           look.set(at0.x, y + 1.45 * scale, at0.z);
@@ -996,11 +1117,11 @@ export class Adventure {
 
   start() {
     this.sound.start();
-    this.hud.ready = true;
+    this.hud.started = true;
     this.wake();
   }
   private wake() {
-    if (this.raf || this.closed || document.hidden || !this.hud.ready) return;
+    if (this.raf || this.closed || document.hidden || !this.hud.started) return;
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -1008,33 +1129,27 @@ export class Adventure {
     this.raf = 0;
     if (this.closed || document.hidden) return;
     const ms = now - this.last;
+    this.raf = requestAnimationFrame(this.frame);
+    // A screen that refreshes faster than the chosen pace skips the frames in between.
+    if (this.fps && ms < 1000 / this.fps - 3) return;
     this.last = now;
     this.adapt(ms);
-    this.step(Math.min(0.05, ms / 1000));
-    this.draw(Math.min(0.05, ms / 1000));
-    this.raf = requestAnimationFrame(this.frame);
+    const delta = Math.min(0.1, ms / 1000);
+    // Long frames are split, so that a slow machine walks just as far as a fast one.
+    const parts = Math.ceil(delta / 0.034);
+    for (let i = 0; i < parts; i++) this.step(delta / parts);
+    this.draw(delta);
   };
   private adapt(ms: number) {
-    if (ms > 3000) return;
     this.pace += (Math.min(ms, 400) - this.pace) * 0.05;
-    this.slowFor = this.pace > 23 ? this.slowFor + ms : this.pace < 15.5 ? this.slowFor - ms * 0.35 : 0;
-    if (this.slowFor > 900 && this.scale > 0.55) {
-      this.scale = Math.max(0.55, this.scale - 0.12);
-      this.slowFor = 0;
-      this.resize();
-    } else if (this.slowFor > 6000 && this.q.level !== "low") {
-      this.hud.slow = true;
-      this.slowFor = 0;
-    } else if (this.slowFor < -6000 && this.scale < 1) {
-      this.scale = Math.min(1, this.scale + 0.08);
-      this.slowFor = 0;
-      this.resize();
-    }
+    const change = this.governor.frame(ms);
+    if (change === "scale") this.resize();
+    if (change === "preset") void this.apply(PRESETS[this.governor.preset]);
   }
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.host;
     if (!w || !h) return;
-    this.renderer.setPixelRatio(this.q.pixelRatio * this.scale);
+    this.renderer.setPixelRatio(pixelRatio(this.graphics, devicePixelRatio || 1, this.governor.scale));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -1069,30 +1184,19 @@ export class Adventure {
     }
     if (this.switching) this.trySwitch();
     if (this.mode === "ship") this.steer(delta, night);
-    else this.walk(delta);
-    this.hero?.pirate.update(delta, time);
+    else this.onFoot(delta);
+    this.trail.update(this.hero.figure, this.hero.cutting && this.mode === "foot", delta);
+    
     this.fill.intensity = lerp(1.35, 0.42, night);
     // A lantern held out in front.
-    this.lamp.position.set(this.at.x + Math.sin(this.yaw) * 1.3, this.at.y + 1.7, this.at.z + Math.cos(this.yaw) * 1.3);
+    this.lamp.position.set(this.at.x + Math.sin(this.hero.yaw) * 1.3, this.at.y + 1.7, this.at.z + Math.cos(this.hero.yaw) * 1.3);
     this.lamp.intensity = this.mode === "foot" ? night * 8 : 0;
 
-    for (const [id, a] of this.actors) {
-      const r = a.figure.root;
-      const k = 1 - Math.exp(-delta * 11);
-      const far = flat(r.position, a.to) > 9;
-      r.position.x += (a.to.x - r.position.x) * (far ? 1 : k);
-      r.position.z += (a.to.z - r.position.z) * (far ? 1 : k);
-      const y = a.kind.startsWith("hero") ? a.to.y : groundHeight(r.position.x, r.position.z);
-      r.position.y += (y - r.position.y) * (far ? 1 : k);
-      r.rotation.y += turnTo(r.rotation.y, a.to.yaw) * k;
-      const away = r.position.distanceTo(this.camera.position);
-      // A film shows its star alone, without names over heads.
-      r.visible = away < 110 && (!this.star || id === this.star || flat(r.position, this.starAt) > 7);
-      a.tag.sprite.visible = !this.shots.length && (a.act !== "dead" || a.kind.startsWith("hero"));
-      if (r.visible) a.figure.pirate.update(delta, time);
-      this.fit(a.tag, away);
-      if (time - a.seen > 1.5) this.dismiss(id);
-    }
+    this.people.solids = this.flora.solids[island];
+    this.people.update(delta, time, Date.now() + this.offset, this.camera.position, this.at, this.shots.length ? this.star : "", this.shots.length > 0 || this.capture !== null);
+    // The nearest enemy's blade leaves a trace as well, so that its blows can be read.
+    const swinging = this.foes.find((p) => p.act === "slash" || (p.act === "wind" && flat(p.figure.root.position, this.at) < 5));
+    if (swinging && !["brute", "golem"].includes(swinging.kind)) this.foeTrail.update(swinging.figure, swinging.act === "slash", delta);
     for (const [id, v] of this.vessels) {
       const { ship: s, to } = v;
       s.speed = to.speed;
@@ -1107,16 +1211,27 @@ export class Adventure {
       } else if (s.sinking > 13) this.scuttle(id);
       if (!v.sinking && !this.raiders.some((r) => r.id === id) && !this.others.some((p) => p.id === id && p.mode === "ship")) this.scuttle(id);
     }
-    for (const { figure, id, tag } of this.folk) {
+    for (const f of this.folk) {
+      const { figure, id, tag } = f;
       const n = NPCS.find((n) => n.id === id)!;
       const d = flat(n.at, this.at);
       figure.root.visible = d < 90;
-      tag.sprite.visible = !this.shots.length;
+      tag.sprite.visible = !this.shots.length && !this.capture;
       if (!figure.root.visible) continue;
-      // They look up when you come near.
-      const to = d < 6 && this.mode === "foot" ? Math.atan2(this.at.x - n.at.x, this.at.z - n.at.z) : n.yaw;
-      figure.root.rotation.y += turnTo(figure.root.rotation.y, to) * (1 - Math.exp(-delta * 4));
-      figure.pirate.update(delta, time);
+      // They look up when you come near, and turn to you when you stay.
+      const met = d < 5 && this.mode === "foot";
+      const to = met ? Math.atan2(this.at.x - n.at.x, this.at.z - n.at.z) : n.yaw;
+      figure.root.rotation.y += turnTo(figure.root.rotation.y, to) * (1 - Math.exp(-delta * 3));
+      figure.eyes = d < 11 && this.mode === "foot" ? this.at : null;
+      const talking = this.held && d < 4;
+      if (talking && !figure.talking) figure.play("interact", { seconds: 1.6, legs: false });
+      figure.talking = talking;
+      f.idle -= delta;
+      if (f.idle < 0) {
+        f.idle = 9 + Math.random() * 14;
+        if (!talking && d < 40) figure.play(Math.random() < 0.5 ? "interact" : "wave", { fade: 0.4, legs: false });
+      }
+      figure.update(delta, time, d < 40);
       this.fit(tag, figure.root.position.distanceTo(this.camera.position));
     }
     this.scenery(delta, night);
@@ -1126,7 +1241,7 @@ export class Adventure {
     }
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i];
-      const t = clamp(1 - (r.until - time) / 1.36);
+      const t = clamp(1 - (r.until - time) / r.last);
       r.mesh.scale.set(r.r * t, 1, r.r * t);
       if (time < r.until) continue;
       r.mesh.removeFromParent();
@@ -1144,10 +1259,35 @@ export class Adventure {
       t.sprite.material.dispose();
       this.tags.splice(i, 1);
     }
-    const boss = this.enemies.find((e) => ENEMIES[e.kind].boss && e.act !== "dead" && flat(e, this.at) < 34 && e.hp < e.max + 1 && this.actors.has(e.id) && this.fighting(e));
+    const boss = this.enemies.find((e) => ENEMIES[e.kind].boss && e.act !== "dead" && flat(e, this.at) < 34 && e.hp < e.max + 1 && this.people.all.has(e.id) && this.fighting(e));
     this.hud.boss = boss ? { name: ENEMIES[boss.kind].name, hp: boss.hp / boss.max } : null;
     const danger = boss || this.enemies.some((e) => e.act !== "dead" && e.act !== "idle" && flat(e, this.at) < 15) || (this.mode === "ship" && this.raiders.some((r) => r.hp > 0 && flat(r, this.at) < 170));
     if (danger) this.calmAt = time + 7;
+    if (time < this.calmAt && this.foes.some((p) => p.act !== "idle" && flat(p.figure.root.position, this.at) < 11)) this.readyUntil = Math.max(this.readyUntil, time + 2.5);
+    this.capture?.update(delta, time, this.host.clientWidth, this.host.clientHeight);
+    if (this.capture && Math.random() < delta * 14) this.effects.emit("glint", this.captureAt.clone(), 1, new Vector3((this.camera.position.x - this.captureAt.x) * 0.3, 0.7, (this.camera.position.z - this.captureAt.z) * 0.3), 0.5);
+    const whisper = this.mode === "foot" && !this.shots.length ? this.finds.update(delta, time, this.at, this.camera.position, (f) => this.foes.some((p) => flat(p.figure.root.position, f.at) < 15), this.capture?.puzzle.source ?? "") : 0;
+    this.hud.whisper = Math.round(whisper * 10) / 10;
+    if (whisper > 0 && time > this.whispered && !this.capture) {
+      this.whispered = time + 3.4 - whisper * 1.6;
+      this.sound.whisper(0.25 + whisper * 0.75);
+    }
+    for (let i = this.flying.length - 1; i >= 0; i--) {
+      const l = this.flying[i];
+      l.t += delta * 2.4;
+      const t = clamp(l.t);
+      this.hero.figure.place("handR", v1);
+      l.sprite.position.lerpVectors(l.from, v1, t * t).y += Math.sin(t * Math.PI) * 0.5;
+      l.sprite.scale.setScalar(0.62 * (1 - t * 0.8));
+      if (l.t < 1) continue;
+      this.effects.emit("glint", v1.clone(), 18, new Vector3(0, 1.2, 0), 1.3);
+      l.sprite.removeFromParent();
+      this.flying.splice(i, 1);
+    }
+    if (time > this.gullAt) {
+      this.gullAt = time + 14 + Math.random() * 26;
+      if (this.weather !== "moonlit" && this.weather !== "storm" && (this.mode === "ship" || height(this.at.x, this.at.z) < 4)) this.sound.gull();
+    }
     this.sound.play(time < this.calmAt ? "battle" : this.weather === "moonlit" ? "night" : "calm");
     this.direct(delta);
     this.tellServer();
@@ -1192,14 +1332,39 @@ export class Adventure {
           t.ring.position.y = 2.75 + Math.sin(time) * 0.08;
         }
         if (t.flame?.visible) t.flame.scale.y = 1 + Math.sin(time * 13 + t.thing.n) * 0.2;
-        if (t.lit) t.lit.intensity = t.flame?.visible ? 34 * (0.85 + 0.15 * Math.sin(time * 11 + t.thing.n)) : 0;
       }
       const mist = view.group.userData.mist as Vector3 | undefined;
       if (mist && Math.random() < delta * 5 && mist.distanceTo(this.camera.position) < 200) this.effects.emit("mist", mist, 1, new Vector3(0, 1.2, 0), 4, 1.3);
     }
+    // The three nearest flames give real light; every flame near enough burns and smokes.
+    if (time > this.sortedFlames) {
+      this.sortedFlames = time + 0.4;
+      const near = this.flames.filter((f) => f.lit()).map((f) => ({ at: f.at, d: f.at.distanceTo(this.at) })).filter((f) => f.d < 70).sort((a, b) => a.d - b.d);
+      this.burning = near.slice(0, 8);
+      const top = near.slice(0, this.pool.length).map((f) => f.at);
+      for (const p of this.pool) if (p.at && !top.includes(p.at)) p.want = 0;
+      for (const at of top) {
+        if (this.pool.some((p) => p.at === at)) continue;
+        const spare = this.pool.find((p) => p.light.intensity < 0.3 && (!p.at || !top.includes(p.at)));
+        if (!spare) continue;
+        spare.at = at;
+        spare.light.position.copy(at).setY(at.y + 0.3);
+      }
+      for (const p of this.pool) if (p.at && top.includes(p.at)) p.want = 12 + night * 26;
+    }
+    this.pool.forEach((p, i) => {
+      p.light.intensity += (p.want - p.light.intensity) * (1 - Math.exp(-delta * 7));
+      if (p.want) p.light.intensity *= 1 + (Math.sin(time * 12 + i * 5) * 0.05 + Math.sin(time * 27 + i) * 0.03);
+    });
+    for (const f of this.burning) {
+      if (f.d > 45) continue;
+      if (Math.random() < delta * 14) this.effects.emit("fire", f.at.clone(), 1, new Vector3(0, 1.1, 0), 0.16, 0.34);
+      if (Math.random() < delta * 5) this.effects.emit("wisp", f.at.clone().setY(f.at.y + 0.6), 1, new Vector3(0.1, 0.8, 0), 0.25);
+      if (Math.random() < delta * 1.4) this.effects.emit("spark", f.at, 1, new Vector3(0, 1.6, 0), 0.5, 0.5);
+    }
     for (const [id, s] of this.letters) {
       const t = THINGS.find((t) => t.id === id)!;
-      s.visible = flat(t.at, this.at) < 75;
+      s.visible = flat(t.at, this.at) < 75 && !this.capture;
       if (!s.visible) continue;
       s.position.y = t.at.y + 1.25 + Math.sin(time * 1.7 + t.n) * 0.12;
       if (Math.random() < delta * 2.5) this.effects.emit("glint", s.position.clone(), 1, new Vector3(0, 0.5, 0), 0.8);
@@ -1215,24 +1380,23 @@ export class Adventure {
 
   private tellServer() {
     const now = performance.now();
-    if (now - this.sentAt < 100 || this.dead || this.switching || !this.me) return;
+    if (now - this.sentAt < (this.hero.fighting || this.hero.figure.guarding ? 66 : 100) || this.dead || this.switching || !this.me) return;
     this.sentAt = now;
     if (this.mode === "ship" && this.ownShip) {
       this.send({ t: "move", x: this.at.x, y: 0, z: this.at.z, yaw: this.ownShip.heading, stance: "sail", speed: this.ownShip.speed });
       return;
     }
-    const swim = this.swimming();
-    const stance: Stance = this.rolling > 0 ? "roll" : this.keys.block ? "block" : swim ? "swim" : !this.grounded ? "jump" : this.speed > 5.2 ? "run" : this.speed > 0.3 ? "walk" : "idle";
-    this.send({ t: "move", x: this.at.x, y: this.at.y, z: this.at.z, yaw: this.yaw, stance, speed: this.speed });
+    this.send({ t: "move", x: this.at.x, y: this.at.y, z: this.at.z, yaw: this.hero.yaw, stance: this.hero.stance(), speed: this.hero.speed });
   }
 
   /** What the player could do here, for the prompt on screen. */
   private lookAround() {
     const { save } = this;
-    if (!save || this.dead || this.shots.length) {
+    if (!save || this.dead || this.shots.length || this.capture || this.hero.climbing()) {
       this.hud.prompt = null;
       return;
     }
+    this.hud.tower = false;
     let best: (Prompt & { d: number }) | null = null;
     const offer = (id: string, verb: string, name: string, at: { x: number; z: number }, reach: number) => {
       const d = flat(at, this.at);
@@ -1248,7 +1412,12 @@ export class Adventure {
         if (save.opened.includes(t.id) && t.kind !== "shrine") continue;
         offer(t.id, { glyph: "Take", stone: "Read", lantern: "Light", bottle: "Open", shrine: "Use", cat: "Greet" }[t.kind], { glyph: `the letter ${this.letters.get(t.id)?.name}`, stone: "the cipher stone", lantern: "the lantern", bottle: "the bottle", shrine: "the word shrine", cat: "the small black cat" }[t.kind], t.at, 2.7);
       }
-      for (const c of CHESTS) if (!save.opened.includes(c.id)) offer(c.id, c.kind === "dig" ? "Dig" : "Open", { lock: "the word-locked chest", grand: "the great chest", dig: "at the crossed driftwood", vault: "the temple vault" }[c.kind], c.at, 3);
+      for (const f of this.finds.waiting()) {
+        if (Math.abs(this.at.y - Math.max(f.at.y, height(f.at.x, f.at.z))) > 2.4) continue;
+        offer(f.id, { inscription: "Trace", scroll: "Unroll", echo: "Listen to", chorus: "Sing to", rare: "Reach for" }[f.kind], { inscription: "the carved stone", scroll: "the torn scroll", echo: "the echo", chorus: "the chorus stones", rare: "the rare word" }[f.kind], f.at, f.kind === "rare" ? 2.3 : 3.4);
+      }
+      for (const t of towers) if (this.at.y < t.at.y + 2 && flat(t.at, this.at) < 4) this.hud.tower = true;
+      for (const c of CHESTS) if (!save.opened.includes(c.id) && (c.kind !== "cache" || save.opened.includes(`find-${c.island}-5`))) offer(c.id, c.kind === "dig" ? "Dig" : "Open", { lock: "the word-locked chest", grand: "the great chest", dig: "at the crossed driftwood", vault: "the temple vault", cache: "the hidden cache" }[c.kind], c.at, 3);
       for (const d of DOCKS) offer("board", "Board", shipClass(save.ship).name, d.end, 4.5);
     }
     this.hud.prompt = best ? { id: (best as Prompt).id, verb: (best as Prompt).verb, name: (best as Prompt).name } : null;
@@ -1282,6 +1451,10 @@ export class Adventure {
       }
     } else {
       if (this.post) this.post.fade = Math.max(0, this.post.fade - delta * 3);
+      // How far the camera has moved round to look at a word, 0 to 1.
+      const gaze = this.capture ? 1 : 0;
+      this.gazing += (gaze - this.gazing) * (1 - Math.exp(-delta * (gaze ? 3 : 4.5)));
+      if (this.gazing < 0.004) this.gazing = 0;
       const tall = this.camera.aspect < 1;
       const { yaw, pitch } = this.orbit;
       if (this.mode === "ship" && this.ownShip) {
@@ -1296,7 +1469,7 @@ export class Adventure {
         ease = 1 - Math.exp(-delta * 5);
       } else {
         const reach = this.orbit.reach * (tall ? 1.25 : 1);
-        const eye = this.swimming() ? 1.5 : 1.55;
+        const eye = this.hero.swimming() ? 1.5 : 1.52;
         // Over the right shoulder, pulled in when a hillside is in the way.
         const sx = -Math.cos(yaw) * 0.45;
         const sz = Math.sin(yaw) * 0.45;
@@ -1312,20 +1485,38 @@ export class Adventure {
         const high = Math.min(1.35, pitch + this.lift);
         this.near += (d - this.near) * (1 - Math.exp(-delta * (d < this.near ? 18 : 4)));
         at.set(look.x + Math.sin(yaw) * Math.cos(high) * this.near, look.y + Math.sin(high) * this.near, look.z + Math.cos(yaw) * Math.cos(high) * this.near);
-        fov = (tall ? 68 : 57) + (this.speed > 5.5 ? 4 : 0);
-        ease = 1 - Math.exp(-delta * 20);
+        fov = (tall ? 68 : 57) + (this.hero.speed > 5.5 ? 4 : 0);
+        // Left to right the picture keeps to you exactly; only steps and bumps are smoothed out.
+        this.eyeY += (at.y - this.eyeY) * (Math.abs(at.y - this.eyeY) > 3 ? 1 : 1 - Math.exp(-delta * 13));
+        this.lookY += (look.y - this.lookY) * (Math.abs(look.y - this.lookY) > 3 ? 1 : 1 - Math.exp(-delta * 13));
+        at.y = this.eyeY;
+        look.y = this.lookY;
+        ease = 1 - Math.exp(-delta * 45);
+        if (this.gazing > 0) {
+          const c = this.captureAt;
+          const a = Math.atan2(c.x - this.at.x, c.z - this.at.z) + this.captureSide * (1.3 + Math.sin(this.time * 0.22) * 0.07);
+          const mid = v1.set(lerp(this.at.x, c.x, 0.55), Math.max(this.at.y + 1.25, c.y), lerp(this.at.z, c.z, 0.55));
+          const far = Math.min(tall ? 4.6 : 3.9, this.clear(mid, a, 0.14, tall ? 4.6 : 3.9));
+          const g = smooth(0, 1, this.gazing);
+          at.lerp(v2.set(mid.x + Math.sin(a) * far, mid.y + 0.45, mid.z + Math.cos(a) * far), g);
+          look.lerp(mid, g);
+          fov = lerp(fov, tall ? 62 : 46, g);
+          blur = 0.09 * g;
+          if (this.post) this.post.focus = lerp(this.post.focus, 2.9 * NEAR, g);
+        }
       }
     }
-    at.y = Math.max(at.y, this.ocean.height(at.x, at.z) + 0.3, groundHeight(at.x, at.z) + 0.3);
+    at.y = Math.max(at.y, this.ocean.height(at.x, at.z) + 0.3, height(at.x, at.z) + 0.3);
     if (this.snap && !shot) {
       ease = 1;
       this.snap = false;
     }
     this.camera.position.lerp(at, ease);
     this.target.lerp(look, ease);
-    this.shake *= Math.exp(-delta * 4.5);
+    if (this.post) this.post.dim = this.gazing * 0.8;
+    this.shake *= Math.exp(-delta * 6);
     if (this.shake > 0.01 && !this.look.still) {
-      const k = this.shake * (this.mode === "ship" ? 0.3 : 0.07);
+      const k = this.shake * (this.mode === "ship" ? 0.3 : 0.045);
       this.camera.position.add(v1.set(Math.sin(this.time * 61) * k, Math.sin(this.time * 73) * k, Math.sin(this.time * 67) * k));
     }
     this.camera.lookAt(this.target);
@@ -1333,9 +1524,11 @@ export class Adventure {
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     if (this.post) this.post.blur += (blur - this.post.blur) * 0.12;
-    if (this.hero) this.hero.root.visible = this.mode === "foot" && (Boolean(shot) || this.near > 1.1);
+    if (this.hero) this.hero.figure.root.visible = this.mode === "foot" && (Boolean(shot) || this.gazing > 0.3 || this.near > 1.1);
   }
   private lift = 0;
+  private eyeY = 0;
+  private lookY = 0;
   /** How far back the camera can go before it meets something. */
   private clear(look: Vector3, yaw: number, pitch: number, reach: number) {
     for (let i = 1; i <= 8; i++) {
@@ -1343,15 +1536,15 @@ export class Adventure {
       const y = look.y + Math.sin(pitch) * n;
       const x = look.x + Math.sin(yaw) * Math.cos(pitch) * n;
       const z = look.z + Math.cos(yaw) * Math.cos(pitch) * n;
-      if (groundHeight(x, z) + 0.35 > y || this.inside(x, z, y)) return Math.max(0.9, ((i - 1) / 8) * reach);
+      if (height(x, z) + 0.35 > y || this.inside(x, z, y)) return Math.max(0.9, ((i - 1) / 8) * reach);
     }
     return reach;
   }
   private near = 4.6;
   private target = new Vector3();
-  private inside(x: number, z: number, y: number) {
+  private inside(x: number, z: number, y: number, tall = true) {
     const p = { x, z };
-    collide(p, 0.15);
+    collide(p, 0.15, tall);
     return (p.x !== x || p.z !== z) && y < floor(x, z) + 4.5;
   }
 
@@ -1361,15 +1554,19 @@ export class Adventure {
     const kind = shipClass(this.save?.ship ?? "sloop");
     h.mode = this.mode;
     h.hp = Math.round(this.hp);
-    h.stamina = this.stamina;
+    h.stamina = this.hero.stamina;
+    h.lock = this.lock;
+    h.ready = this.time < this.readyUntil;
+    h.climbing = this.hero.climbing();
+    h.capturing = this.capture !== null;
     h.hull = this.hull;
     h.hullMax = kind.hull;
-    h.speed = this.mode === "ship" ? (this.ownShip?.speed ?? 0) : this.speed;
+    h.speed = this.mode === "ship" ? (this.ownShip?.speed ?? 0) : this.hero.speed;
     h.sail = this.sailing.throttle;
     h.reload = { port: clamp((this.sailing.port - this.time) / 3), starboard: clamp((this.sailing.starboard - this.time) / 3) };
     h.x = this.at.x;
     h.z = this.at.z;
-    h.yaw = this.mode === "ship" ? (this.ownShip?.heading ?? 0) : this.yaw;
+    h.yaw = this.mode === "ship" ? (this.ownShip?.heading ?? 0) : this.hero.yaw;
     h.view = this.orbit.yaw + (this.mode === "ship" ? 0 : Math.PI);
     h.dead = this.dead;
     h.cinematic = this.shots.length > 0;
@@ -1384,6 +1581,12 @@ export class Adventure {
     const ships = [...(this.mode === "ship" && this.ownShip ? [this.ownShip] : []), ...[...this.vessels.values()].map((v) => v.ship).sort((a, b) => flat(a.position, this.at) - flat(b.position, this.at))];
     this.ocean.setTrail("trailA", ships[0]?.trail ?? []);
     this.ocean.setTrail("trailB", ships[1]?.trail ?? []);
+    this.land.update(camera.position);
+    const way = camera.getWorldDirection(v1);
+    const l = Math.hypot(way.x, way.z) || 1;
+    this.flora.update(camera.position, delta, false, { x: way.x / l, z: way.z / l, wide: Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect) + Math.abs(way.y) * 0.8 });
+    const { width, height: tall } = renderer.domElement;
+    shared.peek.value.set(width / 2, tall * 0.46, tall * 0.34, this.mode === "foot" && !this.shots.length ? camera.position.distanceTo(this.target) - 0.35 : 0);
     const focus = this.shots.length ? this.target : this.at;
     sky.update(delta, time, v1.set(Math.round(focus.x), focus.y, Math.round(focus.z)));
     this.ocean.update(time, sky, camera.position);
@@ -1395,18 +1598,25 @@ export class Adventure {
   }
 
   debug() {
-    return { calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, x: this.at.x, y: this.at.y, z: this.at.z, mode: this.mode, actors: [...this.actors.keys()].length, others: this.others.length, pace: Math.round(this.pace), scale: this.scale, islands: this.villages.size };
+    return { calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, x: this.at.x, y: this.at.y, z: this.at.z, mode: this.mode, actors: this.people.all.size, others: this.others.length, pace: Math.round(this.pace), scale: this.governor.scale, preset: this.governor.preset, islands: this.villages.size };
   }
   dispose() {
     this.closed = true;
     cancelAnimationFrame(this.raf);
     this.sound.stop();
     this.cleanup.forEach((off) => off());
-    for (const id of [...this.actors.keys()]) this.dismiss(id);
+    this.capture?.dispose();
+    this.people?.dispose();
+    this.finds?.dispose();
+    this.trail?.dispose();
+    this.foeTrail?.dispose();
     for (const id of [...this.vessels.keys()]) this.scuttle(id);
     this.ownShip?.dispose();
+    this.land?.dispose();
+    this.flora?.dispose();
+    this.surfaces?.dispose();
     this.scene.traverse((o) => (o as { geometry?: { dispose(): void } }).geometry?.dispose());
-    disposeBaked();
+    disposeBodies();
     this.sky?.dispose();
     this.ocean?.dispose();
     this.post?.dispose();

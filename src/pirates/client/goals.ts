@@ -2,7 +2,7 @@
 import type { Save } from "../shared/protocol";
 import { QUEST, type Quest } from "../shared/quests";
 import { lettersFor } from "../shared/vocabulary";
-import { CAMPS, CHESTS, DOCKS, FLOTSAM, flat, nearestIsland, NPCS, THINGS } from "../shared/world";
+import { CAMPS, CHESTS, DOCKS, FINDS, FLOTSAM, flat, nearestIsland, NPCS, THINGS } from "../shared/world";
 
 type Point = { x: number; z: number };
 export interface Goal {
@@ -37,9 +37,13 @@ export function goalOf(id: string, save: Save, me: Point | null, raiders: Point[
   else if (g.type === "sink") spot = near(raiders);
   else if (g.type === "salvage") spot = near(FLOTSAM.filter((f) => !gone.includes(f.id)));
   else if (g.type === "riddles") spot = near(NPCS.filter((n) => n.riddles && !n.shop && n.island <= save.unlocked).map((n) => n.at));
-  if ("island" in g) island = g.island;
+  else if (g.type === "finds") spot = near(FINDS.filter((f) => !save.opened.includes(f.id) && f.island <= save.unlocked && (g.island === undefined || f.island === g.island) && (g.rare ? f.kind === "rare" : f.kind !== "chorus")).map((f) => f.at));
+  if ("island" in g && g.island !== undefined) island = g.island;
   else if (spot) island = nearestIsland(spot);
   // From another island, point to the jetty first and the harbour after that.
   if (spot && me && g.type !== "sink" && g.type !== "salvage" && nearestIsland(me) !== island && flat(me, spot) > 180) spot = DOCKS[island].berth;
   return { quest, text: step.text, n: Math.min(at.n, of), of, spot };
 }
+
+/** Caches whose rare word is known and which are still closed. */
+export const cachesShown = (save: Save) => CHESTS.filter((c) => c.kind === "cache" && save.opened.includes(`find-${c.island}-5`) && !save.opened.includes(c.id));
