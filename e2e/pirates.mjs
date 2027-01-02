@@ -36,14 +36,17 @@ async function sailor(name, viewport = { width: 760, height: 480 }, extra = {}) 
   return page;
 }
 /** Waits for the world, then stops it from drawing every frame: this machine draws in software, a few frames a second. Everything else runs as usual. */
-const playing = async (page) => {
+const playing = async (page, story = false) => {
   await page.waitForFunction(() => window.pirates?.view.value.stage === "playing" && window.pirates?.adventure?.others.length, null, { timeout: 60_000, polling: 250 });
-  await page.evaluate(() => {
+  await page.evaluate((story) => {
     const a = window.pirates.adventure;
     a.paint = a.draw.bind(a);
+    // Only the story's own test sits through the films.
+    if (!story) setInterval(() => a.told_ && a.skip(true), 200);
     let n = 0;
     a.draw = (d) => n++ % 60 === 0 && a.paint(d);
-  });
+  }, story);
+  if (!story) await page.waitForFunction(() => !window.pirates.adventure.hud.cinematic && !window.pirates.adventure.queue_.length, null, { polling: 100 });
 };
 const picture = async (page, name) => {
   await page.evaluate(() => {
@@ -140,7 +143,10 @@ async function win(page, how = "click") {
   };
   await page.waitForSelector(".p-capture.is-ready", { timeout: 20_000 });
   const word = await page.evaluate(() => window.pirates.guess());
-  if (await page.evaluate(() => Boolean(window.pirates.view.value.puzzle.puzzle.options))) await press(page.locator(".p-piece", { hasText: word }).first());
+  if (await page.evaluate(() => Boolean(window.pirates.view.value.puzzle.puzzle.options))) for (let i = 0; i < 4 && !(await page.locator(".p-capture__won").count()); i++) {
+      await press(page.locator(".p-piece", { hasText: word }).first());
+      await page.waitForSelector(".p-capture__won", { timeout: 4000 }).catch(() => {});
+    }
   else if (how === "type") await page.keyboard.type(word, { delay: 90 });
   else
     for (const c of word) {
@@ -158,6 +164,16 @@ const keep = async (page) => {
   await page.locator(".p-capture__won .p-btn").click();
   await page.waitForSelector(".p-capture", { state: "detached" });
 };
+/** Turns the pages of whatever film is running, with the space bar. */
+async function turnPages(a) {
+  // Space turns the page, as a player would.
+  for (let i = 0; i < 40; i++) {
+    await a.waitForTimeout(160);
+    const s = await a.evaluate(() => ({ film: window.pirates.adventure.hud.cinematic, queue: window.pirates.adventure.queue_.length }));
+    if (!s.film && !s.queue) return;
+    await a.keyboard.press("Space");
+  }
+}
 const scenarios = {
   async crew() {
     const a = await sailor("Ann");
@@ -309,6 +325,183 @@ const scenarios = {
       const { violations } = await new AxeBuilder({ page: a }).include(".p-sheet").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
       check(!violations.length, `${name} page passes axe ${violations.map((v) => `${v.id}: ${v.nodes[0].target}`).join("; ")}`);
     }
+    await finish(a);
+  },
+
+  /** The Black Horizon: boarded on foot, searched, chosen about, sailed, anchored; then the rival taken at sea. */
+  async story() {
+    const a = await sailor("Story", { width: 900, height: 560 });
+    await newPirate(a, BASE, "/pirates?test", `Story ${tag}`, "Mei Tanaka");
+    await a.getByRole("button", { name: "Set sail" }).click();
+    await playing(a, true);
+    const save = () => a.evaluate(() => window.pirates.view.value.save);
+    const films = () => turnPages(a);
+    await a.waitForFunction(() => window.pirates.adventure.hud.title?.main === "The Ship That Came Alone");
+    await picture(a, "story-arrival");
+    check(true, "the story opens with the black ship in the bay");
+    await films();
+    const at = (u, v) => a.evaluate(([u, v]) => { const h = window.pirates.adventure.horizon; const p = h.spot(u, v, 2.35); return { x: p.x, z: p.z }; }, [u, v]);
+    const dock = (await a.evaluate(() => window.pirates.docks()))[0];
+    await walk(a, dock.root, 1.5, 20);
+    await walk(a, dock.end, 1, 20, true);
+    await walk(a, await at(1.1, -0.81), 0.8, 20, true);
+    await a.waitForFunction(() => window.pirates.view.value.save.quests.b0.step === 1);
+    check(true, "the gangway leads aboard, on foot");
+    await films();
+    const go = async (path, id) => {
+      for (const [u, v] of path) await walk(a, await at(u, v), 0.7, 15, true);
+      await a.waitForFunction((id) => window.pirates.adventure.hud.prompt?.id === id, id, { timeout: 8000 });
+      await a.waitForTimeout(150);
+      await a.keyboard.press("KeyE");
+      await a.waitForTimeout(350);
+      await films();
+    };
+    await go([[1.9, 1.6], [0.1, 4.2], [0.05, 5.4]], "hz-bell");
+    await go([[0.1, 4], [1.9, 1.6], [1.4, -2], [2.2, -4.3], [2.2, -7.6], [1.3, -9.3]], "hz-log");
+    await go([[0.6, -10.2], [-1, -10]], "hz-lamp");
+    check((await save()).quests.b0.step === 2, "bell, log and lantern are searched with the E key");
+    await walk(a, await at(1.2, -9.2), 0.7, 15, true);
+    for (const [u, v] of [[2.2, -7.6], [2.2, -4.3]]) await walk(a, await at(u, v), 0.7, 15, true);
+    await walk(a, await at(-0.3, -3), 0.6, 15, true);
+    await a.waitForFunction(() => window.pirates.adventure.hud.prompt?.id === "hz-chest");
+    await a.keyboard.press("KeyE");
+    await win(a);
+    await keep(a);
+    await films();
+    check((await save()).quests.b0.step === 3, "the sea chest opens for a word");
+    // Mara, and the first decision.
+    await walk(a, await at(1.1, -0.81), 0.7, 15, true);
+    await walk(a, dock.end, 1, 15, true);
+    await walk(a, dock.root, 1.5, 15, true);
+    await walk(a, await spot(a, "mara"), 2.2);
+    for (let i = 0; i < 8 && (await save()).quests.b0.step === 3; i++) {
+      await a.keyboard.press("KeyE");
+      await a.waitForTimeout(300);
+      for (let k = 0; k < 4; k++) {
+        const next = a.getByRole("button", { name: /^(Go on|I’ll see to it|Farewell)$/ });
+        if (!(await next.count())) break;
+        await next.click();
+        await a.waitForTimeout(150);
+      }
+      await films();
+    }
+    await a.getByRole("heading", { name: "Mara is waiting for an answer" }).waitFor();
+    await picture(a, "story-choice");
+    const { violations } = await new AxeBuilder({ page: a }).include(".p-sheet").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    check(!violations.length, `the decision passes axe ${violations.map((v) => v.id).join()}`);
+    await a.keyboard.press("Escape");
+    check(await a.getByRole("heading", { name: "Mara is waiting for an answer" }).isVisible(), "a decision cannot be closed, only made");
+    await a.getByRole("button", { name: /Show her the log/ }).click();
+    await a.waitForFunction(() => window.pirates.view.value.save.choices.secret === "tell");
+    await films();
+    check((await save()).ship === "horizon", "she is the player's to sail");
+    // To the wheel and out to sea.
+    await walk(a, dock.root, 1.5, 20);
+    await walk(a, dock.end, 1, 15, true);
+    await walk(a, await at(1.1, -0.81), 0.8, 15, true);
+    for (const [u, v] of [[1.4, -2], [2.2, -4.3], [2.2, -7.6]]) await walk(a, await at(u, v), 0.7, 15, true);
+    await walk(a, await at(0.8, -8.4), 0.6, 10, true);
+    await a.waitForFunction(() => window.pirates.adventure.hud.prompt?.id === "hz-wheel");
+    await a.keyboard.press("KeyE");
+    await a.waitForFunction(() => window.pirates.adventure.mode === "ship");
+    await a.keyboard.down("KeyW");
+    await a.waitForFunction(() => window.pirates.view.value.save.quests.b0.step === -1, null, { timeout: 90_000 });
+    await a.keyboard.up("KeyW");
+    check(true, "taking the wheel and sailing out ends the first chapter");
+    await films();
+    await picture(a, "story-sail");
+    await a.keyboard.down("KeyS");
+    await a.waitForFunction(() => window.pirates.adventure.hud.prompt?.id === "anchor", null, { timeout: 40_000 });
+    await a.keyboard.up("KeyS");
+    await a.keyboard.press("KeyE");
+    await a.waitForFunction(() => window.pirates.adventure.mode === "foot" && window.pirates.adventure.at.y > 2);
+    await a.waitForTimeout(400);
+    await picture(a, "story-anchor");
+    check(true, "she drops anchor at sea, and her deck can be walked");
+    await finish(a);
+  },
+
+  /** Chapter three, played from the meeting at sea to the decision on her deck. Needs DATABASE_URL. */
+  async rival() {
+    const { default: pg } = await import("pg");
+    const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+    const a = await sailor("Rival", { width: 900, height: 560 });
+    await newPirate(a, BASE, "/pirates?test", `Story ${tag}`, "Mei Tanaka");
+    await a.getByRole("button", { name: "Set sail" }).click();
+    await playing(a, true);
+    const save = () => a.evaluate(() => window.pirates.view.value.save);
+    const films = () => turnPages(a);
+    // Chapter three: the Red Comma, crippled and boarded.
+    const jump = async (more) => {
+      await a.goto("about:blank");
+      await a.waitForTimeout(600);
+      const { rows } = await db.query("select id from players where name = $1", [`Story ${tag}`]);
+      await db.query("update pirate_saves set save = save || $2::jsonb, room = null where player_id = $1", [rows[0].id, JSON.stringify(more)]);
+      await a.goto(`${BASE}/pirates?test`);
+      await a.getByRole("button", { name: /^Continue/ }).click();
+      await playing(a, true);
+      await films();
+    };
+    const gone = { m0: { step: -1, n: 0 }, b0: { step: -1, n: 0 }, b1: { step: -1, n: 0 } };
+    await jump({ quests: { ...gone, b2: { step: 5, n: 0 } }, unlocked: 1, ship: "horizon", weapon: "vellums-sabre", coat: "bosuns-leather", xp: 1500, items: { rum: 12, "vellums-sabre": 1, "bosuns-leather": 1 }, horizon: { hull: 3, sails: 2, guns: 3 }, crew: ["juno", "teo", "bastian"], at: { x: 60, z: -625, mode: "ship" } });
+    await a.waitForFunction(() => window.pirates.adventure.raiders.some((r) => r.flag === "comma"));
+    const end = Date.now() + 80_000;
+    while (Date.now() < end && !(await a.evaluate(() => window.pirates.adventure.raiders.find((r) => r.flag === "comma")?.lame))) {
+      // Turns her side to the enemy and fires whichever broadside bears.
+      const bear = await a.evaluate(() => { const g = window.pirates.adventure; const r = g.raiders.find((x) => x.flag === "comma"); const to = Math.atan2(r.x - g.at.x, r.z - g.at.z) - g.ownShip.heading; return { s: Math.sin(to), d: Math.hypot(r.x - g.at.x, r.z - g.at.z) }; });
+      if (Math.abs(bear.s) > 0.78 && bear.d < 120) await a.keyboard.press(bear.s > 0 ? "KeyQ" : "KeyR");
+      const key = bear.s > 0 ? "KeyD" : "KeyA";
+      if (Math.abs(bear.s) < 0.85) await a.keyboard.down(key), await a.waitForTimeout(260), await a.keyboard.up(key);
+      else await a.waitForTimeout(260);
+      await films();
+    }
+    check(await a.evaluate(() => Boolean(window.pirates.adventure.raiders.find((r) => r.flag === "comma")?.lame)), "the Red Comma is crippled by gunfire");
+    await picture(a, "story-lame");
+    for (let i = 0; i < 60 && !(await a.evaluate(() => window.pirates.adventure.hud.prompt?.id.startsWith("take:"))); i++) {
+      const to = await a.evaluate(() => { const g = window.pirates.adventure; const r = g.raiders.find((x) => x.flag === "comma"); return { s: Math.sin(Math.atan2(r.x - g.at.x, r.z - g.at.z) - g.ownShip.heading), c: Math.cos(Math.atan2(r.x - g.at.x, r.z - g.at.z) - g.ownShip.heading), d: Math.hypot(r.x - g.at.x, r.z - g.at.z) }; });
+      const key = to.s > 0 ? "KeyA" : "KeyD";
+      if (Math.abs(to.s) > 0.15 || to.c < 0) await a.keyboard.down(key);
+      await a.keyboard[to.d > 60 ? "down" : "up"]("KeyW");
+      if (to.d < 60) await a.keyboard.press("KeyS", { delay: 200 });
+      await a.waitForTimeout(450);
+      await a.keyboard.up(key);
+    }
+    await a.keyboard.up("KeyW");
+    await a.keyboard.down("KeyS");
+    await a.waitForTimeout(2500);
+    await a.keyboard.up("KeyS");
+    await a.waitForFunction(() => window.pirates.adventure.hud.prompt?.id.startsWith("take:"), null, { timeout: 10_000 });
+    for (let i = 0; i < 12 && (await a.evaluate(() => window.pirates.adventure.mode)) === "ship"; i++) await a.keyboard.press("KeyE"), await a.waitForTimeout(900);
+    check((await a.evaluate(() => window.pirates.adventure.mode)) === "foot", "E boards her");
+    await a.waitForTimeout(700);
+    await films();
+    await picture(a, "story-board");
+    const until = Date.now() + 70_000;
+    while (Date.now() < until && (await save()).quests.b2.step === 5) {
+      const n = await a.evaluate(() => { const g = window.pirates.adventure; g.hero.stamina = 100; const f = g.foes.filter((p) => !p.dead).map((p) => p.figure.root.position).sort((p, q) => Math.hypot(p.x - g.at.x, p.z - g.at.z) - Math.hypot(q.x - g.at.x, q.z - g.at.z))[0]; return f ? { x: f.x, z: f.z, d: Math.hypot(f.x - g.at.x, f.z - g.at.z), hp: g.hp, dead: g.dead, wind: g.foes.some((p) => p.act === "wind" && Math.hypot(p.figure.root.position.x - g.at.x, p.figure.root.position.z - g.at.z) < 3.4) } : null; });
+      if (n?.dead) break;
+      if (!n) await a.waitForTimeout(200);
+      else if (n.wind) {
+        // A guard goes up when a blow is coming.
+        await a.evaluate((n) => { const g = window.pirates.adventure; g.orbit.yaw = Math.atan2(n.x - g.at.x, n.z - g.at.z) + Math.PI; }, n);
+        await a.keyboard.down("KeyV");
+        await a.waitForTimeout(420);
+        await a.keyboard.up("KeyV");
+      } else if (n.d > 2.1) await walk(a, n, 1.9, 1.2, true);
+      else {
+        if (n.hp < 80) await a.keyboard.press("Digit1");
+        await a.keyboard.press(Math.random() < 0.35 ? "KeyR" : "KeyF");
+        await a.waitForTimeout(260);
+      }
+      await films();
+    }
+    check((await save()).quests.b2.step === 6, "Captain Thorne is beaten on her own deck");
+    await films();
+    await a.getByRole("button", { name: /Give her back her sword/ }).click();
+    await a.waitForFunction(() => window.pirates.view.value.save.choices.mercy === "spare");
+    await films();
+    check((await save()).quests.b2.step === -1, "mercy closes the chapter");
+    await db.end();
     await finish(a);
   },
 
@@ -564,6 +757,17 @@ const scenarios = {
         if (!lefty) await picture(a, `touch-${w}`);
       }
     await a.evaluate(() => document.querySelector(".p-touch").classList.remove("is-lefty"));
+    // At sea there are other keys, and they have to fit as well.
+    await a.evaluate(() => { const g = window.pirates.adventure; window.pirates.send({ t: "helm", on: true }); g.sailed_ = true; g.setMode("ship", 0); });
+    for (const [w, h] of [[390, 664], [664, 390], [320, 568], [820, 1100]]) {
+      await a.setViewportSize({ width: w, height: h });
+      await a.waitForTimeout(400);
+      const r = await a.evaluate(() => [...document.querySelectorAll(".p-stick, .p-gun, .p-wind, .p-tool, .p-self, .p-mini")].map((e) => ({ c: e.className, r: e.getBoundingClientRect().toJSON() })));
+      const bad = r.flatMap((p, i) => r.slice(i + 1).filter((q) => hit(p, q)).map((q) => `${p.c} / ${q.c}`));
+      check(!bad.length && r.every((b) => b.r.left >= 0 && b.r.right <= w + 0.5 && b.r.bottom <= h + 0.5), `${w}×${h} at sea: nothing overlaps or leaves the screen ${bad.join(", ")}`);
+      await picture(a, `sea-${w}`);
+    }
+    await a.setViewportSize({ width: 390, height: 664 });
     await a.getByRole("button", { name: "Menu and settings" }).tap();
     await a.getByRole("button", { name: /Captain/ }).tap();
     await a.waitForTimeout(500);

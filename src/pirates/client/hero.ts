@@ -3,7 +3,8 @@ import { Vector3 } from "three";
 import { clamp } from "@/voyage/noise";
 import { type Attack, ATTACKS, choose, connects, type Strike } from "../shared/combat";
 import type { Stance } from "../shared/protocol";
-import { collide, ENEMIES, flat, floor as floorOver, groundHeight, NPCS, perch, SWIM_DEPTH, TOWER, towers } from "../shared/world";
+import { collide, ENEMIES, flat, groundHeight, NPCS, perch, SWIM_DEPTH, TOWER, towers } from "../shared/world";
+import { type Deck, deckUnder, footing, keepAboard } from "../shared/ship";
 import { height } from "./field";
 import type { Figure } from "./figure";
 import type { Person } from "./people";
@@ -13,7 +14,11 @@ const SPRINT = 7.1;
 const SWIM = 2.7;
 const GRAVITY = 15.5;
 const turn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
-export const floor = (x: number, z: number) => floorOver(x, z, height(x, z));
+/** The ships that can be walked on just now. One game runs in a page, so one list will do. */
+let decks: Deck[] = [];
+export const setDecks = (list: Deck[]) => void (decks = list);
+export const deckAt = (p: { x: number; z: number }) => deckUnder(decks, p);
+export const floor = (x: number, z: number) => footing(x, z, decks, height(x, z));
 
 export interface Input {
   forward: number;
@@ -376,6 +381,18 @@ export class Hero {
 
   /** Houses, trunks, rocks, villagers and enemies are solid. */
   private walls(p: { x: number; z: number }, w: World) {
+    const deck = deckAt(this.at);
+    if (deck) {
+      const from = { ...p };
+      if (!keepAboard(deck, p)) Object.assign(p, this.dash > 0 || deck.kind !== "moored" ? { x: this.at.x, z: this.at.z } : from);
+      for (const f of w.foes) {
+        const o = f.figure.root.position;
+        const min = 0.72 * ENEMIES[f.foe!.kind].scale;
+        const d = flat(p, o);
+        if (this.dash <= 0 && d < min && d > 1e-3) Object.assign(p, { x: o.x + ((p.x - o.x) / d) * min, z: o.z + ((p.z - o.z) / d) * min });
+      }
+      return;
+    }
     const lookout = perch(this.at.x, this.at.z, this.at.y);
     if (lookout === null) collide(p, 0.34);
     else {

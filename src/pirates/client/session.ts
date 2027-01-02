@@ -37,6 +37,10 @@ export interface View {
   room: RoomInfo | null;
   save: Save | null;
   puzzle: { puzzle: Puzzle; ends: number; state: "open" | "wrong" | "missed" | "right"; answer?: string; lesson?: Lesson; /** Letters of a chorus that are in place. */ placed: number[]; refused?: { n: number } } | null;
+  /** A decision that has to be made before the story goes on. */
+  choice: string | null;
+  /** What is open aboard the ship. */
+  station: "refit" | "crew" | "log" | null;
   speech: { npc: string; lines: string[]; quest: boolean } | null;
   shop: string | null;
   letter: string | null;
@@ -63,7 +67,7 @@ class Store<T> {
 export const useStore = <T,>(s: Store<T>): T => useSyncExternalStore(s.subscribe, s.get, s.get);
 
 const EMPTY: View = {
-  stage: "loading", load: { done: 0, what: "Hailing the harbour" }, link: "connecting", delay: 0, why: "", room: null, save: null, puzzle: null, speech: null, shop: null, letter: null, slain: null, victory: false, toasts: [], banner: null, chat: [],
+  stage: "loading", load: { done: 0, what: "Hailing the harbour" }, link: "connecting", delay: 0, why: "", room: null, save: null, puzzle: null, choice: null, station: null, speech: null, shop: null, letter: null, slain: null, victory: false, toasts: [], banner: null, chat: [],
 };
 /** "Page of the Lexicon, 40 coins" */
 export function rewardText(r: Reward): string {
@@ -84,6 +88,7 @@ export class Session {
   private banners: Banner[] = [];
   private timers = new Set<number>();
   private building = false;
+  private waiting: ToClient[] = [];
   private closed = false;
 
   constructor(
@@ -141,6 +146,7 @@ export class Session {
       if (this.first !== null) this.send({ t: "passage", island: this.first });
       const fresh = save!.xp === 0 && save!.quests.m0?.step === 0;
       if (fresh && !this.settings.still) a.prologue(() => {});
+      for (const m of this.waiting.splice(0)) a.receive(m);
     } catch (error) {
       console.warn("The world could not be drawn.", error);
       if (!this.closed) this.view.set({ stage: "failed" });
@@ -203,6 +209,12 @@ export class Session {
         }
         break;
       }
+      case "choice":
+        view.set({ choice: m.id });
+        break;
+      case "station":
+        view.set({ station: m.id === "hz-bench" ? "refit" : m.id === "hz-log" || m.id === "hz-chart" ? "log" : "crew" });
+        break;
       case "speech":
         view.set({ speech: { npc: m.npc, lines: m.lines, quest: m.quest } });
         break;
@@ -240,6 +252,8 @@ export class Session {
         view.set({ chat: [...view.value.chat.slice(-39), { id: ++this.n, from: m.from, text: m.text, system: m.system }] });
         break;
     }
+    // What the story has to show waits until there is a world to show it in.
+    if (this.building && m.t === "scene") this.waiting.push(m);
     if (!this.building) this.adventure?.receive(m);
   }
   toast(kind: Toast["kind"], title: string, text?: string) {
@@ -288,10 +302,16 @@ export class Session {
     if (s?.quest) this.send({ t: "say-next", npc: s.npc });
     this.view.set({ speech: null });
   }
+  choose(option: string) {
+    const id = this.view.value.choice;
+    if (!id) return;
+    this.view.set({ choice: null });
+    this.send({ t: "choose", id, option });
+  }
   openShop(npc: string) {
     this.view.set({ speech: null, shop: npc });
   }
-  close(what: "shop" | "letter" | "victory") {
+  close(what: "shop" | "letter" | "victory" | "station") {
     this.view.set({ [what]: what === "victory" ? false : null });
   }
   leave() {

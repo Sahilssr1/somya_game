@@ -295,6 +295,14 @@ export function buildVillage(island: number, old: Materials, timber: Timber): Vi
       holder.add(flame);
       view.flame = flame;
       view.lit = new Vector3(t.at.x + 0.6, t.at.y + 2.35, t.at.z);
+    } else if (t.kind === "map") {
+      // A scrap of chart under glass, on a stump of old column.
+      p.add(m.stone, new CylinderGeometry(0.34, 0.42, 0.95, 10), 0, 0.42, 0);
+      p.add(m.gold, new CylinderGeometry(0.33, 0.33, 0.04, 20), 0, 0.91, 0);
+      p.add(m.linen, new PlaneGeometry(0.34, 0.24).rotateX(-1.2), 0, 1.04, 0);
+      const dome = new Mesh(new SphereGeometry(0.26, 20, 12, 0, 6.3, 0, 1.6), new MeshBasicMaterial({ color: 0xbfe9e2, transparent: true, opacity: 0.22, depthWrite: false }));
+      dome.position.set(0, 0.93, 0);
+      holder.add(dome);
     } else if (t.kind === "bottle") {
       p.add(m.coatGreen, new CapsuleGeometry(0.07, 0.2, 5, 12).rotateZ(1.35), 0, 0.08, 0);
       p.add(m.coatGreen, new CylinderGeometry(0.025, 0.035, 0.13, 8).rotateZ(1.35), 0.2, 0.12, 0);

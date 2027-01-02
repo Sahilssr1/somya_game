@@ -853,6 +853,11 @@ export class Room {
       Object.assign(s, { mode: "foot", stance: "idle", x: dock.end.x, z: dock.end.z, y: this.floor(dock.end.x, dock.end.z), yaw: dock.yaw + Math.PI, speed: 0 });
       this.progress(m, (g) => (g.type === "visit" && g.island === dock.island ? 1 : 0));
       this.offer(m, dock.island);
+      // The first sight of an island is worth a look.
+      if (dock.island && !m.save.found.includes(`seen-${dock.island}`)) {
+        m.save.found.push(`seen-${dock.island}`);
+        m.send({ t: "scene", id: `land-${dock.island}` });
+      }
     } else return;
     m.slack = 7;
     m.send({ t: "fix", x: s.x, y: s.y, z: s.z });

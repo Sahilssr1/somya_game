@@ -4,7 +4,7 @@ import type { Materials } from "@/voyage/materials";
 import { ATTACKS, FOE_ATTACKS, type FoeBlow, type Strike } from "../shared/combat";
 import type { EnemyState, PlayerState } from "../shared/protocol";
 import { ENEMIES, flat, perch } from "../shared/world";
-import { height } from "./field";
+import { floor as floorOf } from "./hero";
 import { Figure } from "./figure";
 import { FOES, hero } from "./looks";
 import { Tag } from "./structures";
@@ -55,7 +55,7 @@ export class People {
     figure.root.position.set(at.x, at.y, at.z);
     figure.root.rotation.y = at.yaw;
     figure.shadow(this.shadows);
-    figure.ground = height;
+    figure.ground = floorOf;
     const tag = new Tag(color);
     tag.sprite.position.y = foe ? 2.14 : 2.1;
     figure.root.add(tag.sprite);
@@ -115,7 +115,7 @@ export class People {
     let p = this.all.get(e.id);
     if (!p) {
       if (e.act === "dead") return;
-      const mark = { at: now, x: e.x, y: height(e.x, e.z), z: e.z, yaw: e.yaw };
+      const mark = { at: now, x: e.x, y: floorOf(e.x, e.z), z: e.z, yaw: e.yaw };
       p = this.enter(e.id, e.kind, new Figure(this.m, this.s, FOES[e.kind], type.scale), mark, type.boss ? "#ffb39a" : "#f0c9b6", true);
       p.seq = e.seq ?? 0;
     }
@@ -201,11 +201,11 @@ export class People {
       const [vx, vz] = [(x - r.position.x) / d, (z - r.position.z) / d];
       p.vx += (vx - p.vx) * ease;
       p.vz += (vz - p.vz) * ease;
-      const y = p.foe ? height(x, z) : a.y + (b.y - a.y) * Math.min(1, t);
+      const y = p.foe ? floorOf(x, z) : a.y + (b.y - a.y) * Math.min(1, t);
       r.position.x = x;
       r.position.z = z;
       // Feet follow the land, not the last report of it.
-      const floor = p.player && f.mode === "ground" ? (perch(x, z, y) ?? (Math.abs(y - height(x, z)) < 0.9 ? height(x, z) : y)) : y;
+      const floor = p.player && f.mode === "ground" ? (perch(x, z, y) ?? (Math.abs(y - floorOf(x, z)) < 0.9 ? floorOf(x, z) : y)) : y;
       r.position.y += (floor - r.position.y) * (1 - Math.exp(-delta * (f.mode === "air" ? 30 : 18)));
       r.rotation.y += around(r.rotation.y, a.yaw + around(a.yaw, b.yaw) * Math.min(1, t)) * (1 - Math.exp(-delta * 16));
       f.speed = Math.min(8, Math.hypot(p.vx, p.vz));

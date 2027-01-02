@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { DIFFICULTY, TONGUE_IDS, TONGUES, WORDS } from "@/pirates/shared/vocabulary";
 import { MAX_CREW } from "@/pirates/shared/protocol";
+import { CHAPTERS } from "@/pirates/shared/story";
 import { ISLANDS } from "@/pirates/shared/world";
 import { ArrowRight } from "../icons";
 
@@ -25,7 +26,7 @@ export function Adventures() {
         <div className="wrap">
           <div className="pirates-ad__head">
             <h3 id="pirates-title">Pirates of the Lost Words</h3>
-            <p>Thieves have torn the words out of five islands. Walk, sail and fight your way through, and win the words back.</p>
+            <p>A black ship drifts into the bay with nobody aboard. Become her captain, sign on a crew, and win back {WORDS.length} lost words across five islands.</p>
           </div>
           <ul className="pirates-ad__shots">
             <li>
@@ -41,14 +42,14 @@ export function Adventures() {
             <li>
               <Image src="/home/sail.webp" alt="A three-masted ship fires its guns at a raider with red sails" width={1200} height={750} sizes="(max-width: 799px) 92vw, 30vw" />
               <h4>Command a ship</h4>
-              <p>Sail between the islands.</p>
+              <p>Use the wind, and board your enemies.</p>
             </li>
           </ul>
           <div className="pirates-ad__foot">
             <Facts
               rows={[
                 ["Players", `1 to ${MAX_CREW}, in one world`],
-                ["To explore", `${ISLANDS.length} islands`],
+                ["The story", `${CHAPTERS.length} chapters on ${ISLANDS.length} islands`],
                 ["To collect", `${WORDS.length} words, ${DIFFICULTY[0].toLowerCase()} to ${DIFFICULTY[DIFFICULTY.length - 1].toLowerCase()}`],
                 ["You learn", list(TONGUE_IDS.map((t) => TONGUES[t].name)).replace(" and ", " or ")],
                 ["Plays on", "Phone, tablet and computer"],

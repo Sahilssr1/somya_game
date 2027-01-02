@@ -56,6 +56,9 @@ passes are flags in `src/three/fx.ts`; `localStorage["lq-fx"] = "none"` shows th
   words in the land, `capture.ts` and `ui/Capture.tsx` the scene in which a word is won (3D pieces with real buttons laid over them).
 - Characters: `body.ts` builds one skinned mesh a person, `figure.ts` moves it, `clips.ts` holds the motions. A blow's clip is stretched so that
   its `impact` meets the moment in `shared/combat.ts`, which both sides use to decide what a blade touches. Keep them together.
+- The Black Horizon: `shared/story.ts` holds the chapters, crew, choices and log; `shared/ship.ts` her deck as a place to walk, her improvements and the
+  wind; `server/voyage.ts` every ship at sea, boarding and anchoring; `client/horizon.ts` her deck and crew; `client/scenes.ts` the films. Whatever can be
+  stood on goes through `footing()`, on both sides. `tests/pirates-story.test.ts` plays all seven chapters on both routes. Lamps are a fixed set: never add a light in play.
 - Scenery: `surfaces.ts` (scans in array textures), `land.ts` (chunks with levels of detail), `flora.ts` (instanced plants). Settings and the
   governor are in `graphics.ts`. `public/pirates/` is made by `scripts/pirate-assets.ts` and `scripts/pirate-land.ts`; run the second again
   whenever `groundHeight` changes (a test compares them). Sources and licences: `public/pirates/CREDITS.md`. No WebAssembly: the CSP forbids it.

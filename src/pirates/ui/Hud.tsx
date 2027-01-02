@@ -105,7 +105,8 @@ export function Hud({ session, view, touch, tracked, onPotion, onShip }: { sessi
   const mates = hud.crew.filter((c) => !c.you);
   if (hud.cinematic)
     return hud.title ? (
-      <div className="p-film" key={hud.title.main}>
+      <div className={`p-film ${hud.title.talk ? "p-film--talk" : ""}`} key={hud.title.main} role="status">
+        {hud.title.who ? <p className="p-film__who">{hud.title.who}</p> : null}
         {hud.title.kicker ? <p className="p-film__kicker">{hud.title.kicker}</p> : null}
         <p className="p-film__main">{hud.title.main}</p>
         {hud.title.line ? <p className="p-film__line">{hud.title.line}</p> : null}
@@ -156,6 +157,19 @@ export function Hud({ session, view, touch, tracked, onPotion, onShip }: { sessi
         ) : null}
       </div>
 
+      {hud.bark ? (
+        <p className="p-bark" key={hud.bark.text} role="status">
+          <b>{hud.bark.who === "thorne" ? "Captain Thorne" : "The Nameless Captain"}</b> {hud.bark.text}
+        </p>
+      ) : null}
+      {hud.rival && !hud.boss ? (
+        <div className="p-boss" role="img" aria-label={`${hud.rival.name}: ${Math.round(hud.rival.hp * 100)}% of her hull`}>
+          <p>{hud.rival.lame ? `${hud.rival.name}, crippled` : hud.rival.name}</p>
+          <i>
+            <b style={{ scale: `${hud.rival.hp} 1` }} />
+          </i>
+        </div>
+      ) : null}
       {hud.boss ? (
         <div className="p-boss" role="img" aria-label={`${hud.boss.name}: ${Math.round(hud.boss.hp * 100)}% health`}>
           <p>{hud.boss.name}</p>
@@ -225,6 +239,15 @@ export function Hud({ session, view, touch, tracked, onPotion, onShip }: { sessi
               </i>
               <span>{Math.round(hud.speed * 1.94)} knots</span>
             </div>
+            {hud.wind ? (
+              <div className={`p-wind ${hud.wind.torn ? "is-torn" : ""}`} role="img" aria-label={hud.wind.torn ? "Sails torn" : `The wind gives ${Math.round(hud.wind.draw * 100)}% of full speed`}>
+                <svg viewBox="-24 -24 48 48" aria-hidden="true">
+                  <circle r="21" />
+                  <path d="M0-16 6 6 0 2-6 6Z" transform={`rotate(${((hud.view - hud.wind.to) * 180) / Math.PI})`} />
+                </svg>
+                <span>{hud.wind.torn ? "Sails torn" : hud.wind.draw > 0.95 ? "Fair wind" : hud.wind.draw > 0.65 ? "Working" : "In the wind"}</span>
+              </div>
+            ) : null}
             <button type="button" className="p-gun" disabled={hud.reload.starboard > 0} onClick={() => onShip("starboard")} aria-label="Fire the starboard guns">
               <Cannon size={26} />
               <span>{touch ? "Starboard" : "R starboard"}</span>

@@ -222,6 +222,18 @@ html.has-voyage { overflow: hidden; }
 .p-bars::after { bottom: 0; transform: translateY(100%); }
 .is-film .p-bars::before, .is-film .p-bars::after { transform: none; }
 .p-film { position: absolute; left: 50%; bottom: calc(10.5vh + 1.5rem); translate: -50% 0; width: min(100% - 2.5rem, 52rem); text-align: center; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.6); text-wrap: balance; pointer-events: none; animation: p-rise 1.1s 0.35s var(--out) backwards; }
+.p-film--talk { width: min(100% - 2.5rem, 44rem); bottom: calc(10.5vh + 1rem); animation: p-rise 0.5s var(--out) backwards; }
+.p-film--talk .p-film__main { font-size: clamp(1.25rem, 2.3vw, 1.75rem); line-height: 1.34; text-wrap: pretty; }
+.p-film__who { margin-bottom: 0.2rem !important; color: var(--brass); font-size: 1.1875rem; }
+.p-bark { position: absolute; left: 50%; top: 20%; translate: -50% 0; width: min(36rem, 86vw); text-align: center; font-size: 1.3125rem; line-height: 1.35; font-style: italic; text-shadow: 0 1px 8px #000, 0 0 20px rgba(0, 0, 0, 0.7); animation: p-rise 0.4s var(--out); pointer-events: none; }
+.p-bark b { display: block; color: var(--brass); font-weight: 400; font-style: normal; font-size: 1.0625rem; }
+.is-sailing .p-toasts { bottom: calc(6.6rem + env(safe-area-inset-bottom)); }
+.is-sailing ~ .p-hint { bottom: calc(6.2rem + env(safe-area-inset-bottom)); }
+.p-wind { display: grid; justify-items: center; gap: 0.2rem; width: 5.4rem; color: var(--foam); font-size: 1rem; line-height: 1; text-shadow: 0 1px 4px #000; }
+.p-wind svg { width: 3.2rem; height: 3.2rem; overflow: visible; }
+.p-wind circle { fill: rgba(11, 22, 27, 0.7); stroke: rgba(216, 169, 74, 0.7); stroke-width: 1.5; }
+.p-wind path { fill: #e9f0ec; }
+.p-wind.is-torn { color: #ffb39a; }
 .p-film__kicker { color: var(--brass); font-size: 1.25rem; }
 .p-film__main { font-size: clamp(1.75rem, 4.2vw, 3.1rem); line-height: 1.12; }
 .p-film__line { font: italic 400 clamp(1.125rem, 2vw, 1.5rem)/1.35 var(--fell); }
@@ -359,6 +371,22 @@ html.has-voyage { overflow: hidden; }
 .p-whisper { position: absolute; left: 50%; bottom: 24%; translate: -50% 0; display: flex; align-items: center; gap: 0.5rem; color: #f6dfa5; font-style: italic; text-shadow: 0 1px 8px #000, 0 0 18px rgba(255, 180, 70, 0.5); white-space: nowrap; pointer-events: none; }
 .p-cache { fill: #8fd8ff; stroke: #0b161b; stroke-width: 1.5; }
 
+/* ---- Decisions, and life aboard ---- */
+.p-choices-big { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 0.9rem; margin-top: 1.3rem; }
+.p-choices-big button { display: grid; align-content: start; gap: 0.5rem; padding: 1.1rem 1.2rem 1.2rem; border: 0; border-radius: 3px; background: rgba(255, 250, 232, 0.5); box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); font: 400 1.0625rem/1.4 var(--fell); text-align: left; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.p-choices-big b { font-size: 1.5rem; font-weight: 400; line-height: 1.15; }
+@media (hover: hover) { .p-choices-big button:hover { background: var(--ink); color: #f3e3ba; } }
+.p-refit li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.3rem 1rem; padding: 0.9rem 0; border-bottom: 1px solid rgba(35, 23, 13, 0.25); }
+.p-refit h4 { font-size: 1.375rem; }
+.p-refit .p-steps { display: flex; gap: 0.3rem; margin-top: 0.4rem; }
+.p-refit .p-steps i { width: 1.9rem; height: 0.4rem; background: rgba(35, 23, 13, 0.2); }
+.p-refit .p-steps .is-on { background: var(--blood); }
+.p-hands li { display: grid; gap: 0.1rem; padding: 0.8rem 0; border-bottom: 1px solid rgba(35, 23, 13, 0.25); }
+.p-hands h4 { font-size: 1.375rem; }
+.p-hands .is-away { color: var(--ink-2); font-style: italic; }
+.p-log { display: grid; gap: 1.3rem; }
+.p-log blockquote { margin: 0; padding-left: 1.1rem; border-left: 3px solid var(--blood); font-size: 1.1875rem; line-height: 1.45; }
+
 /* ---- Touch: thumbs at the edges, everything else out of their way ---- */
 .p-touch { --s: var(--size, 1); --edge: 1.1rem; }
 .p-touch > * { pointer-events: auto; }
@@ -411,6 +439,7 @@ html.has-voyage { overflow: hidden; }
   .p-table-plain { font-size: 1rem; }
 }
 @media (max-width: 599px) and (min-height: 481px) {
+  .is-touch .is-sailing .p-prompt { bottom: calc(21.5rem + env(safe-area-inset-bottom)); max-width: 72vw; }
   .is-touch .p-hud:not(.is-sailing) .p-belt { left: calc(1.1rem + env(safe-area-inset-left)); bottom: calc(1.3rem + env(safe-area-inset-bottom) + 9rem * var(--s, 1)); translate: 0 0; flex-direction: row; }
   .is-touch .p-chat { bottom: calc(15.5rem + env(safe-area-inset-bottom)); }
 }

@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import type { Session, View } from "../client/session";
 import { SHIPS, shopStock } from "../shared/items";
 import type { Save } from "../shared/protocol";
+import { shipOf } from "../shared/ship";
+import { HAND } from "../shared/story";
 import { NPCS } from "../shared/world";
 import { effect, ItemIcon } from "./Book";
 import { Anchor, Coin, Shop as ShopIcon, Tick } from "./icons";
@@ -10,11 +12,12 @@ import { Sheet } from "./Sheet";
 
 export function SpeechSheet({ session, speech }: { session: Session; speech: NonNullable<View["speech"]> }) {
   const npc = NPCS.find((n) => n.id === speech.npc)!;
+  const hand = HAND.get(speech.npc);
   const [n, setN] = useState(0);
   const last = n >= speech.lines.length - 1;
   return (
     <Sheet title={npc.name} onClose={() => session.closeSpeech()} kind="p-speech">
-      <p className="p-kind">{npc.role}</p>
+      <p className="p-kind">{hand?.role ?? npc.role}</p>
       <p className="p-says" key={n} aria-live="polite">
         {speech.lines[n]}
       </p>
@@ -42,7 +45,7 @@ export function ShopSheet({ session, npc: id, save, hull }: { session: Session; 
   const npc = NPCS.find((n) => n.id === id)!;
   const owned = SHIPS.findIndex((s) => s.id === save.ship);
   const ships = SHIPS.filter((s, n) => n > owned && s.tier <= npc.island);
-  const missing = Math.ceil((SHIPS[owned].hull - hull) * 0.4);
+  const missing = Math.ceil((shipOf(save).hull - hull) * (save.choices.secret === "tell" ? 0 : 0.4));
   return (
     <Sheet title={`${npc.name}’s wares`} onClose={() => session.close("shop")} kind="p-shop">
       <p className="p-purse">

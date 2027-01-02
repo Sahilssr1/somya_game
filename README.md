@@ -78,6 +78,8 @@ What to know before changing or promoting it:
 - If a server dies, another takes its rooms over within about 12 seconds. Enemies start afresh; players lose at most a few steps.
 - Movement is worked out in the browser and checked on the server for speed, depth and height, not for walls. Fights, puzzles,
   loot, trade and quests happen only on the server.
+- The story is The Curse of the Forgotten Ship: seven chapters, four decisions and two endings around The Black Horizon, woven through the five islands.
+  Other ships are crippled with guns, then boarded. There are 170 words in each language; what hidden places do not hold comes from locks, crates and strongboxes.
 - The word list ships with the page, because the book of words shows it. Somebody determined could look answers up.
 - Ground, bark, wood, cloth and metal are CC0 photo scans, trees are MIT, motions are CC0; `public/pirates/CREDITS.md` lists them all.
   Figures, ships, sounds and music are generated in code. There are no recordings or voices.

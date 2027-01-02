@@ -14,10 +14,11 @@ import { Cog, Crew, Cutlass, Dodge, Heavy, Leap, Quill2, Shield, Target } from "
 import { SettingsForm, Slider, Switch } from "./Settings";
 import { Sheet } from "./Sheet";
 import { CaptureView } from "./Capture";
+import { ChoiceSheet, ShipSheet } from "./Ship";
 import { LetterSheet, ShopSheet, Slain, SpeechSheet, Victory } from "./Talk";
 
 type Open = null | "pause" | "book" | "settings" | "help" | "crew";
-const mainQuest = (save: Save | null) => (save ? (QUESTS.find((q) => q.kind === "main" && save.quests[q.id]?.step >= 0) ?? QUESTS.find((q) => save.quests[q.id]?.step >= 0))?.id : undefined) ?? "m0";
+const mainQuest = (save: Save | null) => (save ? (QUESTS.find((q) => q.kind === "story" && save.quests[q.id]?.step >= 0) ?? QUESTS.find((q) => q.kind === "main" && save.quests[q.id]?.step >= 0) ?? QUESTS.find((q) => save.quests[q.id]?.step >= 0))?.id : undefined) ?? "b0";
 
 export function Play({ code, root, settings, onSettings, first, onLeave }: { code: string; root: RefObject<HTMLElement | null>; settings: Settings; onSettings: (s: Settings) => void; first: number | null; onLeave: (why?: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
@@ -70,7 +71,7 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
   const [talking, setTalking] = useState(false);
   const { on: full, toggle } = useFullscreen(root);
   const tracked = picked && save?.quests[picked]?.step !== undefined && save.quests[picked].step >= 0 ? picked : mainQuest(save);
-  const paper = Boolean(open || view.puzzle || view.speech || view.shop || view.letter || view.victory);
+  const paper = Boolean(open || view.puzzle || view.speech || view.shop || view.letter || view.victory || view.station || (view.choice && !hud?.cinematic));
   const film = hud?.cinematic ?? false;
   const mode = hud?.mode ?? "foot";
   const playing = stage === "playing";
@@ -304,7 +305,7 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
       <Hud session={session} view={view} touch={touch} tracked={tracked} onPotion={potion} onShip={(side) => session.adventure?.fire(side)} />
       {film ? (
         <button type="button" className="p-skip" onClick={() => session.adventure?.skip()}>
-          Skip
+          {hud?.title?.talk ? "Next" : "Skip"}
         </button>
       ) : (
         <>
@@ -334,6 +335,8 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
       {view.puzzle ? <CaptureView key={view.puzzle.puzzle.id} session={session} state={view.puzzle} /> : null}
       {view.speech ? <SpeechSheet key={view.speech.npc} session={session} speech={view.speech} /> : null}
       {view.shop && save ? <ShopSheet session={session} npc={view.shop} save={save} hull={hud?.hull ?? 100} /> : null}
+      {view.choice && !film && !hud?.capturing ? <ChoiceSheet key={view.choice} session={session} id={view.choice} /> : null}
+      {view.station && save && hud ? <ShipSheet session={session} save={save} tab={view.station} hull={hud.hull} /> : null}
       {view.letter ? <LetterSheet session={session} text={view.letter} /> : null}
       {view.victory && save ? <Victory session={session} save={save} /> : null}
       {open === "pause" ? (
@@ -464,6 +467,8 @@ export function Controls() {
     ["Dodge", "Q", "Dodge"],
     ["Speak, open, pick up, board", "E", "Tap the label"],
     ["Drink a tonic or an elixir", "1 and 2", "Tap the flask"],
+    ["At sea: board a crippled ship, drop anchor, land", "E", "Tap the label"],
+    ["At sea: look from the wheel or from afar", "Mouse wheel", "Pinch is not needed; the view follows"],
     ["At sea: sails and rudder", "W S, A D", "Left thumb"],
     ["At sea: fire port or starboard", "Q and R, or the mouse buttons", "Tap a cannon"],
     ["Chart, quests, satchel, words", "M, J, I, K", "Pause, then Captain’s book"],

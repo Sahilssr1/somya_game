@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { lasts, scene, SCENES, type Stage } from "@/pirates/client/scenes";
 import { Room } from "@/pirates/server/room";
 import { ATTACKS } from "@/pirates/shared/combat";
 import { freshSave, type Save, type ToClient, type ToServer } from "@/pirates/shared/protocol";
@@ -222,6 +223,24 @@ describe("the story", () => {
     for (const k of ["meet", "deck", "lame", "half"] as const) for (const w of ["thorne", "vane"] as const) expect(BARKS[w][k].length).toBeGreaterThan(0);
     for (const i of ISLANDS.keys()) expect(CHAPTERS.some((c) => c.island === i), ISLANDS[i].name).toBe(true);
     void TONGUE_IDS;
+  });
+  it("has a film for everything the server asks to be shown", () => {
+    const aim = { x: 0, y: 0, z: 0 } as never;
+    const stage = new Proxy({}, { get: (_, k) => (k === "isle" ? () => [aim, aim] : ["actor", "act", "bell", "weather", "sound"].includes(String(k)) ? () => {} : () => aim) }) as Stage;
+    const asked = [
+      ...CHAPTERS.flatMap((c) => c.steps).flatMap((s) => s.scene ?? []), ...CHOICES.flatMap((c) => c.options.map((o) => `after-${c.id}-${o.id}`)),
+      "found-log", "found-lamp", "found-bell", "signed", "freed", ...[1, 2, 3, 4].flatMap((i) => [`scrap-${i}`, `land-${i}`]),
+    ];
+    for (const id of asked) {
+      const takes = scene(id, stage);
+      expect(takes?.length, id).toBeGreaterThan(0);
+      for (const t of takes!) {
+        expect(Boolean(t.title || t.says), id).toBe(true);
+        expect(lasts(t)).toBeGreaterThan(2);
+      }
+    }
+    expect([...asked].sort()).toEqual([...SCENES].sort());
+    expect(scene("nothing", stage)).toBeNull();
   });
   const play = (route: Record<string, string>) => {
     const c = new Captain({ unlocked: 4, coins: 3000, weapon: "vellums-sabre", items: { rum: 5, "vellums-sabre": 1 }, quests: { m0: { step: -1, n: 0 }, m1: { step: -1, n: 0 }, m2: { step: -1, n: 0 }, m3: { step: -1, n: 0 }, m4: { step: 0, n: 0 } } });

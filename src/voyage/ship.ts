@@ -7,6 +7,13 @@ import type { Materials } from "./materials";
 import type { Ocean } from "./ocean";
 import type { Quality } from "./quality";
 
+/** Another coat of paint. */
+export interface Livery {
+  hull?: Material;
+  sail?: Material;
+  flag?: Material;
+  deck?: Material;
+}
 export const LENGTH = 27;
 export const DECK = 2.35;
 /** Where the helmsman stands, just ahead of the mizzen mast. */
@@ -129,10 +136,26 @@ export class Ship {
   private sinceTrail = 0;
   readonly guns: { port: Vector3[]; starboard: Vector3[] } = { port: [], starboard: [] };
 
-  constructor(m: Materials, q: Quality, enemy: boolean, lit = true) {
+  /** Lies still, for people to walk on. */
+  moored = false;
+  /** Where the wind blows to, against her own course, and how well the sails draw. Without it they are set as they always were. */
+  breeze: { to: number; draw: number } | null = null;
+  moor(x: number, z: number, heading: number) {
+    this.moored = true;
+    this.sinking = 0;
+    this.position.set(x, -0.15, z);
+    this.heading = heading;
+    this.speed = this.throttle = this.rudder = 0;
+    this.trail.length = 0;
+    this.root.rotation.y = heading;
+    this.body.rotation.set(0, 0, 0);
+    this.root.updateMatrixWorld(true);
+  }
+
+  constructor(m: Materials, q: Quality, enemy: boolean, lit = true, livery?: Livery) {
     this.root.add(this.body);
     const parts = new Parts();
-    const wood = enemy ? m.hullBlack : m.hull;
+    const wood = livery?.hull ?? (enemy ? m.hullBlack : m.hull);
     parts.add(wood, loft());
 
     // Wales: thick bands of timber that follow the hull.
@@ -162,7 +185,7 @@ export class Ship {
       g.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
       g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
       g.computeVertexNormals();
-      parts.add(m.deck, g);
+      parts.add(livery?.deck ?? m.deck, g);
     };
     deck(0.24, 0.8, DECK);
     deck(0.002, 0.25, DECK + 1.55);
@@ -244,7 +267,7 @@ export class Ship {
       { z: along(0.47), y: DECK, h: 17.5, yards: [[5.4, 4.6, 5.2], [10.2, 3.7, 4], [14.3, 2.5, 2.7]] },
       { z: along(0.76), y: DECK, h: 15, yards: [[5.1, 4.1, 4.6], [9.6, 3.2, 3.6], [12.9, 2.2, 2.2]] },
     ];
-    const cloth = enemy ? m.sailDark : m.sail;
+    const cloth = livery?.sail ?? (enemy ? m.sailDark : m.sail);
     for (const mast of masts) {
       const foot = new Vector3(0, mast.y - 0.5, mast.z);
       const head = new Vector3(0, mast.y + mast.h, mast.z - mast.h * 0.035);
@@ -341,7 +364,7 @@ export class Ship {
 
     const flag = new PlaneGeometry(2.7, 1.7, 14, 6).translate(1.35, 0, 0);
     this.flagRest = (flag.attributes.position.array as Float32Array).slice();
-    this.flag = new Mesh(flag, m.flag);
+    this.flag = new Mesh(flag, livery?.flag ?? m.flag);
     this.flag.position.set(0, main.y + main.h - 0.6, main.z - 0.6);
     this.flag.rotation.y = Math.PI / 2;
     this.flag.castShadow = true;
@@ -368,6 +391,12 @@ export class Ship {
   }
 
   update(delta: number, time: number, ocean: Ocean, night: number) {
+    if (this.moored) {
+      // Just enough to be alive, and too little for feet to notice.
+      this.body.rotation.z = Math.sin(time * 0.7) * 0.0018;
+      this.root.updateMatrixWorld(true);
+      return this.cloth(delta, time);
+    }
     const target = this.throttle * 12.5;
     this.speed += (target - this.speed) * (1 - Math.exp(-delta * (target > this.speed ? 0.42 : 0.6)));
     // A ship needs way on before the rudder bites.
@@ -395,14 +424,33 @@ export class Ship {
     this.body.rotation.set(this.pitch, 0, this.roll, "YXZ");
     this.root.updateMatrixWorld(true);
     this.wheel.rotation.z += (this.rudder * 2.4 - this.wheel.rotation.z) * (1 - Math.exp(-delta * 3));
-    for (const y of this.yards) y.rotation.y += (this.rudder * -0.28 + 0.16 - y.rotation.y) * (1 - Math.exp(-delta * 0.9));
     this.reload.port = Math.max(0, this.reload.port - delta);
     this.reload.starboard = Math.max(0, this.reload.starboard - delta);
     if (this.lamp) this.lamp.intensity = 6 + night * 46;
 
-    // Sails fill with speed and shiver when slack.
-    const full = 0.45 + Math.min(1, Math.abs(this.throttle)) * 0.75;
-    for (const [n, { mesh, rest, w, h }] of this.sails.entries()) {
+    this.cloth(delta, time);
+    this.sinceTrail += delta;
+    for (const p of this.trail) p.age += delta;
+    const wake = { x: x - s * 6, z: z - c * 6, age: 0, speed: MathUtils.clamp(this.speed / 9, 0, 1) * (1 - drown) };
+    if (this.sinceTrail > 0.75 || !this.trail.length) {
+      this.sinceTrail = 0;
+      this.trail.unshift(wake);
+      if (this.trail.length > 12) this.trail.pop();
+    } else this.trail[0] = wake;
+  }
+  /** Sails fill with speed and shiver when slack; yards are braced round to meet the wind. */
+  private cloth(delta: number, time: number) {
+    const w = this.breeze;
+    const rel = w ? Math.atan2(Math.sin(w.to), Math.cos(w.to)) : 0;
+    const brace = w ? Math.max(-0.62, Math.min(0.62, rel * 0.5)) : this.rudder * -0.28 + 0.16;
+    for (const y of this.yards) y.rotation.y += (brace - y.rotation.y) * (1 - Math.exp(-delta * 0.9));
+    if (w) this.flag.rotation.y = rel - Math.PI / 2;
+    const full = 0.45 + Math.min(1, Math.abs(this.throttle)) * 0.75 * (w ? 0.35 + w.draw * 0.65 : 1);
+    for (const [n, { mesh, rest, yard, w, h }] of this.sails.entries()) {
+      // Lying still, the lowest sail on every mast is hauled up, clear of the heads on deck.
+      const low = yard.position.y < 2.35 + 7.6;
+      const set = this.moored && low ? 0.12 : 1;
+      mesh.scale.y += (set - mesh.scale.y) * (1 - Math.exp(-delta * (this.moored ? 6 : 0.9)));
       const a = mesh.geometry.attributes.position;
       for (let i = 0; i < a.count; i++) {
         const px = rest[i * 3];
@@ -423,18 +471,10 @@ export class Ship {
     }
     f.needsUpdate = true;
     this.flag.geometry.computeVertexNormals();
-
-    this.sinceTrail += delta;
-    for (const p of this.trail) p.age += delta;
-    const wake = { x: x - s * 6, z: z - c * 6, age: 0, speed: MathUtils.clamp(this.speed / 9, 0, 1) * (1 - drown) };
-    if (this.sinceTrail > 0.75 || !this.trail.length) {
-      this.sinceTrail = 0;
-      this.trail.unshift(wake);
-      if (this.trail.length > 12) this.trail.pop();
-    } else this.trail[0] = wake;
   }
 
   place(x: number, z: number, heading: number) {
+    this.moored = false;
     this.position.set(x, this.position.y, z);
     this.heading = heading;
     this.speed = this.throttle = this.rudder = 0;

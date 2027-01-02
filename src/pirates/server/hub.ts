@@ -93,7 +93,7 @@ class Bus {
 }
 
 class Hub {
-  private rooms = new Map<string, { room: Room; ticks: number; renewed: number; away: Map<string, string> }>();
+  private rooms = new Map<string, { room: Room; born: number; ticks: number; renewed: number; away: Map<string, string> }>();
   private seats = new Map<string, Seat>();
   private timer: ReturnType<typeof setInterval> | null = null;
   private bus = new Bus((r) => this.relayed(r));
@@ -251,7 +251,7 @@ class Hub {
           this.writing.set(id, done);
         },
       };
-      this.rooms.set(code, { room: new Room(info, store), ticks: 0, renewed: Date.now(), away: new Map() });
+      this.rooms.set(code, { room: new Room(info, store), born: Date.now(), ticks: 0, renewed: Date.now(), away: new Map() });
       this.run();
       return instance;
     }
@@ -331,7 +331,9 @@ class Hub {
         h.renewed = now;
         void this.renew(code);
       }
-      if (!h.room.members.size) {
+      // A new room is empty until its first player has been read from the database. Closing it then would let another
+      // server open a second one under the same code.
+      if (!h.room.members.size && now - h.born > 10_000) {
         this.rooms.delete(code);
         void db().then((conn) => conn.query("update pirate_rooms set host = null, lease_until = null, active_at = now() where code = $1 and host = $2", [code, instance])).catch(() => {});
       }

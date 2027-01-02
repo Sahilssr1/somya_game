@@ -20,7 +20,11 @@ import { Capture, NEAR } from "./capture";
 import { loadClips } from "./clips";
 import { Figure } from "./figure";
 import { Finds } from "./finds";
-import { floor, Hero, type World } from "./hero";
+import { deckAt, floor, Hero, type World } from "./hero";
+import { Horizon } from "./horizon";
+import { type Aim, lasts, scene, type Stage } from "./scenes";
+import { ashore, type Deck, drive, shipOf, STATIONS, wind } from "../shared/ship";
+import { captainOf, CREW, STILLWATER } from "../shared/story";
 import { BEHIND, People, type Person } from "./people";
 import { Trail } from "./sword";
 import { height, loadSea } from "./field";
@@ -29,7 +33,7 @@ import { asQuality, type Graphics, Governor, LADDER, pixelRatio, type Preset, PR
 import { Land } from "./land";
 import type { Settings } from "./settings";
 import { groundMaterial, loadSurfaces, reclad, type Surfaces } from "./surfaces";
-import { FOLK, hero as lookOf } from "./looks";
+import { FOES, FOLK, hero as lookOf } from "./looks";
 import { buildVillage, flotsam, letterSprite, Tag, type Village, warning } from "./structures";
 
 export interface Prompt {
@@ -58,10 +62,10 @@ export interface Hud {
   boss: { name: string; hp: number } | null;
   dead: boolean;
   cinematic: boolean;
-  title: { kicker?: string; main: string; line?: string } | null;
+  title: { kicker?: string; main: string; line?: string; who?: string; talk?: boolean } | null;
   crew: { id: string; name: string; hp: number; max: number; x: number; z: number; away: boolean; you: boolean; mode: "foot" | "ship" }[];
   foes: { x: number; z: number }[];
-  raiders: { x: number; z: number }[];
+  raiders: { x: number; z: number; flag?: RaiderState["flag"]; lame?: boolean }[];
   /** Held in view, and how it is doing. */
   lock: string | null;
   ready: boolean;
@@ -71,6 +75,13 @@ export interface Hud {
   whisper: number;
   /** At the foot of a watchtower. */
   tower: boolean;
+  /** The wind against the view, how well she takes it, and whether chain shot has torn her sails. */
+  wind: { to: number; draw: number; force: number; torn: boolean } | null;
+  /** Words called across the water. */
+  bark: { who: string; text: string } | null;
+  /** An enemy ship worth watching: her captain, and what is left of her. */
+  rival: { name: string; hp: number; lame: boolean } | null;
+  onDeck: boolean;
 }
 interface Vessel {
   ship: Ship;
@@ -87,6 +98,7 @@ interface Shot {
   cut?: boolean;
   blur?: number;
   focus?: () => number;
+  start?: () => void;
 }
 export interface Keys {
   forward: number;
@@ -161,6 +173,15 @@ export class Adventure {
   private heroLook = -1;
   private ownShip: Ship | null = null;
   private warm = new Group();
+  private horizon!: Horizon;
+  private decks: Deck[] = [];
+  private torn = 0;
+  private barkUntil = 0;
+  private queue_: string[] = [];
+  private actors: { figure: Figure; until: number }[] = [];
+  private forced: WeatherName | null = null;
+  private shipReach = 30;
+  private switchBy = 0;
   private ownShipId = "";
   /** Light from the whole sky, so that shade stays readable on foot. */
   private fill = new HemisphereLight(0xc4d8ee, 0x8a7452, 1);
@@ -225,7 +246,7 @@ export class Adventure {
     });
     host.append(r.domElement);
     this.hud = {
-      started: false, mode: "foot", hp: 100, max: 100, stamina: 100, hull: 100, hullMax: 100, speed: 0, sail: 0, reload: { port: 0, starboard: 0 }, prompt: null, island: 0, x: 0, z: 0, yaw: 0, view: 0, boss: null, dead: false, cinematic: false, title: null, crew: [], foes: [], raiders: [], lock: null, ready: false, climbing: false, capturing: false, whisper: 0, tower: false,
+      started: false, mode: "foot", hp: 100, max: 100, stamina: 100, hull: 100, hullMax: 100, speed: 0, sail: 0, reload: { port: 0, starboard: 0 }, prompt: null, island: 0, x: 0, z: 0, yaw: 0, view: 0, boss: null, dead: false, cinematic: false, title: null, crew: [], foes: [], raiders: [], lock: null, ready: false, climbing: false, capturing: false, whisper: 0, tower: false, wind: null, bark: null, rival: null, onDeck: false,
     };
   }
 
@@ -288,7 +309,7 @@ export class Adventure {
           this.addVillage(i);
         },
       ]),
-      ["Waking the crew", () => this.dress(this.save?.look ?? 0)],
+      ["Waking the crew", () => (this.dress(this.save?.look ?? 0), (this.horizon = new Horizon(this.scene, this.m, this.surfaces, this.timber, this.q)), this.save && this.horizon.berth(this.save, { x: first.x, z: first.z, id: "" }, false, [], [], () => undefined))],
     ];
     for (const [n, [what, run]] of steps.entries()) {
       progress(n / (steps.length + 1), what);
@@ -317,6 +338,10 @@ export class Adventure {
     const ship = new Ship(this.m, this.q, true, false);
     const word = new Capture(this.camera, { id: "", source: "", kind: "lock", tongue: "", title: "", text: "", letters: ["A"], length: 1 }, v1, () => {});
     word.win({ id: "", english: "", text: "A", latin: "A", tongue: "", meaning: "", fresh: false });
+    for (const livery of [this.horizon.colours.comma, this.horizon.colours.silence]) {
+      const other = new Ship(this.m, this.q, false, false, livery);
+      this.warm.add(other.root);
+    }
     this.warm.add(ship.root, word.group, warning(), new Tag("#ffffff").sprite);
     this.warm.visible = false;
     this.warm.position.y = -500;
@@ -495,6 +520,7 @@ export class Adventure {
         this.others = m.players;
         this.enemies = m.enemies;
         this.raiders = m.raiders;
+        this.decks = m.decks;
         this.gone = new Set(m.gone);
         this.meet(m.now);
         break;
@@ -571,7 +597,7 @@ export class Adventure {
         break;
       }
       case "shot": {
-        const from = new Vector3(m.x, height(m.x, m.z) + 1.45, m.z);
+        const from = new Vector3(m.x, floor(m.x, m.z) + 1.45, m.z);
         const way = new Vector3(m.tx - m.x, 0, m.tz - m.z).normalize();
         from.addScaledVector(way, 0.9);
         this.effects.emit("flash", from, 1, way.clone().multiplyScalar(2), 0.4, 0.28);
@@ -594,7 +620,7 @@ export class Adventure {
       }
       case "slam": {
         const mesh = warning();
-        mesh.position.set(m.x, height(m.x, m.z) + 0.15, m.z);
+        mesh.position.set(m.x, floor(m.x, m.z) + 0.15, m.z);
         this.scene.add(mesh);
         const last = Math.max(0.2, m.ms / 1000 - 0.1);
         this.rings.push({ mesh, until: this.time + last, r: m.r, last });
@@ -608,6 +634,22 @@ export class Adventure {
         });
         break;
       }
+      case "scene":
+        this.scene_(m.id);
+        break;
+      case "bark":
+        this.hud.bark = { who: m.who, text: m.text };
+        this.barkUntil = this.time + 3.4 + m.text.length * 0.045;
+        this.push();
+        break;
+      case "torn":
+        this.torn = this.time + m.ms / 1000;
+        this.shake = 0.5;
+        this.sound.creak();
+        break;
+      case "station":
+        if (m.id === "hz-bell") this.horizon.bell(), this.sound.note(4, 0.2), this.sound.note(9, 0.12);
+        break;
       case "boss":
         this.introduce(m.id, m.title, m.line);
         break;
@@ -676,7 +718,7 @@ export class Adventure {
         continue;
       }
       if (p.mode === "ship") {
-        this.vessel(p.id, p.name, p.x, p.z, p.yaw, p.speed, p.hull / shipClass(p.ship).hull, false, shipClass(p.ship).scale);
+        this.vessel(p.id, p.name, p.x, p.z, p.yaw, p.speed, Math.min(1, p.hull / shipClass(p.ship).hull), p.ship === "horizon" ? "horizon" : "plain", shipClass(p.ship).scale);
         this.people.dismiss(p.id);
         continue;
       }
@@ -684,7 +726,8 @@ export class Adventure {
       this.people.mate(p, now, this.time);
     }
     for (const e of this.enemies) this.people.enemy(e, now, this.time, this.at);
-    for (const r of this.raiders) if (r.hp > 0 || this.vessels.has(r.id)) this.vessel(r.id, "Errata raider", r.x, r.z, r.yaw, r.speed, r.hp / r.max, true, 0.95);
+    for (const r of this.raiders) if (r.hp > 0 || this.vessels.has(r.id)) this.vessel(r.id, r.lame ? "Crippled" : { errata: "Errata raider", comma: "The Red Comma", silence: "The Silence", ally: "The Red Comma" }[r.flag], r.x, r.z, r.yaw, r.speed, r.hp / r.max, r.flag, r.flag === "errata" ? 1.05 : 1.25, r.lame);
+    if (this.horizon && this.save) this.horizon.berth(this.save, { x: this.at.x, z: this.at.z, id: this.me }, this.mode === "ship", this.decks, this.raiders, (id) => this.vessels.get(id)?.ship);
   }
   /** A body takes a blow: it gives way at once, in the direction of the cut. */
   private impact(p: Person, from: { x: number; z: number }, heavy: boolean) {
@@ -733,15 +776,20 @@ export class Adventure {
     this.capture.dispose();
     this.capture = null;
     if (!this.dead) this.hero.figure.stop(0.3);
+    const next = this.queue_.shift();
+    if (next) this.scene_(next);
   }
 
-  private vessel(id: string, name: string, x: number, z: number, yaw: number, speed: number, health: number, enemy: boolean, scale: number) {
+  private vessel(id: string, name: string, x: number, z: number, yaw: number, speed: number, health: number, flag: RaiderState["flag"] | "plain" | "horizon", scale: number, lame = false) {
+    const enemy = flag === "errata";
+    const foe = enemy || flag === "comma" || flag === "silence";
     let v = this.vessels.get(id);
     if (!v) {
-      const ship = new Ship(this.m, this.q, enemy, false);
+      const { colours } = this.horizon;
+      const ship = new Ship(this.m, this.q, enemy, false, flag === "comma" || flag === "ally" ? colours.comma : flag === "silence" ? colours.silence : flag === "horizon" ? colours.horizon : undefined);
       ship.root.scale.setScalar(scale);
       ship.place(x, z, yaw);
-      const tag = new Tag(enemy ? "#ffb39a" : "#bfe3ff");
+      const tag = new Tag(foe ? "#ffb39a" : "#bfe3ff");
       tag.sprite.scale.set(13, 3.25, 1);
       tag.sprite.position.y = 25;
       ship.root.add(tag.sprite);
@@ -755,7 +803,8 @@ export class Adventure {
       v.ship.place(x, z, yaw);
     }
     v.to = { x, z, yaw, speed };
-    v.ship.hull = health * 100;
+    v.ship.hull = lame ? 20 : health * 100;
+    if (v.ship.moored && !this.decks.some((d) => d.prize === id)) v.ship.moored = false;
     v.tag.set(name, health);
   }
   private scuttle(id: string) {
@@ -776,7 +825,8 @@ export class Adventure {
     this.orbit.pitch = clamp(this.orbit.pitch + dy * k * (this.look.invert ? -1 : 1), -0.55, 1.25);
   }
   zoom(by: number) {
-    this.orbit.reach = clamp(this.orbit.reach + by, 2.6, 8);
+    if (this.mode === "ship") this.shipReach = clamp(this.shipReach + by * 6, 9, 52);
+    else this.orbit.reach = clamp(this.orbit.reach + by, 2.6, 8);
   }
   private busy() {
     return this.held || this.dead || this.shots.length > 0 || this.capture !== null;
@@ -845,7 +895,7 @@ export class Adventure {
   private happened(event: string, strong: number) {
     const { sound, effects, at } = this;
     const here = new Vector3(at.x, at.y + 0.05, at.z);
-    const land = height(at.x, at.z);
+    const land = floor(at.x, at.z);
     const wet = land < 0.35;
     switch (event) {
       case "swing":
@@ -880,12 +930,15 @@ export class Adventure {
   interact() {
     if (this.busy() || !this.hud.prompt) return;
     const { id } = this.hud.prompt;
-    if (id === "board") this.send({ t: "helm", on: true });
+    if (id === "board" || id === "hz-wheel") this.send(id === "board" ? { t: "helm", on: true } : { t: "use", id });
+    else if (id === "anchor") this.send({ t: "anchor" });
+    else if (id.startsWith("take:")) this.send({ t: "board", id: id.slice(5) });
     else if (id === "land") this.send({ t: "helm", on: false });
     else this.send({ t: "use", id });
     this.sound.tap();
     // The body answers at once, while the server thinks.
-    if (this.mode === "foot" && id !== "board") {
+    if (id === "hz-bell") (this.horizon.bell(), this.sound.note(4, 0.2), this.sound.note(9, 0.12));
+    if (this.mode === "foot" && id !== "board" && id !== "hz-wheel") {
       const f = this.hero.figure;
       if (/^(glyph|bottle|cat)/.test(id)) f.play("pickUp", { seconds: 0.95, legs: true });
       else if (/^dig/.test(id)) f.play("dig", { seconds: 1.4, legs: true });
@@ -899,7 +952,10 @@ export class Adventure {
       }
     }
     // The server answers a boarding with the new position; get ready to switch.
-    if (id === "board" || id === "land") this.switching = id === "board" ? "ship" : "foot";
+    if (["board", "land", "anchor", "hz-wheel"].includes(id) || id.startsWith("take:")) {
+      this.switching = id === "board" || id === "hz-wheel" ? "ship" : "foot";
+      this.switchBy = this.time + 1.6;
+    }
   }
   private flying: { sprite: Sprite; t: number; from: Vector3 }[] = [];
   private switching: "ship" | "foot" | null = null;
@@ -914,9 +970,13 @@ export class Adventure {
     this.switching = null;
     if (mode === "ship") {
       const kind = shipClass(this.save?.ship ?? "sloop");
-      if (!this.ownShip || this.ownShipId !== kind.id) {
+      if (kind.id === "horizon") {
+        if (this.ownShip && this.ownShip !== this.horizon.ship) (this.ownShip.root.removeFromParent(), this.ownShip.dispose());
+        this.ownShip = this.horizon.ship;
+        this.ownShipId = kind.id;
+      } else if (!this.ownShip || this.ownShipId !== kind.id) {
         this.ownShip?.root.removeFromParent();
-        this.ownShip?.dispose();
+        if (this.ownShip !== this.horizon?.ship) this.ownShip?.dispose();
         this.ownShip = new Ship(this.m, this.q, false, false);
         this.ownShip.root.scale.setScalar(kind.scale);
         this.ownShipId = kind.id;
@@ -925,11 +985,16 @@ export class Adventure {
       this.scene.add(this.ownShip.root);
       this.ownShip.place(this.at.x, this.at.z, yaw);
       this.ownShip.throttle = this.sailing.throttle = 0;
-      this.hero.figure.root.visible = false;
+      this.hero.figure.stop(0.1);
+      this.hero.figure.play("interact", { hold: true, to: 0.5, fade: 0.6 });
+      this.hero.figure.ready = 0;
+      this.hero.figure.sheathe(true);
       this.orbit.yaw = yaw;
       this.orbit.pitch = 0.32;
     } else {
-      this.ownShip?.root.removeFromParent();
+      if (this.ownShip !== this.horizon?.ship) this.ownShip?.root.removeFromParent();
+      else if (this.ownShip) this.ownShip.breeze = null;
+      this.hero.figure.stop(0.2);
       this.hero.figure.root.visible = true;
       this.hero.yaw = yaw;
     }
@@ -939,6 +1004,8 @@ export class Adventure {
 
   private onFoot(delta: number) {
     const { hero } = this;
+    hero.figure.ground = floor;
+    this.hud.wind = null;
     this.foes = this.rivals();
     const target = this.lock ? this.people.all.get(this.lock) : undefined;
     if (this.lock && (!target || target.dead || flat(target.figure.root.position, this.at) > 24)) this.lock = null;
@@ -966,13 +1033,21 @@ export class Adventure {
   private steer(delta: number, night: number) {
     const s = this.ownShip;
     if (!s) return;
-    const kind = shipClass(this.save?.ship ?? "sloop");
+    const kind = shipOf(this.save!);
     const free = !this.busy();
+    const w = wind(Date.now() + this.offset);
+    const torn = this.time < this.torn;
+    // A bosun who knows her, and better canvas, find way in any wind.
+    const draw = drive(s.heading, w, (this.save!.crew.includes("juno") ? 1 : 0) + (kind.id === "horizon" ? this.save!.horizon.sails : 0)) * (torn ? 0.55 : 1);
+    s.breeze = { to: w.to - s.heading, draw };
+    this.hud.wind = { to: w.to, draw, force: w.force, torn };
     const want = free ? -this.keys.side : 0;
     s.rudder += (want - s.rudder) * (1 - Math.exp(-delta * 3.2));
     if (free) this.sailing.throttle = clamp(this.sailing.throttle + this.keys.forward * delta * 0.7);
     // The ship model runs at 12.5 metres a second under full sail; classes differ.
-    s.throttle = (this.sailing.throttle * kind.speed) / 12.5;
+    s.throttle = (this.sailing.throttle * kind.speed * draw) / 12.5;
+    // Time stands still at sea while a story is told.
+    if (this.shots.length && this.told_) s.throttle = s.speed = 0;
     const before = { x: s.position.x, z: s.position.z };
     s.update(delta, this.time, this.ocean, night);
     for (const [ahead, side] of [[13, 0], [6, 4], [6, -4], [-10, 0]]) {
@@ -990,6 +1065,14 @@ export class Adventure {
     }
     if (height(s.position.x, s.position.z) > -1.6) Object.assign(s.position, before);
     this.at.copy(s.position);
+    // You stand at the wheel yourself.
+    const f = this.hero.figure;
+    s.toWorld(v1.set(0, 3.9, -8.12), f.root.position);
+    f.root.rotation.y = s.heading;
+    f.ground = () => f.root.position.y;
+    f.mode = "ground";
+    f.speed = 0;
+    f.update(delta, this.time);
     if (s.speed > 4 && Math.random() < delta * s.speed * 2)
       for (const side of [-1, 1]) this.effects.emit("spray", s.toWorld(v1.set(side * 1.1, 0.4, 12.4), new Vector3()), 2, new Vector3(Math.cos(s.heading) * side * 2.6, 1.8 + s.speed * 0.12, -Math.sin(s.heading) * side * 2.6), 1.8, 0.75);
   }
@@ -1038,10 +1121,13 @@ export class Adventure {
     this.shotTime = 0;
     this.after = after ?? null;
     this.hud.title = shots[0].title ?? null;
+    shots[0].start?.();
     this.push();
   }
-  skip() {
+  /** On to the next picture of a story, or out of a film that has no words. */
+  skip(all = false) {
     if (!this.shots.length) return;
+    if (this.told_ && !all && this.shots.length > 1) return void (this.shotTime = this.shots[0].seconds);
     this.shots = [];
     this.cut();
   }
@@ -1053,6 +1139,94 @@ export class Adventure {
     after?.();
     this.push();
   }
+  private told_ = false;
+  /** Plays a scene of the story, now or after the one that is running. */
+  private scene_(id: string) {
+    if (!this.horizon || !this.save || this.shots.length || this.capture) return void this.queue_.push(id);
+    const takes = scene(id, this.stage());
+    if (!takes?.length) return;
+    this.told_ = true;
+    this.film(
+      takes.map((t): Shot => {
+        const to = t.to ?? t.from;
+        return {
+          seconds: lasts(t), cut: t.cut, blur: t.blur, fov: t.fov ?? (t.title ? [42, 36] : [44, 39]), start: t.start,
+          focus: t.blur ? () => this.camera.position.distanceTo(t.from[1]) : undefined,
+          title: t.title ?? (t.says ? { main: t.says, who: t.who ?? "", talk: true } : undefined),
+          view: (k, at, look) => {
+            // With a steady camera the picture is held still and only cuts.
+            const e = this.look.still ? 0.5 : k * k * (3 - 2 * k) * 0.6 + k * 0.4;
+            at.lerpVectors(t.from[0], to[0], e);
+            look.lerpVectors(t.from[1], to[1], e);
+          },
+        };
+      }),
+      () => this.curtain(),
+    );
+  }
+  private curtain() {
+    this.told_ = false;
+    this.forced = null;
+    for (const a of this.actors) a.figure.dispose();
+    this.actors = [];
+    const next = this.queue_.shift();
+    if (next) this.scene_(next);
+  }
+  private stage(): Stage {
+    const h = this.horizon;
+    const off = (root: { position: Vector3; rotation: { y: number } }, right: number, up: number, ahead: number) => {
+      const y = root.rotation.y;
+      return new Vector3(root.position.x + Math.sin(y) * ahead - Math.cos(y) * right, root.position.y + up, root.position.z + Math.cos(y) * ahead + Math.sin(y) * right);
+    };
+    const person = (who: string) => {
+      const hand = h.crew.get(who)?.figure;
+      return hand?.root.visible ? hand : this.folk.find((f) => f.id === who && flat(f.figure.root.position, this.at) < 60)?.figure;
+    };
+    const prize = this.decks.find((d) => d.kind === "prize");
+    const local = (d: Deck, u: number, y: number, v: number) => {
+      const p = ashore(d, u, v);
+      return new Vector3(p.x, y * d.scale - 0.15, p.z);
+    };
+    return {
+      deck: (u, y, v) => h.spot(u, v, y, new Vector3()),
+      me: (right, up, ahead) => off(this.hero.figure.root, right, up, ahead),
+      ship: (flag, u, y, v) => {
+        const r = this.raiders.find((x) => x.flag === flag);
+        const ship = r && this.vessels.get(r.id)?.ship;
+        return ship ? ship.toWorld(v1.set(u, y, v), new Vector3()) : null;
+      },
+      by: (who, right, up, ahead) => {
+        const f = person(who);
+        return f ? off(f.root, right, up, ahead) : null;
+      },
+      prize: (u, y, v) => (prize ? local(prize, u, y, v) : null),
+      actor: (kind, on, u, v, face, clip) => {
+        const at = on === "prize" ? (prize ? local(prize, u, 2.35, v) : null) : h.spot(u, v, v < -6.75 ? 3.9 : 2.35, new Vector3());
+        if (!at) return;
+        const figure = new Figure(this.m, this.surfaces, FOES[kind === "captain" ? "thorne" : kind], kind === "vane" ? 1.1 : 1);
+        figure.root.position.copy(at);
+        figure.root.rotation.y = (on === "prize" ? prize!.yaw : h.ship.heading) + face;
+        figure.ground = () => at.y;
+        figure.ready = 0;
+        figure.sheathe(true);
+        if (clip) figure.play(clip.name, { hold: clip.hold, to: clip.to, legs: true, fade: 0.02 });
+        this.scene.add(figure.root);
+        this.actors.push({ figure, until: 0 });
+      },
+      act: (who, clip) => person(who)?.play(clip, { fade: 0.35 }),
+      isle: (n, angle, far, high): Aim => {
+        const i = ISLANDS[n];
+        const d = DOCKS[n];
+        const a = d.yaw + angle;
+        const r = i.radius * far;
+        return [new Vector3(i.x + Math.sin(a) * r, high, i.z + Math.cos(a) * r), new Vector3(i.x, 13, i.z)];
+      },
+      bell: () => (h.bell(), this.sound.note(4, 0.2), this.sound.note(9, 0.12)),
+      weather: (name) => (this.forced = name),
+      sound: (kind) => ({ chime: () => this.sound.chime(true), fanfare: () => this.sound.fanfare(), thunder: () => this.sound.thunder(400), creak: () => this.sound.creak(), whisper: () => this.sound.whisper(0.9) })[kind](),
+    };
+  }
+
   /** The opening, played once for a new pirate. */
   prologue(after: () => void) {
     const i = ISLANDS[0];
@@ -1077,10 +1251,10 @@ export class Adventure {
     this.star = id;
     this.film([
       {
-        seconds: 4.6, cut: true, fov: [42, 34], blur: 0.6, focus: () => this.camera.position.distanceTo(v2.set(at0.x, height(at0.x, at0.z) + 1.5, at0.z)), title: { main: title, line },
+        seconds: 4.6, cut: true, fov: [42, 34], blur: 0.6, focus: () => this.camera.position.distanceTo(v2.set(at0.x, floor(at0.x, at0.z) + 1.5, at0.z)), title: { main: title, line },
         view: (t, at, look) => {
           const a = this.people.all.get(id)?.figure.root;
-          const y = height(at0.x, at0.z);
+          const y = floor(at0.x, at0.z);
           const face = (a?.rotation.y ?? at0.yaw) + 0.45 - t * 0.35;
           at.set(at0.x + Math.sin(face) * (4.4 - t * 1.3) * scale, y + 0.7 * scale + t * 0.7, at0.z + Math.cos(face) * (4.4 - t * 1.3) * scale);
           look.set(at0.x, y + 1.45 * scale, at0.z);
@@ -1177,6 +1351,8 @@ export class Adventure {
   }
 
   private weatherNow(island: number): WeatherName {
+    if (this.forced) return this.forced;
+    if (this.raiders.some((x) => x.flag === "silence" && flat(x, this.at) < 420) || (this.save?.quests.b6?.step === 2 && flat(STILLWATER, this.at) < 260)) return this.save?.quests.b6 ? "storm" : "mist";
     if (island === 3) return "moonlit";
     if (island === 4 && !this.save?.won) return "storm";
     const t = timeOfDay(Date.now() + this.offset);
@@ -1200,11 +1376,22 @@ export class Adventure {
     const weather = this.weatherNow(island);
     if (weather !== this.weather) {
       this.weather = weather;
-      this.sky.set(weather, 24);
+      this.sky.set(weather, this.forced ? 2.5 : this.raiders.some((x) => x.flag === "silence") ? 8 : 24);
     }
     if (this.switching) this.trySwitch();
     if (this.mode === "ship") this.steer(delta, night);
     else this.onFoot(delta);
+    if (this.horizon && this.save) {
+      const film = this.shots.length > 0;
+      this.horizon.update(delta, time, this.ocean, night, this.save, this.at, this.camera.position, this.mode === "ship", film);
+      for (const a of this.actors) a.figure.update(delta, time);
+      // The Silence brings her own weather.
+      for (const x of this.raiders) if (x.flag === "silence" && Math.random() < delta * 9) this.effects.emit("mist", new Vector3(x.x + (Math.random() - 0.5) * 22, 1 + Math.random() * 3, x.z + (Math.random() - 0.5) * 30), 1, new Vector3(0, 0.3, 0), 2, 1.5);
+      if (this.hud.bark && time > this.barkUntil) this.hud.bark = null;
+      const rival = this.raiders.find((x) => (x.flag === "comma" || x.flag === "silence") && x.hp > 0 && flat(x, this.at) < 340 && !this.decks.some((d) => d.prize === x.id));
+      this.hud.rival = rival && this.mode === "ship" ? { name: rival.flag === "comma" ? "The Red Comma" : "The Silence", hp: rival.hp / rival.max, lame: Boolean(rival.lame) } : null;
+      if (!film && !this.capture && this.queue_.length) this.scene_(this.queue_.shift()!);
+    }
     this.trail.update(this.hero.figure, this.hero.cutting && this.mode === "foot", delta);
     
     this.fill.intensity = lerp(1.35, 0.42, night);
@@ -1227,8 +1414,12 @@ export class Adventure {
       const { ship: s, to } = v;
       s.speed = to.speed;
       s.throttle = clamp(to.speed / 12.5);
+      const w = wind(Date.now() + this.offset);
+      s.breeze = { to: w.to - s.heading, draw: 0.9 };
       s.update(delta, time, this.ocean, night);
-      if (!v.sinking) {
+      if (s.moored) {
+        // held for boarding
+      } else if (!v.sinking) {
         const k = 1 - Math.exp(-delta * 4);
         s.position.x += (to.x - s.position.x) * k;
         s.position.z += (to.z - s.position.z) * k;
@@ -1241,7 +1432,7 @@ export class Adventure {
       const { figure, id, tag } = f;
       const n = NPCS.find((n) => n.id === id)!;
       const d = flat(n.at, this.at);
-      figure.root.visible = d < 90;
+      figure.root.visible = d < 90 && !(n.recruit && this.save?.crew.includes(id));
       tag.sprite.visible = !this.shots.length && !this.capture;
       if (!figure.root.visible) continue;
       // They look up when you come near, and turn to you when you stay.
@@ -1406,7 +1597,7 @@ export class Adventure {
 
   private tellServer() {
     const now = performance.now();
-    if (now - this.sentAt < (this.hero.fighting || this.hero.figure.guarding ? 66 : 100) || this.dead || this.switching || !this.me) return;
+    if (now - this.sentAt < (this.hero.fighting || this.hero.figure.guarding ? 66 : 100) || this.dead || (this.switching && this.time < this.switchBy) || !this.me) return;
     this.sentAt = now;
     if (this.mode === "ship" && this.ownShip) {
       this.send({ t: "move", x: this.at.x, y: 0, z: this.at.z, yaw: this.ownShip.heading, stance: "sail", speed: this.ownShip.speed });
@@ -1430,13 +1621,27 @@ export class Adventure {
     };
     if (this.mode === "ship") {
       for (const f of FLOTSAM) if (!this.gone.has(f.id)) offer(f.id, "Haul in", "drifting crate", f, 16);
+      const near = this.raiders.filter((x) => x.hp > 0 && flat(x, this.at) < 130);
+      for (const x of near) if (x.lame && flat(x, this.at) < 44) offer(`take:${x.id}`, "Board", x.flag === "errata" ? "the crippled ship" : x.flag === "comma" ? "the Red Comma" : "The Silence", { x: this.at.x, z: this.at.z }, 1);
+      if (save.ship === "horizon" && (this.ownShip?.speed ?? 9) < 3 && !near.some((x) => !x.lame && x.flag !== "ally")) offer("anchor", "Drop anchor", "and walk the deck", { x: this.at.x + 55, z: this.at.z }, 60);
       for (const d of DOCKS) offer("land", d.island > save.unlocked ? "Try to land at" : "Land at", ISLANDS[d.island].name, d.berth, 46);
     } else {
-      for (const n of NPCS) offer(n.id, "Speak to", n.name, n.at, 3.2);
+      const deck = deckAt(this.at);
+      this.hud.onDeck = Boolean(deck);
+      if (deck && this.at.y > 1.9) {
+        if (deck.kind === "prize") {
+          if (deck.clear) offer("strongbox", "Break open", "the strongbox", ashore(deck, 0, -5), 3.2);
+          offer("board", deck.clear ? "Cast off and return to" : "Break away, back to", shipClass(save.ship).name, { x: this.at.x, z: this.at.z + (deck.clear ? 2.9 : 2.95) }, deck.clear || !this.foes.some((f) => flat(f.figure.root.position, this.at) < 5) ? 3.1 : 0);
+        } else {
+          for (const t of STATIONS) if (captainOf(save) || ["hz-log", "hz-lamp", "hz-bell", "hz-chest", "hz-wheel"].includes(t.id)) offer(t.id, t.verb, t.name, ashore(deck, t.u, t.v), t.id === "hz-wheel" ? 1.9 : 2.6);
+          for (const h of CREW) if (save.crew.includes(h.id)) offer(`hand-${h.id}`, "Speak to", h.name, ashore(deck, h.u, h.v), 2.3);
+        }
+      }
+      for (const n of NPCS) if (!(n.recruit && save.crew.includes(n.id))) offer(n.id, "Speak to", n.name, n.at, 3.2);
       for (const t of THINGS) {
         if (t.kind === "plate" || (t.kind === "glyph" && !this.letters.has(t.id)) || save.found.includes(t.id)) continue;
         if (save.opened.includes(t.id) && t.kind !== "shrine") continue;
-        offer(t.id, { glyph: "Take", stone: "Read", lantern: "Light", bottle: "Open", shrine: "Use", cat: "Greet" }[t.kind], { glyph: `the letter ${this.letters.get(t.id)?.name}`, stone: "the cipher stone", lantern: "the lantern", bottle: "the bottle", shrine: "the word shrine", cat: "the small black cat" }[t.kind], t.at, 2.7);
+        offer(t.id, { glyph: "Take", stone: "Read", lantern: "Light", bottle: "Open", shrine: "Use", cat: "Greet", map: "Take" }[t.kind], { glyph: `the letter ${this.letters.get(t.id)?.name}`, stone: "the cipher stone", lantern: "the lantern", bottle: "the bottle", shrine: "the word shrine", cat: "the small black cat", map: "the scrap of chart" }[t.kind], t.at, 2.7);
       }
       for (const f of this.finds.waiting()) {
         if (Math.abs(this.at.y - Math.max(f.at.y, height(f.at.x, f.at.z))) > 2.4) continue;
@@ -1444,7 +1649,7 @@ export class Adventure {
       }
       for (const t of towers) if (this.at.y < t.at.y + 2 && flat(t.at, this.at) < 4) this.hud.tower = true;
       for (const c of CHESTS) if (!save.opened.includes(c.id) && (c.kind !== "cache" || save.opened.includes(`find-${c.island}-5`))) offer(c.id, c.kind === "dig" ? "Dig" : "Open", { lock: "the word-locked chest", grand: "the great chest", dig: "at the crossed driftwood", vault: "the temple vault", cache: "the hidden cache" }[c.kind], c.at, 3);
-      for (const d of DOCKS) offer("board", "Board", shipClass(save.ship).name, d.end, 4.5);
+      for (const d of DOCKS) offer("board", save.ship === "horizon" ? "Cast off in" : "Board", shipClass(save.ship).name, d.end, save.ship === "horizon" || deck ? 2.2 : 4.5);
     }
     this.hud.prompt = best ? { id: (best as Prompt).id, verb: (best as Prompt).verb, name: (best as Prompt).name } : null;
   }
@@ -1472,6 +1677,7 @@ export class Adventure {
         this.shots.shift();
         this.shotTime = 0;
         this.hud.title = this.shots[0]?.title ?? null;
+        this.shots[0]?.start?.();
         if (!this.shots.length) this.cut();
         else this.push();
       }
@@ -1487,9 +1693,15 @@ export class Adventure {
         const k = shipClass(this.save?.ship ?? "sloop").scale;
         // Astern the camera drifts back behind the ship unless it is being moved.
         const a = yaw + Math.PI;
-        const reach = 33 * k + this.ownShip.speed * 0.4;
-        at.set(this.at.x + Math.sin(a) * Math.cos(pitch) * reach, 4 + Math.sin(pitch) * reach + 2, this.at.z + Math.cos(a) * Math.cos(pitch) * reach);
-        look.set(this.at.x - Math.sin(a) * 9, 7 * k, this.at.z - Math.cos(a) * 9);
+        const reach = this.shipReach * k + this.ownShip.speed * 0.4;
+        // Close in, the eye sits behind the one at the wheel.
+        const close = clamp((20 - this.shipReach) / 11);
+        at.set(this.at.x + Math.sin(a) * Math.cos(pitch) * reach, lerp(6, 9.2, close) + Math.sin(pitch) * reach * lerp(1, 0.35, close), this.at.z + Math.cos(a) * Math.cos(pitch) * reach);
+        look.set(this.at.x - Math.sin(a) * 9, lerp(7, 7.6, close) * k, this.at.z - Math.cos(a) * 9);
+        // From behind the wheel the mast would be in the way, so the eye stands a step to one side.
+        const aside = close * 3.1;
+        at.x += Math.cos(a) * aside;
+        at.z -= Math.sin(a) * aside;
         this.orbit.yaw += turnTo(this.orbit.yaw, this.ownShip.heading) * (1 - Math.exp(-delta * 0.55)) * Math.min(1, this.ownShip.speed / 5);
         fov = (tall ? 66 : 52) + this.ownShip.speed * 0.4;
         ease = 1 - Math.exp(-delta * 5);
@@ -1532,7 +1744,7 @@ export class Adventure {
         }
       }
     }
-    at.y = Math.max(at.y, this.ocean.height(at.x, at.z) + 0.3, height(at.x, at.z) + 0.3);
+    at.y = Math.max(at.y, this.ocean.height(at.x, at.z) + 0.3, floor(at.x, at.z) + 0.3);
     if (this.snap && !shot) {
       ease = 1;
       this.snap = false;
@@ -1586,7 +1798,7 @@ export class Adventure {
     h.climbing = this.hero.climbing();
     h.capturing = this.capture !== null;
     h.hull = this.hull;
-    h.hullMax = kind.hull;
+    h.hullMax = this.save ? shipOf(this.save).hull : kind.hull;
     h.speed = this.mode === "ship" ? (this.ownShip?.speed ?? 0) : this.hero.speed;
     h.sail = this.sailing.throttle;
     h.reload = { port: clamp((this.sailing.port - this.time) / 3), starboard: clamp((this.sailing.starboard - this.time) / 3) };
@@ -1598,7 +1810,7 @@ export class Adventure {
     h.cinematic = this.shots.length > 0;
     h.crew = this.others.map((p) => ({ id: p.id, name: p.name, hp: p.hp, max: p.max, x: p.x, z: p.z, away: Boolean(p.away), you: p.id === this.me, mode: p.mode }));
     h.foes = this.enemies.filter((e) => e.act !== "dead").map((e) => ({ x: e.x, z: e.z }));
-    h.raiders = this.raiders.filter((r) => r.hp > 0).map((r) => ({ x: r.x, z: r.z }));
+    h.raiders = this.raiders.filter((r) => r.hp > 0).map((r) => ({ x: r.x, z: r.z, flag: r.flag, lame: r.lame }));
     this.onHud({ ...h });
   }
 
@@ -1632,6 +1844,8 @@ export class Adventure {
     this.sound.stop();
     this.cleanup.forEach((off) => off());
     this.capture?.dispose();
+    for (const a of this.actors) a.figure.dispose();
+    this.horizon?.dispose();
     this.people?.dispose();
     this.finds?.dispose();
     this.trail?.dispose();

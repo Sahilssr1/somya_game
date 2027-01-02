@@ -78,7 +78,7 @@ function Quests({ save, tracked, onTrack, live }: BookProps) {
   const done = QUESTS.filter((q) => save.quests[q.id]?.step === -1);
   const day = new Date(Date.now() + 19_800_000).toISOString().slice(0, 10);
   const daily = save.daily.day === day ? save.daily : { n: {} as Record<string, number>, done: [] as string[] };
-  const label: Record<Quest["kind"], string> = { main: "Main story", side: "Side quest", hidden: "Secret", crew: "Needs two players", daily: "Daily" };
+  const label: Record<Quest["kind"], string> = { story: "The Black Horizon", main: "Main story", side: "Side quest", hidden: "Secret", crew: "Needs two players", daily: "Daily" };
   return (
     <div className="p-columns">
       <section>
@@ -90,7 +90,7 @@ function Quests({ save, tracked, onTrack, live }: BookProps) {
             <article key={q.id} className={`p-quest ${tracked === q.id ? "is-tracked" : ""}`}>
               <h4>{q.name}</h4>
               <p className="p-kind">
-                {label[q.kind]}, {ISLANDS[q.island].name}
+                {q.chapter ?? label[q.kind]}, {ISLANDS[q.island].name}
               </p>
               <p>{q.text}</p>
               <ol>
