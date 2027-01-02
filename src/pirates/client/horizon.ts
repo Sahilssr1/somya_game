@@ -317,13 +317,13 @@ export class Horizon {
     this.parts.group.visible = away < 160;
     for (const h of CREW) {
       let hand = this.crew.get(h.id);
-      const here = save.crew.includes(h.id) && away < 110;
+      const here = save.crew.includes(h.id) && away < (film || this.q.level === "high" ? 110 : this.q.level === "medium" ? 70 : 45);
       if (!here) {
         if (hand) hand.figure.root.visible = false;
         continue;
       }
       if (!hand) {
-        const figure = new Figure(this.m, this.s, FOLK[h.look]);
+        const figure = new Figure(this.m, this.s, this.q.level === "low" ? { ...FOLK[h.look], detail: 0.45 } : FOLK[h.look]);
         const tag = new Tag("#f3dca6");
         tag.set(h.name, null);
         tag.sprite.position.y = 2.1;
