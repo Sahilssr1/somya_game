@@ -36,7 +36,7 @@ class Bot {
   }
   step(x: number, z: number, stance: "run" | "walk" = "run") {
     const s = this.me.state;
-    this.do({ t: "move", x, y: s.mode === "foot" ? floor(x, z) : 0, z, yaw: 0, stance, speed: 5 });
+    this.do({ t: "move", x, y: s.mode === "foot" ? floor(x, z) : 0, z, yaw: 0, stance: s.mode === "ship" ? "sail" : stance, speed: 5 });
   }
   go(to: { x: number; z: number }, near = 1, stance: "run" | "walk" = "run") {
     let side = 1;

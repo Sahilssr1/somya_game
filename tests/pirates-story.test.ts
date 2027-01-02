@@ -128,6 +128,10 @@ class Captain {
     this.do({ t: "move", x: s.x, y: 0, z: s.z, yaw: 0, stance: "sail", speed: 1 });
     this.do({ t: "board", id: r.id });
     expect(this.me.state.mode, "aboard the enemy").toBe("foot");
+    // A last word from the wheel, still on its way, does not pull anyone off the deck.
+    const { x, z } = this.me.state;
+    this.do({ t: "move", x: x + 3, y: 0, z: z + 3, yaw: 0, stance: "sail", speed: 9 });
+    expect(this.me.state).toMatchObject({ x, z, speed: 0 });
     const deck = this.room.voyage.deckOf(this.me.state)!;
     expect(this.room.floor(this.me.state.x, this.me.state.z)).toBeGreaterThan(1.8);
     for (let i = 0; i < 3000 && !this.room.voyage.prizeOf(this.me.state)?.clear; i++) {

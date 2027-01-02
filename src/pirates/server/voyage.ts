@@ -122,7 +122,7 @@ export class Voyage {
   board(m: Member, id: string, now: number): string | null {
     const r = this.ships.find((x) => x.id === id);
     const s = m.state;
-    if (!r || s.mode !== "ship" || flat(r, s) > 46) return null;
+    if (!r || s.mode !== "ship" || flat(r, s) > 60) return null;
     if (!r.lame && !r.held) return "She is still fighting. Cripple her first.";
     if (Math.abs(s.speed) > 7) return "Too fast to throw a grapple. Take in some sail.";
     let deck = this.decks.find((d): d is Prize => d.prize === r.id);

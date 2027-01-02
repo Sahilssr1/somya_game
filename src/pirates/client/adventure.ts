@@ -930,6 +930,10 @@ export class Adventure {
   interact() {
     if (this.busy() || !this.hud.prompt) return;
     const { id } = this.hud.prompt;
+    // The server judges by the last news it had. While a switch is awaited there is none, so each press brings its own:
+    // without this, somebody pressing again and again would be "too fast" for ever.
+    this.sentAt = this.switchBy = 0;
+    this.tellServer();
     if (id === "board" || id === "hz-wheel") this.send(id === "board" ? { t: "helm", on: true } : { t: "use", id });
     else if (id === "anchor") this.send({ t: "anchor" });
     else if (id.startsWith("take:")) this.send({ t: "board", id: id.slice(5) });
@@ -1622,7 +1626,7 @@ export class Adventure {
     if (this.mode === "ship") {
       for (const f of FLOTSAM) if (!this.gone.has(f.id)) offer(f.id, "Haul in", "drifting crate", f, 16);
       const near = this.raiders.filter((x) => x.hp > 0 && flat(x, this.at) < 130);
-      for (const x of near) if (x.lame && flat(x, this.at) < 44) offer(`take:${x.id}`, "Board", x.flag === "errata" ? "the crippled ship" : x.flag === "comma" ? "the Red Comma" : "The Silence", { x: this.at.x, z: this.at.z }, 1);
+      for (const x of near) if (x.lame && flat(x, this.at) < 58) offer(`take:${x.id}`, "Board", x.flag === "errata" ? "the crippled ship" : x.flag === "comma" ? "the Red Comma" : "The Silence", { x: this.at.x, z: this.at.z }, 1);
       if (save.ship === "horizon" && (this.ownShip?.speed ?? 9) < 3 && !near.some((x) => !x.lame && x.flag !== "ally")) offer("anchor", "Drop anchor", "and walk the deck", { x: this.at.x + 55, z: this.at.z }, 60);
       for (const d of DOCKS) offer("land", d.island > save.unlocked ? "Try to land at" : "Land at", ISLANDS[d.island].name, d.berth, 46);
     } else {

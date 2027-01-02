@@ -461,8 +461,8 @@ const scenarios = {
       const to = await a.evaluate(() => { const g = window.pirates.adventure; const r = g.raiders.find((x) => x.flag === "comma"); return { s: Math.sin(Math.atan2(r.x - g.at.x, r.z - g.at.z) - g.ownShip.heading), c: Math.cos(Math.atan2(r.x - g.at.x, r.z - g.at.z) - g.ownShip.heading), d: Math.hypot(r.x - g.at.x, r.z - g.at.z) }; });
       const key = to.s > 0 ? "KeyA" : "KeyD";
       if (Math.abs(to.s) > 0.15 || to.c < 0) await a.keyboard.down(key);
-      await a.keyboard[to.d > 60 ? "down" : "up"]("KeyW");
-      if (to.d < 60) await a.keyboard.press("KeyS", { delay: 200 });
+      await a.keyboard[to.d > 50 ? "down" : "up"]("KeyW");
+      if (to.d < 50) await a.keyboard.press("KeyS", { delay: 200 });
       await a.waitForTimeout(450);
       await a.keyboard.up(key);
     }
@@ -471,8 +471,8 @@ const scenarios = {
     await a.waitForTimeout(2500);
     await a.keyboard.up("KeyS");
     await a.waitForFunction(() => window.pirates.adventure.hud.prompt?.id.startsWith("take:"), null, { timeout: 10_000 });
-    for (let i = 0; i < 12 && (await a.evaluate(() => window.pirates.adventure.mode)) === "ship"; i++) await a.keyboard.press("KeyE"), await a.waitForTimeout(900);
-    check((await a.evaluate(() => window.pirates.adventure.mode)) === "foot", "E boards her");
+    for (let i = 0; i < 12 && (await a.evaluate(() => window.pirates.adventure.mode)) === "ship"; i++) await a.keyboard.press("KeyE"), await a.waitForTimeout(500);
+    check((await a.evaluate(() => window.pirates.adventure.mode)) === "foot", "E boards her, however often it is pressed");
     await a.waitForTimeout(700);
     await films();
     await picture(a, "story-board");

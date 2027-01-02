@@ -251,6 +251,8 @@ export class Room {
   private move(m: Member, msg: Extract<ToServer, { t: "move" }>, now: number) {
     if (![msg.x, msg.y, msg.z, msg.yaw, msg.speed].every(Number.isFinite)) return;
     const s = m.state;
+    // News from before a change between deck and wheel, still on its way, is about somewhere else.
+    if ((msg.stance === "sail") !== (s.mode === "ship")) return;
     const seconds = Math.min(1.5, Math.max(0, (now - m.lastMove) / 1000));
     m.lastMove = now;
     const top = s.mode === "ship" ? shipOf(m.save).speed * 1.22 : msg.stance === "roll" ? ROLL : RUN;
