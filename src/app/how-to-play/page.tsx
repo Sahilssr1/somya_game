@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Rules } from "@/components/game/GameShell";
 import { ModeArt } from "@/components/site/ModeArt";
 import { PageHead, TextLink } from "@/components/ui";
-import { PUZZLE_TIMEZONE_LABEL } from "@/lib/calendar";
+import { FAQ } from "@/lib/faq";
 import { MODE_LIST } from "@/lib/modes";
 
 export const metadata: Metadata = {
@@ -10,15 +10,6 @@ export const metadata: Metadata = {
   description: "Rules, scoring, streaks and privacy for LingoQuest, the daily language puzzles from Somya Translators.",
   alternates: { canonical: "/how-to-play" },
 };
-
-const FAQ = [
-  ["When do new puzzles arrive?", `Every day at ${PUZZLE_TIMEZONE_LABEL}, for everyone in the world at the same moment.`],
-  ["How do the levels work?", "Daily puzzles are gentle on Monday and Tuesday, medium from Wednesday to Friday and hard at the weekend. Harder puzzles earn more XP."],
-  ["What keeps a streak alive?", "Winning at least one daily puzzle on its own day. Archive and practice games do not count towards a streak."],
-  ["How does the leaderboard work?", "It adds up your points from daily puzzles finished on their day. Scores are worked out on our server. You appear only if you choose a public name."],
-  ["How do I play Pirates of the Lost Words with friends?", "Open Pirates, choose “Sail with a crew” and start one. Send your friends the invitation link or the five-letter code. Up to six of you share the same world, and each keeps their own progress."],
-  ["Can I play on two devices?", "Yes. Create a sync key in your profile and enter it on the other device."],
-];
 
 export default function HowToPlay() {
   return (

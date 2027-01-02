@@ -24,6 +24,9 @@ LingoQuest: Next.js App Router, TypeScript, Postgres, Motion, three.js, plain CS
 - `src/three/`: 3D scenes. `Scene.tsx` mounts them over the flat version, which stays in the page for screen readers and as the
   fallback (no WebGL, software rendering, data saver, or the 3D button). Every scene must work with the flat version alone.
 
+The home page is `app/page.tsx` with `styles/home.css`. Its pictures (`public/home/`) are frames from the games, its numbers come from
+the games' own data, and the words in `TryOne` must come from the practice pool.
+
 ## 3D
 
 `Stage` draws only while something moves, lowers quality when frames run slow, and honours reduced motion (`calm`). The realism

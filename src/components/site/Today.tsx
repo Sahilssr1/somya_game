@@ -17,28 +17,29 @@ export function HeroActions() {
   const done = data && !next;
   return (
     <div className="button-row">
-      <Link className="btn btn--primary btn--large" href={done ? "/practice" : `/play/${next?.mode ?? "lingoword"}`}>
+      <Link className="btn btn--gold btn--large" href={done ? "/practice" : `/play/${next?.mode ?? "lingoword"}`}>
         {done ? "Keep practising" : started ? `Continue with ${MODE_INFO[next!.mode].name}` : "Play today's puzzles"}
         <ArrowRight />
       </Link>
-      <Link className="btn btn--line btn--large" href="/how-to-play">
-        How it works
+      <Link className="btn btn--on-navy btn--large" href="/pirates">
+        Join the pirates
       </Link>
     </div>
   );
 }
 
-export function TodayBoard() {
+/** The four daily games, each with what you do, how long it takes and how it stands today. */
+export function DailyGames() {
   const { data, error, reload } = useApi<TodayView>("today");
   const router = useRouter();
   return (
-    <section className="wrap today" aria-labelledby="today-title">
-      <div className="section-head">
-        <h2 id="today-title">{data ? formatDay(data.day) : "Today"}</h2>
+    <section className="daily" aria-labelledby="daily-title">
+      <div className="daily__head">
+        <h3 id="daily-title">Four daily puzzles</h3>
         <p>
           {data ? (
             <>
-              Puzzle no. {data.number}. New set in <Countdown ms={data.resetsInMs} onZero={() => (reload(), router.refresh())} />
+              {formatDay(data.day)}, no. {data.number}. New set in <Countdown ms={data.resetsInMs} onZero={() => (reload(), router.refresh())} />
             </>
           ) : (
             `A new set every day at ${PUZZLE_TIMEZONE_LABEL}`
@@ -46,28 +47,38 @@ export function TodayBoard() {
         </p>
       </div>
       {error ? <LoadError message={error} retry={reload} /> : null}
-      <ul className="modes">
+      <ul className="daily__list">
         {MODE_LIST.map((mode) => {
           const status = data?.modes.find((m) => m.mode === mode.id);
+          const played = status && status.status !== "new";
           return (
-            <li key={mode.id} className={`mode mode--${mode.id}`}>
+            <li key={mode.id}>
               <Link href={`/play/${mode.id}`}>
                 <ModeArt mode={mode.id} />
-                <div className="mode__text">
-                  <h3>{mode.name}</h3>
-                  <p>{mode.description}</p>
-                  <div className="mode__meta">
-                    {status ? <Level value={status.difficulty} /> : <span className="level">&nbsp;</span>}
-                    {status && status.status !== "new" ? <StatusBadge status={status.status} score={status.score} /> : <span className="mode__time">{mode.time}</span>}
+                <h4>{mode.name}</h4>
+                <p>{mode.description}</p>
+                <dl>
+                  <div>
+                    <dt>Time</dt>
+                    <dd>{mode.time}</dd>
                   </div>
-                </div>
+                  <div>
+                    <dt>You get</dt>
+                    <dd>{mode.chances}</dd>
+                  </div>
+                  <div>
+                    <dt>Today</dt>
+                    <dd>{status ? <Level value={status.difficulty} /> : <>&nbsp;</>}</dd>
+                  </div>
+                </dl>
+                <p className="daily__go">{played ? <StatusBadge status={status.status} score={status.score} /> : mode.verb} <ArrowRight /></p>
               </Link>
             </li>
           );
         })}
       </ul>
       {data && data.playersToday > 0 ? (
-        <p className="today__count">
+        <p className="daily__count">
           {data.playersToday === 1 ? "One player has" : `${data.playersToday.toLocaleString("en-GB")} players have`} finished a puzzle today.{" "}
           <TextLink href="/leaderboard">See the leaderboard</TextLink>
         </p>

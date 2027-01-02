@@ -7,6 +7,8 @@ export interface ModeInfo {
   tagline: string;
   description: string;
   time: string;
+  /** How many goes there are. */
+  chances: string;
   rules: string[];
   scoring: string;
 }
@@ -20,6 +22,7 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
     description:
       "Every answer is a word that English borrowed from another language. Find it letter by letter, then see where it came from.",
     time: "3 min",
+    chances: "Six guesses",
     rules: [
       "Guess the hidden word in six tries. Its length changes from day to day, from four to seven letters.",
       "A blue tile is the right letter in the right place. A gold tile is in the word, but somewhere else. A grey tile is not in the word.",
@@ -36,6 +39,7 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
     description:
       "Read a phrase in its own script and name the language. Each guess tells you how far away you are, and in which direction.",
     time: "4 min",
+    chances: "Six guesses",
     rules: [
       "Read the phrase and name its language in six guesses.",
       "Each guess shows the distance and direction to the language's heartland, and whether you have the right family, branch, script and usual word order.",
@@ -52,6 +56,7 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
     description:
       "An idiom has been translated word for word, and the meaning went missing. Work out what it means, then where it comes from.",
     time: "2 min",
+    chances: "Four lives",
     rules: [
       "First choose what the idiom really means. Then choose the language it comes from.",
       "You have four lives for both steps. Each mistake costs a life and reveals a new clue.",
@@ -67,6 +72,7 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
     description:
       "Five quick translation mysteries on one theme: false friends, odd numbers and words that lead travellers astray.",
     time: "3 min",
+    chances: "Five questions",
     rules: [
       "Answer five multiple-choice questions. Three correct answers close the case.",
       "Play with the timer for a speed bonus, or without it for a calmer game.",

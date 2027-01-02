@@ -23,6 +23,14 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
 
+  // On the home page the bar lies over the picture until the page moves.
+  const [clear, setClear] = useState(true);
+  useEffect(() => {
+    const see = () => setClear(window.scrollY < 24);
+    see();
+    window.addEventListener("scroll", see, { passive: true });
+    return () => window.removeEventListener("scroll", see);
+  }, []);
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
     if (open) dialog.current?.showModal();
@@ -35,7 +43,7 @@ export function Header() {
     </Link>
   ));
   return (
-    <header className="header">
+    <header className={`header ${path === "/" ? `header--over ${clear ? "is-clear" : ""}` : ""}`}>
       <a className="skip" href="#main">
         Skip to content
       </a>
