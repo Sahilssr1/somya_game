@@ -1,4 +1,6 @@
 /** The words of the adventure, in six languages. Each entry has the word as written and, where useful, in Latin letters. */
+import { CARGO, CARGO_MEANINGS } from "./cargo";
+
 export const TONGUES = {
   es: { name: "Spanish", native: "Español" },
   fr: { name: "French", native: "Français" },
@@ -143,12 +145,12 @@ export interface Word {
 const entry = (tier: number, [english, es, fr, de, it, pt, hi, latin]: (typeof TABLE)[number][number], hidden?: number): Word => ({
     id: english,
     english,
-    meaning: MEANINGS[english],
+    meaning: MEANINGS[english] ?? CARGO_MEANINGS[english],
     tier,
     hidden,
     forms: { es: { text: es, latin: es }, fr: { text: fr, latin: fr }, de: { text: de, latin: de }, it: { text: it, latin: it }, pt: { text: pt, latin: pt }, hi: { text: hi, latin } },
   });
-export const WORDS: Word[] = [...TABLE.flatMap((rows, tier) => rows.map((row) => entry(tier, row))), ...HIDDEN.flatMap((rows, tier) => rows.map((row, n) => entry(tier, row, n)))];
+export const WORDS: Word[] = [...TABLE.flatMap((rows, tier) => rows.map((row) => entry(tier, row))), ...CARGO.flatMap((rows, tier) => rows.map((row) => entry(tier, row))), ...HIDDEN.flatMap((rows, tier) => rows.map((row, n) => entry(tier, row, n)))];
 export const hiddenWord = (island: number, n: number): Word => WORDS.find((w) => w.tier === island && w.hidden === n)!;
 const byId = new Map(WORDS.map((w) => [w.id, w]));
 export const word = (id: string): Word | undefined => byId.get(id);

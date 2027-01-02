@@ -10,6 +10,9 @@ import { lettersFor, plain, TONGUE_IDS, TONGUES, WORDS } from "../shared/vocabul
 import { CAMPS, CHESTS, DOCKS, ENEMIES, flat, FLOTSAM, floor, groundHeight, ISLANDS, nearestIsland, NPCS, SEA_LANES, spawnPoint, SWIM_DEPTH, THINGS, onIsland, FINDS, type Find, towers, TOWER } from "../shared/world";
 import { ATTACKS, connects } from "../shared/combat";
 import { type Foe, Foes } from "./foes";
+import { type Prize, type Raider, Voyage } from "./voyage";
+import { footing, keepAboard, type Part, PARTS, shipOf, type StationId, stationAt, STATIONS, fittedLike, MOORINGS, deckHeight, ashore } from "../shared/ship";
+import { captainOf, CHOICE, CREW, HAND } from "../shared/story";
 import { makeFind, makePuzzle, type Song, type Random, type Riddle } from "./puzzles";
 
 export interface Member {
@@ -33,15 +36,10 @@ export interface Member {
   gone: number;
   dirty: boolean;
   chatAt: number;
+  /** Metres sailed that have not been counted yet, and when the hull was last hit. */
+  sailed: number;
+  hitAt: number;
 }
-interface Raider extends RaiderState {
-  lane: number;
-  tier: number;
-  reload: number;
-  back: number;
-  hurtBy: Set<string>;
-}
-
 /** The world moves twenty times a second and is described ten times a second. */
 export const TICK = 50;
 const RUN = 7.4;
@@ -53,7 +51,8 @@ export class Room {
   readonly members = new Map<string, Member>();
   private fight: Foes;
   readonly foes: Foe[];
-  readonly raiders: Raider[] = [];
+  readonly voyage: Voyage;
+  readonly raiders: Raider[];
   private flotsam = new Map<string, number>();
   private later: { at: number; run: () => void }[] = [];
   private n = 0;
@@ -72,10 +71,24 @@ export class Room {
     this.fight = new Foes({
       random, near: (p, r) => this.near(p, r), member: (id) => this.members.get(id), open: (f, m) => m.save.unlocked >= f.island && !this.locked(f, m),
       harm: (m, amount, by, source, now, blow) => this.harm(m, amount, by, source, now, undefined, blow), fell: (f, now) => this.fell(f, now), later: (at, run) => void this.later.push({ at, run }),
+      ground: (p) => this.floor(p.x, p.z),
+      stand: (f, p) => {
+        const d = f.camp.startsWith("prize") ? this.voyage.decks.find((x) => x.id === f.camp) : null;
+        return d ? keepAboard(d, p, 0.4) : null;
+      },
     });
     this.foes = this.fight.list;
     for (const camp of CAMPS) for (const kind of camp.enemies) this.foes.push(this.fight.spawn(kind, camp.id, camp.island, camp.at, camp.roam));
-    SEA_LANES.forEach((lane, i) => this.raiders.push({ id: lane.id, lane: i, tier: lane.tier, x: lane.x, z: lane.z, yaw: this.random() * 6, speed: 0, hp: 70 + lane.tier * 25, max: 70 + lane.tier * 25, reload: 0, back: 0, hurtBy: new Set() }));
+    this.voyage = new Voyage({
+      random, crew: () => this.crew(), near: (p, r) => this.near(p, r), goal: (m, test) => this.wants(m, test), later: (at, run) => void this.later.push({ at, run }),
+      shipHit: (m, amount, by, now) => this.shipHit(m, amount, by, now), taken: (d, now) => this.taken(d, now), lost: (r, now) => this.lost(r, now),
+    }, this.fight);
+    this.raiders = this.voyage.ships;
+  }
+
+  /** The land, a jetty, or the planks of a ship. */
+  floor(x: number, z: number) {
+    return footing(x, z, this.voyage.all);
   }
 
   // ------------------------------------------------------------ Coming and going
@@ -84,7 +97,7 @@ export class Room {
     const old = this.members.get(id);
     if (!old && this.crew().length >= MAX_CREW) return null;
     const m: Member = old ?? {
-      id, save, send, state: this.place(id, name, save), puzzle: null, shop: null, lastMove: now, armReady: 0, rolledAt: 0, stamina: 100, blockedAt: 0, reload: { port: 0, starboard: 0 }, deadUntil: 0, hurtUntil: 0, slack: 6, gone: 0, dirty: false, chatAt: 0,
+      id, save, send, state: this.place(id, name, save), puzzle: null, shop: null, lastMove: now, armReady: 0, rolledAt: 0, stamina: 100, blockedAt: 0, reload: { port: 0, starboard: 0 }, deadUntil: 0, hurtUntil: 0, slack: 6, gone: 0, dirty: false, chatAt: 0, sailed: 0, hitAt: 0,
     };
     m.send = send;
     m.gone = 0;
@@ -95,20 +108,23 @@ export class Room {
     this.freshenDaily(m);
     send({ t: "welcome", you: id, room: this.info, save: m.save, now, at: { x: m.state.x, y: m.state.y, z: m.state.z } });
     if (!old) this.tell({ t: "chat", from: "", text: `${name} came aboard.`, system: true }, id);
+    // The black ship lies in the bay for everybody, old hands included.
+    this.begin(m, "b0");
+    this.remind(m);
     this.sync(m, now);
     return m;
   }
   private place(id: string, name: string, save: Save): PlayerState {
     const level = levelOf(save.xp);
-    const ship = shipClass(save.ship);
+    const ship = shipOf(save);
     let { x, z, mode } = save.at;
-    const usable = Number.isFinite(x) && Number.isFinite(z) && (mode === "foot" ? floor(x, z) > -0.5 : groundHeight(x, z) < -3);
+    const usable = Number.isFinite(x) && Number.isFinite(z) && (mode === "foot" ? this.floor(x, z) > -0.5 : groundHeight(x, z) < -3);
     if (!usable) {
       const s = spawnPoint(0);
       [x, z, mode] = [s.x, s.z, "foot"];
     }
     const max = maxHealth(level);
-    return { id, name, look: save.look, level, x, y: mode === "foot" ? floor(x, z) : 0, z, yaw: 0, stance: mode === "ship" ? "sail" : "idle", mode, hp: Math.min(max, Math.max(30, save.hp)), max, ship: ship.id, hull: ship.hull, speed: 0 };
+    return { id, name, look: save.look, level, x, y: mode === "foot" ? this.floor(x, z) : 0, z, yaw: 0, stance: mode === "ship" ? "sail" : "idle", mode, hp: Math.min(max, Math.max(30, save.hp)), max, ship: ship.id, hull: ship.hull, speed: 0 };
   }
   /** The line dropped. The place is kept for a while in case it comes back. */
   drop(id: string, now: number) {
@@ -130,7 +146,9 @@ export class Room {
     return [...this.members.values()];
   }
   private keep(m: Member) {
-    m.save.at = { x: m.state.x, z: m.state.z, mode: m.state.mode };
+    // A deck at sea is gone after a while, so whoever stands on one is put back at the wheel.
+    const back = m.state.mode === "foot" ? this.voyage.cast(m) : null;
+    m.save.at = back ? { x: back.x, z: back.z, mode: "ship" } : { x: m.state.x, z: m.state.z, mode: m.state.mode };
     m.save.hp = Math.round(m.state.hp);
     m.dirty = false;
     this.store.save(m.id, m.save);
@@ -210,6 +228,19 @@ export class Room {
         m.chatAt = now;
         return this.tell({ t: "chat", from: m.state.name, text });
       }
+      case "anchor":
+        return dead ? undefined : this.dropAnchor(m);
+      case "board": {
+        if (dead) return;
+        const why = this.voyage.board(m, String(msg.id), now);
+        if (why) return m.send({ t: "note", text: why });
+        if (why === "") this.landed(m);
+        return;
+      }
+      case "choose":
+        return this.choose(m, String(msg.id), String(msg.option));
+      case "fit":
+        return this.fit(m, msg.part);
       case "rise":
         return m.deadUntil && now >= m.deadUntil ? this.revive(m, now) : undefined;
       case "ping":
@@ -222,18 +253,27 @@ export class Room {
     const s = m.state;
     const seconds = Math.min(1.5, Math.max(0, (now - m.lastMove) / 1000));
     m.lastMove = now;
-    const top = s.mode === "ship" ? shipClass(m.save.ship).speed * 1.12 : msg.stance === "roll" ? ROLL : RUN;
+    const top = s.mode === "ship" ? shipOf(m.save).speed * 1.22 : msg.stance === "roll" ? ROLL : RUN;
     m.slack = Math.min(s.mode === "ship" ? 14 : 7, m.slack + top * 1.15 * seconds);
     const went = flat(s, msg);
-    const blocked = s.mode === "foot" ? groundHeight(msg.x, msg.z) < Math.min(SWIM_DEPTH, groundHeight(s.x, s.z) - 0.02) && floor(msg.x, msg.z) < 1 : groundHeight(msg.x, msg.z) > -1.2;
+    const blocked = s.mode === "foot" ? groundHeight(msg.x, msg.z) < Math.min(SWIM_DEPTH, groundHeight(s.x, s.z) - 0.02) && this.floor(msg.x, msg.z) < 1 : groundHeight(msg.x, msg.z) > -1.2;
     // Climbing is limited by what legs can do; falling is not.
-    const high = s.mode === "foot" && msg.y > Math.max(-1.1, floor(msg.x, msg.z)) + (towers.some((t) => flat(t.at, msg) < 2.4) ? TOWER + 2.2 : 4.5);
+    const high = s.mode === "foot" && msg.y > Math.max(-1.1, this.floor(msg.x, msg.z)) + (towers.some((t) => flat(t.at, msg) < 2.4) ? TOWER + 2.2 : 4.5);
     if (went > m.slack || blocked || high) return m.send({ t: "fix", x: s.x, y: s.y, z: s.z });
     m.slack -= went;
     s.x = msg.x;
     s.z = msg.z;
     s.y = Math.max(-1.6, msg.y);
     s.yaw = msg.yaw;
+    if (s.mode === "ship") {
+      m.sailed += went;
+      if (m.sailed > 20) {
+        const metres = Math.round(m.sailed);
+        m.sailed = 0;
+        const hunted = this.raiders.some((r) => r.hunting && flat(r, s) < 420);
+        this.progress(m, (g) => (g.type === "sail" || (g.type === "flee" && hunted) ? metres : 0));
+      }
+    }
     s.speed = s.mode === "ship" ? Math.max(-2, Math.min(top, msg.speed)) : msg.speed;
     if (msg.stance === "block" && s.stance !== "block") m.blockedAt = now;
     if (msg.stance === "roll" && s.stance !== "roll") m.rolledAt = now;
@@ -285,6 +325,7 @@ export class Room {
       this.reward(m, { xp: type.xp, coins: Math.round(type.coins * (0.8 + this.random() * 0.4)), items }, type.name, f);
       this.trophy(m, "first-blood");
       if (type.boss) this.trophy(m, f.kind === "chief" ? "smudge" : f.kind);
+      if (f.kind === "thorne" || f.kind === "vane") this.progress(m, (g) => (g.type === "duel" && g.who === f.kind ? 1 : 0));
       this.daily(m, "defeat", 1);
       this.progress(m, (g) => (g.type === "defeat" && g.island === f.island && (!g.kinds || g.kinds.includes(f.kind)) ? 1 : 0));
     }
@@ -341,7 +382,7 @@ export class Room {
     const s = m.state;
     const island = nearestIsland(s);
     const at = spawnPoint(Math.min(island, m.save.unlocked));
-    Object.assign(s, { x: at.x, y: at.y, z: at.z, mode: "foot", stance: "idle", hp: s.max, hull: shipClass(m.save.ship).hull, speed: 0 });
+    Object.assign(s, { x: at.x, y: at.y, z: at.z, mode: "foot", stance: "idle", hp: s.max, hull: shipOf(m.save).hull, speed: 0 });
     m.deadUntil = 0;
     m.hurtUntil = now + 3000;
     m.stamina = 100;
@@ -355,8 +396,11 @@ export class Room {
   private use(m: Member, id: string, now: number) {
     const s = m.state;
     if (s.mode === "ship") return this.salvage(m, id, now);
+    if (id.startsWith("hz-")) return this.station(m, id as StationId, now);
+    if (id.startsWith("hand-")) return this.chat(m, id.slice(5));
+    if (id === "strongbox") return this.strongbox(m, now);
     const npc = NPCS.find((n) => n.id === id);
-    if (npc) return flat(npc.at, s) < 5 ? this.talk(m, npc.id, now) : undefined;
+    if (npc) return flat(npc.at, s) < 5 && !(npc.recruit && m.save.crew.includes(id)) ? this.talk(m, npc.id, now) : undefined;
     const thing = THINGS.find((t) => t.id === id);
     if (thing && flat(thing.at, s) < 4.2) {
       const { save } = m;
@@ -367,6 +411,15 @@ export class Room {
         have.push(thing.n);
         m.send({ t: "note", text: `The letter ${word[thing.n]}. ${have.length} of ${word.length}.` });
         this.progress(m, (g) => (g.type === "letters" && g.island === thing.island ? 1 : 0));
+        return this.changed(m);
+      }
+      if (thing.kind === "map") {
+        if (save.found.includes(id)) return;
+        if (thing.island > save.unlocked || !captainOf(save)) return m.send({ t: "note", text: "A scrap of an old chart, under glass. It means nothing to you yet." });
+        save.found.push(id);
+        m.send({ t: "scene", id: `scrap-${thing.island}` });
+        this.reward(m, { xp: 60 + thing.island * 20, coins: 30 }, "A scrap of the old chart", thing.at);
+        this.progress(m, (g) => (g.type === "map" && g.island === thing.island ? 1 : 0));
         return this.changed(m);
       }
       if (thing.kind === "bottle") {
@@ -490,7 +543,7 @@ export class Room {
     this.offer(m, npc.island);
     for (const [quest, at] of Object.entries(m.save.quests)) {
       const goal = QUEST.get(quest)?.steps[at.step]?.goal;
-      if (goal?.type === "talk" && goal.npc === id) return m.send({ t: "speech", npc: id, lines: goal.say, quest: true });
+      if (goal?.type === "talk" && goal.npc === id) return void m.send({ t: "speech", npc: id, lines: goal.say, quest: true });
     }
     m.shop = npc.shop ? npc.island : null;
     if (npc.riddles && !npc.shop) return this.pose(m, id, "riddle", npc.island, now);
@@ -537,17 +590,18 @@ export class Room {
 
   private solved(m: Member, r: Riddle, own: boolean, spot?: { x: number; z: number }) {
     // Nothing pays twice, however often it is answered.
-    if (r.puzzle.kind !== "riddle" && m.save.opened.includes(r.puzzle.source)) return;
+    if (r.puzzle.kind !== "riddle" && r.puzzle.kind !== "strongbox" && m.save.opened.includes(r.puzzle.source)) return;
     const { source, kind } = r.puzzle;
-    const island = spot ? nearestIsland(spot) : 0;
+    const island = spot ? nearestIsland(spot) : kind === "strongbox" ? m.save.unlocked : 0;
     const factor = own ? GRADES[r.grade].factor : 0.6;
     if (kind === "riddle") {
       const mark = `riddle:${r.word!.id}`;
       if (!m.save.found.includes(mark)) m.save.found.push(mark);
       this.progress(m, (g) => (g.type === "riddles" ? 1 : 0));
-    } else {
+    } else if (kind !== "strongbox") {
       m.save.opened.push(source);
-      if (kind === "lock") this.near(spot!, 60).forEach((o) => o.send({ t: "opened", chest: source }));
+      if (source === "hz-chest") this.searched(m, "hz-chest");
+      if (kind === "lock" && spot) this.near(spot, 60).forEach((o) => o.send({ t: "opened", chest: source }));
     }
     const fresh = r.word && !m.save.words.includes(r.word.id);
     if (fresh) {
@@ -555,7 +609,7 @@ export class Room {
       m.save.lore[r.word!.id] = { t: m.save.tongue, i: island, d: this.day(), k: kind };
     }
     m.save.stats.solved++;
-    const base = { lock: [30, 26], cipher: [36, 18], riddle: [18, 10], shrine: [55, 20], lantern: [34, 16], inscription: [44, 24], scroll: [38, 22], echo: [56, 34], chorus: [80, 60], rare: [130, 90] }[kind];
+    const base = { lock: [30, 26], cipher: [36, 18], riddle: [18, 10], shrine: [55, 20], lantern: [34, 16], inscription: [44, 24], scroll: [38, 22], echo: [56, 34], chorus: [80, 60], rare: [130, 90], strongbox: [52, 46] }[kind];
     this.reward(m, { xp: Math.round((base[0] + island * 8) * factor), coins: Math.round((base[1] + island * 6) * factor), word: fresh ? r.word!.id : undefined }, own ? (source.startsWith("find") ? "Word captured" : "Well read") : "Crew puzzle", spot);
     this.trophy(m, "first-word");
     if (own && r.grade === "expert") this.trophy(m, "expert");
@@ -568,6 +622,7 @@ export class Room {
       if (m.save.opened.filter((x) => x.startsWith("find")).length >= 10) this.trophy(m, "hunter");
     }
     this.daily(m, "solve", 1);
+    this.progress(m, (g) => (g.type === "solve" ? 1 : 0));
     if (fresh) this.progress(m, (g) => (g.type === "words" ? 1 : 0));
     this.progress(m, (g) => ((kind === "lock" && g.type === "locks" && g.island === island) || (kind === "cipher" && g.type === "stones") || (kind === "lantern" && g.type === "lanterns") || (kind === "shrine" && g.type === "shrine" && g.island === island) || (source.startsWith("find") && g.type === "finds" && (g.island ?? island) === island && (!g.rare || kind === "rare")) ? 1 : 0));
     this.changed(m);
@@ -579,15 +634,35 @@ export class Room {
     return Object.entries(m.save.quests).some(([id, at]) => at.step >= 0 && test(QUEST.get(id)!.steps[at.step].goal));
   }
   private need(g: Goal, save: Save): number {
-    return "count" in g ? g.count : g.type === "letters" ? lettersFor(g.island, save.tongue).length : 1;
+    return "count" in g ? g.count : "metres" in g ? g.metres : g.type === "search" ? g.things.length : g.type === "letters" ? lettersFor(g.island, save.tongue).length : 1;
   }
   private begin(m: Member, id: string) {
     if (m.save.quests[id]) return;
     m.save.quests[id] = { step: 0, n: 0 };
     const q = QUEST.get(id)!;
     m.send({ t: "quest", id, state: "new", text: q.name });
+    this.stage(m, id);
     this.recount(m, id);
     m.dirty = true;
+  }
+  /** A step begins: its scene plays, and its choice is put. */
+  private stage(m: Member, id: string) {
+    const step = QUEST.get(id)!.steps[m.save.quests[id].step];
+    if (step?.scene) m.send({ t: "scene", id: step.scene });
+    if (step?.goal.type === "choose") m.send({ t: "choice", id: step.goal.choice });
+    // From here on she answers to the player's wheel.
+    if (step?.goal.type === "sail" && id === "b0" && m.save.ship !== "horizon") {
+      m.save.horizon = fittedLike(m.save.ship);
+      m.save.ship = m.state.ship = "horizon";
+      m.state.hull = shipOf(m.save).hull;
+    }
+  }
+  /** After a reload, a choice that is still open is put again. */
+  private remind(m: Member) {
+    for (const [id, at] of Object.entries(m.save.quests)) {
+      const goal = QUEST.get(id)?.steps[at.step]?.goal;
+      if (goal?.type === "choose") m.send({ t: "choice", id: goal.choice });
+    }
   }
   /** Things done before a quest began still count towards it. */
   private recount(m: Member, id: string) {
@@ -607,6 +682,10 @@ export class Room {
       : g.type === "bottles" ? save.found.filter((f) => f.startsWith("bottle")).length - 1
       : g.type === "riddles" ? save.found.filter((f) => f.startsWith("riddle:")).length
       : g.type === "visit" ? Number(m.state.mode === "foot" && onIsland(m.state, g.island))
+      : g.type === "map" ? Number(save.found.includes(`map-${g.island}`))
+      : g.type === "fit" ? save.horizon.hull + save.horizon.sails + save.horizon.guns
+      : g.type === "won" ? Number(save.won)
+      : g.type === "choose" ? Number(Boolean(save.choices[g.choice]))
       : g.type === "open" ? 0
       : at.n;
     at.n = Math.max(0, done);
@@ -628,10 +707,17 @@ export class Room {
   private advance(m: Member, id: string) {
     const at = m.save.quests[id];
     const q = QUEST.get(id)!;
+    const joins = q.steps[at.step].joins;
+    if (joins && !m.save.crew.includes(joins)) {
+      m.save.crew.push(joins);
+      m.send({ t: "note", text: `${HAND.get(joins)!.name} has signed on. ${HAND.get(joins)!.gift}.` });
+      if (m.save.crew.length >= CREW.length) this.trophy(m, "hands");
+    }
     at.step++;
     at.n = 0;
     if (at.step < q.steps.length) {
       m.send({ t: "quest", id, state: "step", text: q.steps[at.step].text });
+      this.stage(m, id);
       return this.recount(m, id);
     }
     at.step = -1;
@@ -639,11 +725,14 @@ export class Room {
     if (q.reward.unlock !== undefined) m.save.unlocked = Math.max(m.save.unlocked, q.reward.unlock);
     m.send({ t: "quest", id, state: "done", text: q.name, reward: { xp: q.reward.xp, coins: q.reward.coins, items }, unlock: q.reward.unlock });
     this.reward(m, { xp: q.reward.xp, coins: q.reward.coins, items }, q.name);
-    for (const next of QUESTS) if (next.after === id && next.kind === "main") this.begin(m, next.id);
+    for (const next of QUESTS) if (next.after === id && (next.kind === "main" || next.kind === "story")) this.begin(m, next.id);
     if (id === "m4") {
       m.save.won = true;
       m.send({ t: "victory" });
+      this.progress(m, (g) => (g.type === "won" ? 1 : 0));
     }
+    if (id === "b0") this.trophy(m, "horizon");
+    if (id === "b6") m.send({ t: "scene", id: m.save.choices.name === "sign" ? "signed" : "freed" });
     this.changed(m);
   }
   private reward(m: Member, r: Reward, why: string, spot?: { x: number; z: number }) {
@@ -696,7 +785,7 @@ export class Room {
     if (!npc) return m.send({ t: "note", text: "There is no trader close by." });
     const ship = SHIPS.find((s) => s.id === id);
     if (ship) {
-      if (ship.tier > npc.island || m.save.ship === id || SHIPS.indexOf(ship) < SHIPS.findIndex((s) => s.id === m.save.ship)) return;
+      if (ship.tier > npc.island || m.save.ship === "horizon" || m.save.ship === id || SHIPS.indexOf(ship) < SHIPS.findIndex((s) => s.id === m.save.ship)) return;
       if (m.save.coins < ship.price) return m.send({ t: "note", text: "You cannot afford her yet." });
       m.save.coins -= ship.price;
       m.save.ship = m.state.ship = id;
@@ -733,10 +822,12 @@ export class Room {
     this.changed(m);
   }
   private repair(m: Member) {
-    const ship = shipClass(m.save.ship);
+    const ship = shipOf(m.save);
     const missing = ship.hull - m.state.hull;
-    const price = Math.ceil(missing * 0.4);
-    if (missing <= 0 || !DOCKS.some((d) => flat(d.end, m.state) < 60)) return;
+    const docked = DOCKS.some((d) => flat(d.end, m.state) < 60);
+    // Mara's word is good at every jetty, for those who were honest with her.
+    const price = docked && m.save.choices.secret === "tell" ? 0 : Math.ceil(missing * 0.4);
+    if (missing <= 0 || (!docked && !this.at(m, "hz-bench"))) return;
     if (m.save.coins < price) return m.send({ t: "note", text: "The shipwright wants more coins than you have." });
     m.save.coins -= price;
     m.state.hull = ship.hull;
@@ -748,15 +839,18 @@ export class Room {
   private helm(m: Member, on: boolean) {
     const s = m.state;
     if (on && s.mode === "foot") {
-      const dock = DOCKS.find((d) => flat(d.end, s) < 6);
-      if (!dock) return;
-      Object.assign(s, { mode: "ship", stance: "sail", x: dock.berth.x, y: 0, z: dock.berth.z, yaw: dock.yaw, speed: 0, hull: Math.max(s.hull, 25) });
+      const own = this.voyage.cast(m);
+      const moor = m.save.ship === "horizon" && MOORINGS.findIndex((d) => flat(stationAt(d, "hz-wheel"), s) < 3.4);
+      const dock = typeof moor === "number" && moor >= 0 ? DOCKS[moor] : DOCKS.find((d) => flat(d.end, s) < 6);
+      if (own) Object.assign(s, { mode: "ship", stance: "sail", x: own.x, y: 0, z: own.z, yaw: own.yaw, speed: 0, hull: Math.max(s.hull, 25) });
+      else if (!dock) return;
+      else Object.assign(s, { mode: "ship", stance: "sail", x: dock.berth.x, y: 0, z: dock.berth.z, yaw: dock.yaw, speed: 0, hull: Math.max(s.hull, 25) });
     } else if (!on && s.mode === "ship") {
       const dock = DOCKS.find((d) => flat(d.berth, s) < 48);
-      if (!dock) return m.send({ t: "note", text: "Bring her closer to a jetty first." });
+      if (!dock) return m.save.ship === "horizon" ? this.dropAnchor(m) : m.send({ t: "note", text: "Bring her closer to a jetty first." });
       if (dock.island > m.save.unlocked) return m.send({ t: "note", text: "Rocks and red sails bar the way. You need another page of the Lexicon first." });
       if (Math.abs(s.speed) > 6) return m.send({ t: "note", text: "Too fast. Take in some sail." });
-      Object.assign(s, { mode: "foot", stance: "idle", x: dock.end.x, z: dock.end.z, y: floor(dock.end.x, dock.end.z), yaw: dock.yaw + Math.PI, speed: 0 });
+      Object.assign(s, { mode: "foot", stance: "idle", x: dock.end.x, z: dock.end.z, y: this.floor(dock.end.x, dock.end.z), yaw: dock.yaw + Math.PI, speed: 0 });
       this.progress(m, (g) => (g.type === "visit" && g.island === dock.island ? 1 : 0));
       this.offer(m, dock.island);
     } else return;
@@ -773,7 +867,7 @@ export class Room {
     if (this.foes.some((f) => f.target === m.id && f.hp > 0)) return m.send({ t: "note", text: "Not while someone is chasing you." });
     if (nearestIsland(s) === island) return;
     const { end, yaw } = DOCKS[island];
-    Object.assign(s, { stance: "idle", x: end.x, z: end.z, y: floor(end.x, end.z), yaw: yaw + Math.PI, speed: 0 });
+    Object.assign(s, { stance: "idle", x: end.x, z: end.z, y: this.floor(end.x, end.z), yaw: yaw + Math.PI, speed: 0 });
     m.puzzle = null;
     m.slack = 7;
     m.send({ t: "fix", x: s.x, y: s.y, z: s.z });
@@ -788,6 +882,112 @@ export class Room {
     this.reward(m, { xp: 12, coins: 10 + Math.floor(this.random() * 18), items: this.random() < 0.25 ? ["rum"] : [] }, "Salvage", f);
     this.daily(m, "salvage", 1);
     this.progress(m, (g) => (g.type === "salvage" ? 1 : 0));
+    // Some crates hold a word from the Horizon's old cargo.
+    if (!m.puzzle && this.random() < 0.35) this.pose(m, `crate-${id}`, "strongbox", m.save.unlocked, now);
+  }
+
+  // ------------------------------------------------------------ Life aboard
+
+  /** Whether somebody stands at a station of The Black Horizon, at a jetty or at anchor. */
+  private at(m: Member, id: StationId): boolean {
+    return this.voyage.all.some((d) => d.kind !== "prize" && flat(stationAt(d, id), m.state) < 3.4 && m.state.y > 1.8);
+  }
+  private searched(m: Member, id: string) {
+    for (const [quest, at] of Object.entries(m.save.quests)) {
+      const goal = QUEST.get(quest)?.steps[at.step]?.goal;
+      const mark = `${quest}.${at.step}:${id}`;
+      if (goal?.type !== "search" || !goal.things.includes(id) || m.save.found.includes(mark)) continue;
+      m.save.found.push(mark);
+      at.n++;
+      if (at.n >= goal.things.length) this.advance(m, quest);
+      this.changed(m);
+      return true;
+    }
+    return false;
+  }
+  private station(m: Member, id: StationId, now: number) {
+    if (!STATIONS.some((s) => s.id === id) || !this.at(m, id)) return;
+    if (id === "hz-wheel") return m.save.ship === "horizon" ? this.helm(m, true) : m.send({ t: "note", text: "The wheel turns a little by itself, as if somebody had only just let go." });
+    const wanted = this.wants(m, (g) => g.type === "search" && g.things.includes(id));
+    if (id === "hz-chest" && wanted) return this.pose(m, id, "lock", 0, now);
+    const first = !captainOf(m.save);
+    if (wanted && this.searched(m, id)) {
+      if (first) m.send({ t: "scene", id: `found-${id.slice(3)}` });
+      return;
+    }
+    if (first) return m.send({ t: "note", text: "Nobody has touched this for a long time. Or else it was a minute ago." });
+    if (id === "hz-lamp") return m.send({ t: "note", text: "It burns without oil. You have stopped asking." });
+    m.send({ t: "station", id });
+  }
+  private chat(m: Member, id: string) {
+    const hand = HAND.get(id);
+    if (!hand || !m.save.crew.includes(id)) return;
+    const begun = hand.says.filter((x) => m.save.quests[x.from]);
+    const pick = this.random() < 0.6 ? begun[begun.length - 1] : begun[Math.floor(this.random() * begun.length)];
+    if (pick) m.send({ t: "speech", npc: id, lines: pick.lines, quest: false });
+  }
+  private choose(m: Member, id: string, option: string) {
+    const choice = CHOICE.get(id);
+    const { save } = m;
+    if (!choice?.options.some((o) => o.id === option) || save.choices[id] || !this.wants(m, (g) => g.type === "choose" && g.choice === id)) return;
+    save.choices[id] = option;
+    const key = `${id}.${option}`;
+    const gift: Record<string, Reward> = { "secret.keep": { coins: 150 }, "mercy.plunder": { coins: 300 }, "sisters.hide": { coins: 250 }, "name.free": { coins: 1000, xp: 400 } };
+    if (gift[key]) this.reward(m, gift[key], choice.options.find((o) => o.id === option)!.label);
+    if (key === "mercy.plunder") save.horizon.guns = Math.min(3, save.horizon.guns + 1);
+    if (key === "name.sign") save.horizon = { hull: 3, sails: 3, guns: 3 };
+    m.send({ t: "scene", id: `after-${id}-${option}` });
+    this.progress(m, (g) => (g.type === "choose" && g.choice === id ? 1 : 0));
+    this.changed(m);
+  }
+  private fit(m: Member, part: Part) {
+    const kind = PARTS[part];
+    const level = m.save.horizon[part];
+    if (!kind || m.save.ship !== "horizon" || !this.at(m, "hz-bench")) return;
+    const next = kind.levels[level];
+    if (!next) return;
+    if (m.save.coins < next[1]) return m.send({ t: "note", text: "Teo sucks her teeth. “Not for that money.”" });
+    m.save.coins -= next[1];
+    m.save.horizon[part]++;
+    m.state.hull = shipOf(m.save).hull;
+    m.send({ t: "note", text: `${next[0]}: fitted.` });
+    this.progress(m, (g) => (g.type === "fit" ? 1 : 0));
+    this.changed(m);
+  }
+  private dropAnchor(m: Member) {
+    const s = m.state;
+    if (s.mode !== "ship" || m.save.ship !== "horizon") return;
+    if (Math.abs(s.speed) > 4) return m.send({ t: "note", text: "Too fast. Take in some sail first." });
+    if (this.raiders.some((r) => r.hp > 0 && !r.lame && r.flag !== "ally" && flat(r, s) < 130)) return m.send({ t: "note", text: "Not with an enemy this close." });
+    this.voyage.anchor(m);
+    this.landed(m);
+  }
+  /** Feet on planks: the player is told where. */
+  private landed(m: Member) {
+    const s = m.state;
+    s.y = this.floor(s.x, s.z);
+    m.slack = 7;
+    m.hurtUntil = this.ticked + 1800;
+    m.send({ t: "fix", x: s.x, y: s.y, z: s.z });
+    this.changed(m);
+  }
+  private aboardOf(d: Prize) {
+    return this.crew().filter((m) => !m.gone && m.state.mode === "foot" && this.voyage.deckOf(m.state) === d);
+  }
+  private taken(d: Prize, _now: number) {
+    for (const m of this.aboardOf(d)) {
+      this.trophy(m, "boarder");
+      if (d.raider.flag === "errata") this.progress(m, (g) => (g.type === "board" ? 1 : 0));
+      m.send({ t: "note", text: "The deck is yours. There is a strongbox by the steps." });
+    }
+  }
+  private strongbox(m: Member, now: number) {
+    const d = this.voyage.prizeOf(m.state);
+    if (!d?.clear || d.looted.has(m.id) || flat(ashore(d, 0, -5), m.state) > 3.6) return;
+    d.looted.add(m.id);
+    const tier = d.raider.tier;
+    this.reward(m, { xp: 40 + tier * 25, coins: 60 + tier * 45 + Math.floor(this.random() * 30), items: this.random() < 0.4 ? ["rum"] : [] }, "A captured strongbox", d);
+    this.pose(m, `box-${d.id}`, "strongbox", m.save.unlocked, now);
   }
 
   /** Which way a side's guns point, and how well a target sits in front of them. */
@@ -799,21 +999,17 @@ export class Room {
   private broadside(m: Member, side: "port" | "starboard", now: number) {
     const s = m.state;
     if (s.mode !== "ship" || (side !== "port" && side !== "starboard") || m.reload[side] > now) return;
-    m.reload[side] = now + 3000;
-    const targets: { id: string; x: number; z: number; hit: (n: number) => void }[] = this.raiders.filter((r) => r.hp > 0).map((r) => ({ id: r.id, x: r.x, z: r.z, hit: (n) => this.holed(r, m, n, now) }));
+    m.reload[side] = now + (m.save.crew.includes("bastian") ? 2100 : 3000);
+    const targets: { id: string; x: number; z: number; hit: (n: number) => void }[] = this.raiders.filter((r) => r.hp > 0 && !r.held && r.flag !== "ally").map((r) => ({ id: r.id, x: r.x, z: r.z, hit: (n) => this.voyage.holed(r, m, n, now) }));
     if (this.info.pvp) for (const o of this.members.values()) if (o !== m && !o.gone && o.state.mode === "ship") targets.push({ id: o.id, x: o.state.x, z: o.state.z, hit: (n) => this.shipHit(o, n, m.state.name, now, m) });
     const best = targets.map((t) => ({ t, ...this.aim(s, side, t) })).filter((a) => a.on > 0.72 && a.range < 140).sort((a, b) => a.range - b.range)[0];
     let hits = 0;
     if (best) for (let i = 0; i < 5; i++) if (this.random() < Math.min(0.95, 1.25 - best.range / 125) * best.on) hits++;
     const flight = best ? Math.round((best.range / 62) * 1000) : 1400;
     this.near(s, 420).forEach((o) => o.send({ t: "volley", from: m.id, side, to: best?.t.id, hits, flight }));
-    if (hits) this.later.push({ at: now + flight, run: () => best.t.hit(hits * shipClass(m.save.ship).guns * 0.42) });
+    if (hits) this.later.push({ at: now + flight, run: () => best.t.hit(hits * shipOf(m.save).guns * 0.42) });
   }
-  private holed(r: Raider, m: Member, amount: number, now: number) {
-    if (r.hp <= 0) return;
-    r.hp = Math.max(0, r.hp - amount);
-    r.hurtBy.add(m.id);
-    if (r.hp > 0) return;
+  private lost(r: Raider, now: number) {
     r.back = now + 100_000;
     r.speed = 0;
     this.near(r, 600).forEach((o) => o.send({ t: "sunk", id: r.id }));
@@ -830,6 +1026,7 @@ export class Room {
   private shipHit(m: Member, amount: number, by: string, now: number, rival?: Member) {
     const s = m.state;
     if (s.mode !== "ship" || m.deadUntil) return;
+    m.hitAt = now;
     s.hull = Math.max(0, s.hull - Math.round(amount));
     m.send({ t: "hurt", hp: s.hp, by, amount: Math.round(amount) });
     if (s.hull <= 0) {
@@ -853,6 +1050,10 @@ export class Room {
       const s = m.state;
       const strain = s.stance === "run" ? -7 : s.stance === "roll" ? -26 : s.stance === "block" ? 3 : s.stance === "swim" ? -4 : 19;
       m.stamina = Math.min(100, Math.max(0, m.stamina + strain * delta));
+      // The carpenter and the surgeon earn their keep.
+      if (m.save.crew.includes("teo") && s.mode === "ship" && now > m.hitAt + 5000) s.hull = Math.min(shipOf(m.save).hull, s.hull + 1.4 * delta);
+      if (m.save.crew.includes("amara") && !m.deadUntil && s.hp < s.max) s.hp = Math.min(s.max, s.hp + 0.9 * delta);
+      if (!m.gone) this.stand(m);
       const safe = !this.foes.some((f) => f.target === m.id && f.hp > 0);
       if (!m.deadUntil && safe && s.hp < s.max && now > m.hurtUntil + 6000) s.hp = Math.min(s.max, s.hp + 2.2 * delta);
     }
@@ -862,12 +1063,20 @@ export class Room {
     else if (!this.heldSince) this.heldSince = now;
     else if (now - this.heldSince > 1500) this.crewVault("vault-2");
     this.fight.tick(now, delta);
-    for (const r of this.raiders) this.sail(r, now, delta);
+    this.voyage.tick(now, delta);
+  }
+  /** Some steps are done by being somewhere. */
+  private stand(m: Member) {
+    const s = m.state;
+    this.progress(m, (g) =>
+      (g.type === "aboard" && s.mode === "foot" && s.y > 1.9 && MOORINGS.some((d) => flat(d, s) < 20 && (deckHeight(d, s) ?? 9) < 4))
+      || (g.type === "climb" && towers.some((t) => t.island === g.island && flat(t.at, s) < 1.9 && s.y > t.at.y + TOWER - 0.9))
+      || (g.type === "reach" && s.mode === "ship" && flat(g, s) < g.r) ? 1 : 0);
   }
 
   /** Bosses keep to themselves until the story reaches them. */
   private locked(f: Foe, m: Member): boolean {
-    if (!ENEMIES[f.kind].boss) return false;
+    if (!ENEMIES[f.kind].boss || f.camp.startsWith("prize")) return false;
     const quest = `m${f.island}`;
     const at = m.save.quests[quest];
     if (!at) return true;
@@ -875,36 +1084,6 @@ export class Room {
     const step = QUEST.get(quest)!.steps.findIndex((s) => s.goal.type === "defeat" && s.goal.kinds?.includes(f.kind));
     return at.step < step;
   }
-  private sail(r: Raider, now: number, delta: number) {
-    if (r.hp <= 0) {
-      if (now > r.back && !this.near(SEA_LANES[r.lane], 200).length) Object.assign(r, { x: SEA_LANES[r.lane].x, z: SEA_LANES[r.lane].z, hp: r.max, speed: 0 });
-      return;
-    }
-    const ships = this.crew().filter((m) => !m.gone && !m.deadUntil && m.state.mode === "ship" && m.save.unlocked >= r.tier);
-    const prey = ships.filter((m) => flat(m.state, r) < 190 && flat(m.state, SEA_LANES[r.lane]) < 330).sort((a, b) => flat(a.state, r) - flat(b.state, r))[0];
-    if (!prey && !this.near(r, 700).length) return;
-    const goal = prey?.state ?? { x: SEA_LANES[r.lane].x + Math.sin(now / 21_000 + r.lane) * 70, z: SEA_LANES[r.lane].z + Math.cos(now / 21_000 + r.lane) * 70 };
-    const bearing = Math.atan2(goal.x - r.x, goal.z - r.z);
-    const range = flat(goal, r);
-    let want = bearing;
-    if (prey && range < 95) want = bearing + (Math.sin(r.yaw - bearing) >= 0 ? 1 : -1) * (range < 45 ? 2.1 : Math.PI / 2);
-    for (const ahead of [26, 45]) if (groundHeight(r.x + Math.sin(r.yaw) * ahead, r.z + Math.cos(r.yaw) * ahead) > -7) want = r.yaw + 1.4;
-    const off = Math.atan2(Math.sin(want - r.yaw), Math.cos(want - r.yaw));
-    r.yaw += Math.max(-0.4, Math.min(0.4, off)) * delta;
-    r.speed += ((prey ? 8.6 : 4.5) - r.speed) * delta * 0.5;
-    r.x += Math.sin(r.yaw) * r.speed * delta;
-    r.z += Math.cos(r.yaw) * r.speed * delta;
-    if (!prey || now < r.reload || range > 125) return;
-    const side = (["port", "starboard"] as const).find((x) => this.aim(r, x, prey.state).on > 0.86);
-    if (!side) return;
-    r.reload = now + 6200;
-    let hits = 0;
-    for (let i = 0; i < 5; i++) if (this.random() < 0.52 - range / 330) hits++;
-    const flight = Math.round((range / 62) * 1000);
-    this.near(r, 420).forEach((m) => m.send({ t: "volley", from: r.id, side, to: prey.id, hits, flight }));
-    if (hits) this.later.push({ at: now + flight, run: () => this.shipHit(prey, hits * (4.5 + r.tier * 1.3), "an Errata raider", now) });
-  }
-
   // ------------------------------------------------------------ What each player sees
 
   private sync(m: Member, now: number) {
@@ -915,9 +1094,10 @@ export class Room {
       now,
       players: this.crew().map((o) => ({ ...o.state, x: r2(o.state.x), y: r2(o.state.y), z: r2(o.state.z), yaw: r2(o.state.yaw), hp: Math.round(o.state.hp), speed: r2(o.state.speed) })),
       enemies: this.foes.filter((f) => flat(f, s) < reach && !(f.act === "dead" && now > f.until + 8000)).map((f) => ({ id: f.id, kind: f.kind, x: r2(f.x), z: r2(f.z), yaw: r2(f.yaw), hp: Math.round(f.hp), max: f.max, act: f.act, how: f.how, seq: f.seq, ms: f.act === "wind" ? Math.round(f.until - f.since) : undefined })),
-      raiders: this.raiders.filter((r) => flat(r, s) < 720).map((r) => ({ id: r.id, x: r2(r.x), z: r2(r.z), yaw: r2(r.yaw), speed: r2(r.speed), hp: Math.round(r.hp), max: r.max })),
+      raiders: this.raiders.filter((r) => flat(r, s) < 720).map((r) => ({ id: r.id, x: r2(r.x), z: r2(r.z), yaw: r2(r.yaw), speed: r2(r.speed), hp: Math.round(r.hp), max: r.max, flag: r.flag, lame: r.lame || undefined })),
       gone: FLOTSAM.filter((f) => (this.flotsam.get(f.id) ?? 0) > now).map((f) => f.id),
       plates: this.plates,
+      decks: this.voyage.decks.filter((d) => flat(d, s) < 720).map((d) => ({ id: d.id, x: r2(d.x), z: r2(d.z), yaw: r2(d.yaw), scale: d.scale, kind: d.kind, prize: d.prize, clear: d.clear })),
     });
   }
   broadcast(now: number) {

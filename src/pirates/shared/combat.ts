@@ -110,6 +110,9 @@ export const STYLES: Record<EnemyKind, Style> = {
   scribe: { blows: ["stab", "cut", "backhand"], chain: { cut: ["backhand"], stab: ["backhand"] }, block: 0.2, dodge: 0.42, ring: 4.6, patience: [0.4, 1.4], poise: 1, feint: 0.22 },
   chief: { blows: ["crush", "cut", "wide", "kick"], chain: { cut: ["backhand", "wide"], kick: ["crush"] }, block: 0.25, dodge: 0.05, ring: 3.8, patience: [0.5, 1.4], poise: 5, rage: ["leap", "flurry"] },
   vellum: { blows: ["cut", "stab", "flurry", "kick"], chain: { cut: ["backhand", "stab"], stab: ["backhand"], flurry: ["kick"] }, block: 0.5, dodge: 0.24, ring: 3.6, patience: [0.35, 1.2], poise: 4, rage: ["whirl", "leap"], feint: 0.18 },
+  drowned: { blows: ["cut", "hack", "backhand", "stab"], chain: { cut: ["backhand"], hack: ["cut"] }, block: 0.18, dodge: 0.08, ring: 3.8, patience: [0.5, 1.6], poise: 2 },
+  thorne: { blows: ["cut", "stab", "backhand", "kick", "flurry"], chain: { cut: ["backhand", "stab"], backhand: ["cut"], stab: ["kick"] }, block: 0.52, dodge: 0.34, ring: 3.5, patience: [0.3, 1.1], poise: 4, rage: ["whirl", "flurry"], feint: 0.28 },
+  vane: { blows: ["cut", "wide", "stab", "crush", "curse"], chain: { cut: ["wide", "backhand"], stab: ["backhand"], wide: ["crush"] }, block: 0.34, dodge: 0.2, ring: 3.9, patience: [0.3, 1], poise: 7, rage: ["slam", "whirl", "leap"], feint: 0.16 },
   unwriter: { blows: ["cut", "wide", "crush", "curse"], chain: { cut: ["wide"], crush: ["whirl"] }, block: 0.15, dodge: 0.1, ring: 4.2, patience: [0.3, 1.1], poise: 7, rage: ["slam", "leap", "whirl"], feint: 0.1 },
 };
 

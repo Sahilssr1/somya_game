@@ -1,3 +1,4 @@
+import { CHAPTERS } from "./story";
 
 export type Goal =
   | { type: "talk"; npc: string; say: string[] }
@@ -16,25 +17,45 @@ export type Goal =
   | { type: "riddles"; count: number }
   | { type: "bottles"; count: number }
   | { type: "find"; thing: string }
-  | { type: "visit"; island: number };
+  | { type: "visit"; island: number }
+  | { type: "aboard" }
+  | { type: "search"; things: string[] }
+  | { type: "choose"; choice: string }
+  | { type: "sail"; metres: number }
+  | { type: "flee"; metres: number }
+  | { type: "climb"; island: number }
+  | { type: "map"; island: number }
+  | { type: "board"; count: number }
+  | { type: "solve"; count: number }
+  | { type: "fit"; count: number }
+  | { type: "duel"; who: "thorne" | "vane" }
+  | { type: "reach"; x: number; z: number; r: number }
+  | { type: "won" };
 
 export interface Step {
   text: string;
   goal: Goal;
+  /** A cutscene as the step begins. */
+  scene?: string;
+  /** Who signs on when it is done. */
+  joins?: string;
 }
 export interface Quest {
   id: string;
   name: string;
-  kind: "main" | "side" | "hidden" | "crew" | "daily";
+  kind: "story" | "main" | "side" | "hidden" | "crew" | "daily";
   island: number;
   text: string;
+  /** For the chapters of the story. */
+  chapter?: string;
   steps: Step[];
   /** A quest that must be finished first. */
   after?: string;
-  reward: { xp: number; coins: number; item?: string; unlock?: number };
+  reward: { xp: number; coins: number; item?: string; unlock?: number; ship?: string };
 }
 
 export const QUESTS: Quest[] = [
+  ...CHAPTERS,
   {
     id: "m0", name: "The Torn Page", kind: "main", island: 0, text: "The Red Errata have scattered a word across Saffron Cove. Put it back together.",
     steps: [
@@ -161,6 +182,11 @@ export const TROPHIES = [
   { id: "hunter", name: "Word Hunter", text: "Capture ten hidden words." },
   { id: "cache", name: "X Marks Nothing", text: "Open a cache that is on no map." },
   { id: "duet", name: "Duet", text: "Sing a chorus stone with a crewmate." },
+  { id: "horizon", name: "Somebody’s Captain", text: "Take The Black Horizon out of the bay." },
+  { id: "hands", name: "All Five of Them", text: "Sign on the whole crew." },
+  { id: "boarder", name: "Uninvited", text: "Take an enemy ship by boarding her." },
+  { id: "thorne", name: "Third Gun Pulls Left", text: "Beat Captain Thorne." },
+  { id: "vane", name: "Remembered", text: "Beat the Nameless Captain and lift the curse." },
   { id: "captain", name: "Unabridged", text: "Command a galleon." },
 ];
 

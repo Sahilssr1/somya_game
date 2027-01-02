@@ -33,9 +33,11 @@ const LIMIT = 25_000;
 
 /** A word the player does not have yet, near this island's level, or any of its words once all are known. */
 function pick(island: number, known: string[], tongue: Tongue, random: Random): Word {
-  // “Silence” is the same word in French, which would make a poor question.
-  const near = WORDS.filter((w) => w.hidden === undefined && w.tier <= island && plain(w.forms[tongue].latin) !== plain(w.english));
-  const fresh = near.filter((w) => !known.includes(w.id));
+  const near = WORDS.filter((w) => w.hidden === undefined && w.tier <= island);
+  const unknown = near.filter((w) => !known.includes(w.id));
+  // “Silence” is the same word in French, which makes a poor question, so such words are kept until the others are won.
+  const real = unknown.filter((w) => plain(w.forms[tongue].latin) !== plain(w.english));
+  const fresh = real.length ? real : unknown;
   const best = fresh.filter((w) => w.tier === island);
   const pool = best.length ? best : fresh.length ? fresh : near;
   return pool[Math.floor(random() * pool.length)];
@@ -124,7 +126,7 @@ export function makePuzzle(id: string, source: string, kind: Puzzle["kind"], isl
       answers: [plain(form.latin), plain(form.text)], shown: form.text, word: w, grade, until: grade === "expert" ? now + LIMIT * 2 : 0, tries: 0,
     };
   }
-  const title = kind === "lantern" ? "A dark lantern" : "A word lock";
+  const title = kind === "lantern" ? "A dark lantern" : kind === "strongbox" ? "A sealed word" : source === "hz-chest" ? "The sea chest" : "A word lock";
   if (grade === "easy") {
     const label = (x: Word) => (x.forms[tongue].text === x.forms[tongue].latin ? x.forms[tongue].text : `${x.forms[tongue].text} (${x.forms[tongue].latin})`);
     return { puzzle: { ...base, title, text: `Which of these is ${name} for`, show: w.english, options: mixUp([w, ...others(w, 2, random, (x) => x.forms[tongue].latin)].map(label), random) }, answers: [plain(label(w))], shown: form.text, word: w, grade, until: 0, tries: 0 };

@@ -44,7 +44,7 @@ function claim(island: number, inland: number, side: number, r: number, steep?: 
 }
 export const facing = (island: number) => Math.atan2(shores[island].out.x, shores[island].out.z);
 
-export type EnemyKind = "deckhand" | "raider" | "musketeer" | "brute" | "scribe" | "chief" | "vellum" | "unwriter";
+export type EnemyKind = "deckhand" | "raider" | "musketeer" | "brute" | "scribe" | "chief" | "vellum" | "unwriter" | "drowned" | "thorne" | "vane";
 export interface EnemyType {
   name: string;
   health: number;
@@ -69,6 +69,9 @@ export const ENEMIES: Record<EnemyKind, EnemyType> = {
   chief: { name: "Bosun Smudge", health: 260, damage: 22, speed: 3.3, windup: 0.85, rest: 1.3, reach: 2.8, xp: 150, coins: 80, sight: 18, scale: 1.24, boss: { title: "Bosun Smudge", line: "He blots out every name he cannot spell." } },
   vellum: { name: "Captain Vellum", health: 520, damage: 24, speed: 4.2, windup: 0.62, rest: 0.95, reach: 2.7, xp: 360, coins: 220, sight: 24, scale: 1.14, boss: { title: "Captain Vellum", line: "He burned a library to dry his boots." } },
   unwriter: { name: "The Unwriter", health: 900, damage: 30, speed: 3.9, windup: 0.8, rest: 1.05, reach: 3.4, xp: 900, coins: 600, sight: 30, scale: 1.5, boss: { title: "The Unwriter", line: "Before the first word there was silence. It wants the silence back." } },
+  drowned: { name: "Drowned hand", health: 92, damage: 20, speed: 3.7, windup: 0.7, rest: 1.1, reach: 2.3, xp: 40, coins: 14, sight: 22, scale: 1.03 },
+  thorne: { name: "Captain Thorne", health: 340, damage: 21, speed: 4.5, windup: 0.55, rest: 0.9, reach: 2.6, xp: 260, coins: 120, sight: 30, scale: 1.02, boss: { title: "Captain Cassia Thorne", line: "She knows where everything is on a ship she has never boarded." } },
+  vane: { name: "Captain Vane", health: 1050, damage: 29, speed: 4.3, windup: 0.66, rest: 0.95, reach: 3, xp: 1100, coins: 700, sight: 34, scale: 1.2, boss: { title: "The Nameless Captain", line: "He saved his crew from the storm. It cost them only their names." } },
 };
 
 export interface Npc {
@@ -81,6 +84,8 @@ export interface Npc {
   look: number;
   shop?: boolean;
   riddles?: boolean;
+  /** Waits ashore until they sign on. */
+  recruit?: boolean;
   /** What they say when there is nothing else to say. */
   idle: string;
 }
@@ -95,7 +100,7 @@ export interface Thing {
   id: string;
   island: number;
   at: Spot;
-  kind: "glyph" | "stone" | "lantern" | "bottle" | "shrine" | "cat" | "plate";
+  kind: "glyph" | "stone" | "lantern" | "bottle" | "shrine" | "cat" | "plate" | "map";
   /** For letters: their place in the word. */
   n: number;
 }
@@ -196,6 +201,17 @@ export const FINDS: Find[] = ISLANDS.flatMap((_, i) => [
 ]);
 /** A chest that nobody sees until the island's rare word is theirs. */
 CHESTS.push(...ISLANDS.map((_, i) => chest(`cache-${i}`, i, 78, -14, "cache")));
+
+/** Those who can sign on with The Black Horizon, where they are first met. */
+NPCS.push(
+  npc("juno", "Juno Marsh", "Bosun without a ship", 0, 21, 3, 6, "Rope remembers. People don’t. I trust rope.", { recruit: true }),
+  npc("teo", "Teo Finch", "Ship’s carpenter", 0, 9, -24, 7, "She creaks in B flat. That is a good sign.", { recruit: true }),
+  npc("bastian", "Bastian Kole", "Gunner", 1, 20, -6, 8, "Loud is a kind of honest.", { recruit: true }),
+  npc("salim", "Salim Noor", "Navigator", 2, 22, -6, 9, "The stars do not move. We do. People find that upsetting.", { recruit: true }),
+  npc("amara", "Doctor Amara Osei", "Surgeon", 3, 38, 22, 10, "You are bleeding. You are always bleeding.", { recruit: true }),
+);
+/** A scrap of the oldest chart on every island but the first; that one was in the sea chest. */
+THINGS.push(...[1, 2, 3, 4].map((i) => ({ id: `map-${i}`, island: i, at: claim(i, [0, 48, 70, 64, 68][i], [0, 12, -22, -20, -14][i], 1.2), kind: "map" as const, n: i })));
 
 /** The end of each island's jetty, the shore it starts from, and where ships lie. */
 export const DOCKS = ISLANDS.map((_, i) => {

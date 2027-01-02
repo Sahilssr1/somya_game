@@ -28,6 +28,7 @@ const list: Item[] = [
   { id: "page-2", name: "The Stone Alphabet", text: "Heavier than it looks, like most first words.", kind: "relic" },
   { id: "page-3", name: "The Night Cipher", text: "It can be read only in the dark.", kind: "relic" },
   { id: "page-4", name: "The Lost Lexicon", text: "Every word ever lost, home again.", kind: "relic" },
+  { id: "first-log", name: "The First Log", text: "Every captain of The Black Horizon, in their own hand. The last line is yours.", kind: "relic" },
   { id: "ships-cat", name: "Inkblot", text: "A small black cat. She has decided that you are hers.", kind: "trinket" },
 ];
 export const ITEMS = new Map(list.map((i) => [i.id, i]));
@@ -48,5 +49,7 @@ export const SHIPS: ShipClass[] = [
   { id: "sloop", name: "The Marginalia", text: "Small, quick to turn, and yours.", price: 0, hull: 100, speed: 11.5, guns: 14, scale: 0.78, tier: 0 },
   { id: "brig", name: "The Second Edition", text: "More sail, more guns, fewer leaks.", price: 650, hull: 170, speed: 13.5, guns: 21, scale: 0.92, tier: 1 },
   { id: "galleon", name: "The Unabridged", text: "Nothing has been left out.", price: 1600, hull: 280, speed: 14.5, guns: 31, scale: 1.1, tier: 3 },
+  // Never for sale. She is found, in `story.ts`.
+  { id: "horizon", name: "The Black Horizon", text: "She came in on the night tide with nobody aboard.", price: Infinity, hull: 190, speed: 12.6, guns: 20, scale: 1.25, tier: 99 },
 ];
 export const shipClass = (id: string) => SHIPS.find((s) => s.id === id) ?? SHIPS[0];

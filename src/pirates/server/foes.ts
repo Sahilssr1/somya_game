@@ -4,7 +4,7 @@
  */
 import { type Attack, connects, FOE_ATTACKS, type FoeBlow, STYLES } from "../shared/combat";
 import type { EnemyState, ToClient } from "../shared/protocol";
-import { collide, ENEMIES, type EnemyKind, flat, floor, groundHeight } from "../shared/world";
+import { collide, ENEMIES, type EnemyKind, flat, groundHeight } from "../shared/world";
 import type { Random } from "./puzzles";
 import type { Member } from "./room";
 
@@ -52,6 +52,10 @@ export interface Hooks {
   harm(m: Member, amount: number, by: string, source: { x: number; z: number }, now: number, blow: { heavy?: boolean; breaks?: boolean; push: number }): boolean;
   fell(f: Foe, now: number): void;
   later(at: number, run: () => void): void;
+  /** Height of whatever is underfoot. */
+  ground(p: { x: number; z: number }): number;
+  /** For those who fight on a deck: keeps them on it. Null for everybody else. */
+  stand(f: Foe, p: { x: number; z: number }): boolean | null;
 }
 const turnBy = (from: number, to: number, most: number) => {
   const off = Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -189,7 +193,7 @@ export class Foes {
   /** Bosses change their ways as they weaken. */
   private turn(f: Foe, now: number) {
     const share = f.hp / f.max;
-    const wanted = f.kind === "unwriter" ? (share < 0.35 ? 2 : share < 0.7 ? 1 : 0) : share < 0.5 ? 1 : 0;
+    const wanted = f.kind === "unwriter" || f.kind === "vane" ? (share < 0.35 ? 2 : share < 0.7 ? 1 : 0) : share < 0.5 ? 1 : 0;
     if (f.phase >= wanted) return;
     f.phase = wanted;
     if (f.kind === "chief") {
@@ -197,12 +201,14 @@ export class Foes {
       return;
     }
     this.be(f, "summon", now, 1700);
-    const kind: EnemyKind = f.kind === "unwriter" ? "scribe" : "raider";
+    const kind: EnemyKind = f.kind === "unwriter" ? "scribe" : f.kind === "vane" ? "drowned" : "raider";
     this.h.later(now + 1100, () => {
       for (let i = 0; i < 2; i++) {
         const a = f.yaw + (i ? 1.6 : -1.6);
         const helper = this.spawn(kind, f.camp, f.island, { x: f.x + Math.sin(a) * 4, z: f.z + Math.cos(a) * 4 }, 0.1);
         helper.minion = true;
+        // On a narrow deck they come from as far off as the rail allows.
+        for (let k = 0; k < 5 && this.h.stand(helper, helper) === false; k++) Object.assign(helper, { x: (helper.x + f.x) / 2, z: (helper.z + f.z) / 2 });
         helper.target = f.target;
         this.list.push(helper);
       }
@@ -233,7 +239,7 @@ export class Foes {
       // Ink gathers under the one it points at, and bursts a moment later.
       const spot = { x: prey.state.x, z: prey.state.z };
       this.tell(f, { t: "slam", ...spot, r: 2.4, ms: 950 }, 70);
-      this.h.later(now + 950, () => this.h.near(spot, 2.4).forEach((m) => m.state.y < floor(m.state.x, m.state.z) + 0.7 && this.h.harm(m, amount(), type.name, spot, now + 950, { heavy: true, push: b.push })));
+      this.h.later(now + 950, () => this.h.near(spot, 2.4).forEach((m) => m.state.y < this.h.ground(m.state) + 0.7 && this.h.harm(m, amount(), type.name, spot, now + 950, { heavy: true, push: b.push })));
       return;
     }
     // A little grace, so that a guard raised in time on a slow line still counts.
@@ -243,7 +249,7 @@ export class Foes {
       for (const m of this.h.near(f, Math.max(b.reach, b.round ?? 0) + 1)) {
         const s = m.state;
         if (s.mode !== "foot" || m.deadUntil) continue;
-        const hit = b.round ? flat(f, s) < b.round && s.y < floor(s.x, s.z) + 0.75 : connects(f, f.yaw, b, s, 0.36, (type.scale - 1) * 1.5);
+        const hit = b.round ? flat(f, s) < b.round && s.y < this.h.ground(s) + 0.75 : connects(f, f.yaw, b, s, 0.36, (type.scale - 1) * 1.5);
         if (!hit) continue;
         if (how === "shot") {
           if (!shot || flat(shot.state, f) > flat(s, f)) shot = m;
@@ -298,8 +304,12 @@ export class Foes {
         next.z += ((next.z - o.z) / d) * (1.15 - d) * 0.5;
       }
     }
-    collide(next, 0.45);
-    if (groundHeight(next.x, next.z) < 0.5) return false;
+    const planks = this.h.stand(f, next);
+    if (planks === false) return false;
+    if (planks === null) {
+      collide(next, 0.45);
+      if (groundHeight(next.x, next.z) < 0.5) return false;
+    }
     f.x = next.x;
     f.z = next.z;
     return true;

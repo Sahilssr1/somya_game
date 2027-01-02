@@ -1,4 +1,5 @@
 import type { Strike } from "./combat";
+import type { Deck, Part, StationId } from "./ship";
 import type { EnemyKind, FindKind } from "./world";
 import type { Tongue } from "./vocabulary";
 
@@ -30,6 +31,12 @@ export interface Save {
   weapon: string;
   coat: string;
   ship: string;
+  /** How far The Black Horizon has been improved, 0 to 3 each. */
+  horizon: { hull: number; sails: number; guns: number };
+  /** Who has signed on. */
+  crew: string[];
+  /** What was decided, by the id of the choice. */
+  choices: Record<string, string>;
   trophies: string[];
   daily: { day: string; n: Record<string, number>; done: string[] };
   stats: { defeated: number; sunk: number; solved: number; deaths: number; duels: number };
@@ -39,7 +46,7 @@ export interface Save {
 }
 export const freshSave = (): Save => ({
   look: 0, tongue: "es", grade: "easy", xp: 0, coins: 20, quests: { m0: { step: 0, n: 0 } }, unlocked: 0, words: [], lore: {}, letters: {}, opened: [], found: [], items: { rum: 2, "rusty-cutlass": 1, "linen-shirt": 1 },
-  weapon: "rusty-cutlass", coat: "linen-shirt", ship: "sloop", trophies: [], daily: { day: "", n: {}, done: [] }, stats: { defeated: 0, sunk: 0, solved: 0, deaths: 0, duels: 0 }, at: { x: NaN, z: NaN, mode: "foot" }, hp: 100, won: false,
+  weapon: "rusty-cutlass", coat: "linen-shirt", ship: "sloop", horizon: { hull: 0, sails: 0, guns: 0 }, crew: [], choices: {}, trophies: [], daily: { day: "", n: {}, done: [] }, stats: { defeated: 0, sunk: 0, solved: 0, deaths: 0, duels: 0 }, at: { x: NaN, z: NaN, mode: "foot" }, hp: 100, won: false,
 });
 
 /** Islands a player has sailed to, and can return to from the chart. */
@@ -90,11 +97,15 @@ export interface RaiderState {
   speed: number;
   hp: number;
   max: number;
+  /** Whose she is. */
+  flag: "errata" | "comma" | "silence" | "ally";
+  /** Too badly hurt to fight: she can be boarded. */
+  lame?: boolean;
 }
 export interface Puzzle {
   id: string;
   source: string;
-  kind: "lock" | "cipher" | "riddle" | "shrine" | "lantern" | FindKind;
+  kind: "lock" | "cipher" | "riddle" | "shrine" | "lantern" | "strongbox" | FindKind;
   title: string;
   /** The question, and a line in larger type when there is a word to look at. */
   text: string;
@@ -133,6 +144,10 @@ export type ToServer =
   | { t: "repair" }
   | { t: "prefs"; tongue?: Tongue; grade?: Grade; look?: number }
   | { t: "chat"; text: string }
+  | { t: "anchor" }
+  | { t: "board"; id: string }
+  | { t: "choose"; id: string; option: string }
+  | { t: "fit"; part: Part }
   | { t: "rise" }
   | { t: "ping"; at: number };
 
@@ -154,7 +169,7 @@ export interface Reward {
 }
 export type ToClient =
   | { t: "welcome"; you: string; room: RoomInfo; save: Save; now: number; at: { x: number; y: number; z: number } }
-  | { t: "world"; now: number; players: PlayerState[]; enemies: EnemyState[]; raiders: RaiderState[]; gone: string[]; plates: number }
+  | { t: "world"; now: number; players: PlayerState[]; enemies: EnemyState[]; raiders: RaiderState[]; gone: string[]; plates: number; decks: Deck[] }
   | { t: "save"; save: Save }
   | { t: "fix"; x: number; y: number; z: number }
   | { t: "hurt"; hp: number; by: string; amount: number; blocked?: boolean; parried?: boolean; broken?: boolean; heavy?: boolean; from?: { x: number; z: number }; push?: number }
@@ -179,6 +194,14 @@ export type ToClient =
   | { t: "dead"; by: string }
   | { t: "alive"; x: number; y: number; z: number; hp: number }
   | { t: "victory" }
+  /** A cutscene from `client/scenes.ts`. */
+  | { t: "scene"; id: string }
+  | { t: "choice"; id: string }
+  | { t: "station"; id: StationId }
+  /** Something called across the water or the deck. */
+  | { t: "bark"; who: string; text: string }
+  /** Chain shot has torn the sails for a while. */
+  | { t: "torn"; ms: number }
   | { t: "chat"; from: string; text: string; system?: boolean }
   | { t: "note"; text: string }
   | { t: "pong"; at: number }
