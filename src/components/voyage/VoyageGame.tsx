@@ -1,4 +1,5 @@
 "use client";
+import { Switch } from "../game/GameMenu";
 import Image from "next/image";
 import Link from "next/link";
 import { type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from "react";
@@ -294,14 +295,15 @@ export function VoyageGame() {
         </button>
         <button
           type="button"
-          className="v-tool"
-          aria-label="Settings"
+          className="v-tool v-tool--menu"
+          aria-label="Menu and settings"
           onClick={() => {
             voyage.current?.setPaused(true);
             settings.current?.showModal();
           }}
         >
           <Gear />
+          <span aria-hidden="true">Menu</span>
         </button>
         <button type="button" className="v-tool" onClick={toggle} aria-label={full ? "Leave full screen" : "Full screen"}>
           {full ? <Shrink /> : <Expand />}
@@ -566,7 +568,19 @@ export function VoyageGame() {
         onClick={(e) => e.target === e.currentTarget && settings.current?.close()}
       >
         <div className="sheet__body">
-          <h2 id="v-settings">Settings</h2>
+          <h2 id="v-settings">Menu</h2>
+          <div className="switches">
+            <Switch label="Sound" on={sound} onTurn={setSound} />
+            <Switch label="Full screen" on={full} onTurn={() => void toggle()} />
+          </div>
+          <div className="button-row">
+            <button type="button" className="btn btn--primary" onClick={() => settings.current?.close()}>
+              Back to the game
+            </button>
+            <Link className="btn btn--line" href="/">
+              Save and exit
+            </Link>
+          </div>
           <fieldset className="v-quality">
             <legend>Graphics</legend>
             {CHOICES.map((c) => (
@@ -582,11 +596,8 @@ export function VoyageGame() {
           </fieldset>
           <p className="fine">Changing the graphics rebuilds the world and returns to your last island.</p>
           <div className="button-row">
-            <button type="button" className="btn btn--primary" onClick={apply}>
+            <button type="button" className="btn btn--line" onClick={apply}>
               Apply graphics
-            </button>
-            <button type="button" className="btn btn--line" onClick={() => settings.current?.close()}>
-              Back to the game
             </button>
           </div>
           <div className="button-row">
@@ -595,9 +606,6 @@ export function VoyageGame() {
                 Restart the voyage
               </button>
             ) : null}
-            <Link className="text-link" href="/">
-              Leave for the daily puzzles
-            </Link>
           </div>
         </div>
       </dialog>

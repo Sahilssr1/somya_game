@@ -48,7 +48,7 @@
 .key--absent { background: var(--absent); color: #fff; }
 @media (max-width: 639px) { .game--lingoword.is-active { padding-bottom: 2rem; } .game--lingoword.is-active .game__head { padding-bottom: 0.5rem; margin-bottom: 0.75rem; } .game--lingoword .hints { font-size: 0.9375rem; line-height: 1.4; gap: 0.5rem; } .game--lingoword .hints__ask > svg { display: none; } }
 
-.game__tools { display: flex; }
+.game__tools { display: flex; align-items: center; }
 .scene--board { display: grid; justify-items: center; }
 .scene--board.scene--on { width: min(100%, 52rem); padding: 1.1rem 0; border-radius: 14px; overflow: hidden; background: #2b1c15; }
 .scene--on .board { --size: min(3.9rem, calc((100vw - 3rem) / var(--cols) - 0.4rem), calc((100dvh - 34rem) / 6 - 0.4rem)); }

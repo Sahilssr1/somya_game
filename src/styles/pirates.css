@@ -302,6 +302,11 @@ html.has-voyage { overflow: hidden; }
 .p-lost { position: absolute; top: 45%; left: 50%; translate: -50% 0; padding: 0.7rem 1.3rem; background: rgba(11, 22, 27, 0.88); }
 .p-tools { position: absolute; right: calc(1rem + env(safe-area-inset-right)); bottom: calc(1rem + env(safe-area-inset-bottom)); display: flex; gap: 0.35rem; }
 .p-tool { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: rgba(11, 22, 27, 0.7); color: var(--foam); cursor: pointer; }
+.p-tool--menu { display: flex; align-items: center; gap: 0.45rem; width: auto; padding: 0 1.1rem 0 0.8rem; border-radius: 1.4rem; font: 400 1.1875rem/1 var(--fell); }
+.p-pause .p-menu { grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 0 1.5rem; }
+.p-pause .p-menu button { font-size: 1.45rem; }
+.p-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; margin-block: 1rem; padding-block: 0.5rem; border-block: 1px solid rgba(35, 23, 13, 0.3); }
+.p-quick .p-slider { grid-column: 1 / -1; grid-row: 2; }
 @media (hover: hover) { .p-tool:hover, .p-slot:hover:not(:disabled), .p-prompt:hover { color: var(--brass); } }
 .p-hint { position: absolute; left: 50%; bottom: calc(5.4rem + env(safe-area-inset-bottom)); translate: -50% 0; width: min(90vw, 44rem); text-align: center; font-style: italic; text-shadow: 0 1px 6px #000; pointer-events: none; }
 .p-chat { position: absolute; left: calc(1rem + env(safe-area-inset-left)); bottom: calc(9.5rem + env(safe-area-inset-bottom)); width: min(24rem, 70vw); text-shadow: 0 1px 5px rgba(0, 0, 0, 0.9); pointer-events: none; }
@@ -392,6 +397,8 @@ html.has-voyage { overflow: hidden; }
   .is-touch .p-prompt, .is-touch .p-whisper { bottom: 24%; }
 }
 @media (max-width: 599px) {
+  .p-tool--menu { display: grid; width: 2.75rem; padding: 0; border-radius: 50%; }
+  .p-tool--menu span { display: none; }
   .p-self { top: calc(0.75rem + env(safe-area-inset-top)); left: calc(0.75rem + env(safe-area-inset-left)); width: 49vw; gap: 0.5rem; }
   .p-level { width: 3rem; height: 3rem; font-size: 1.35rem; }
   .p-guide { top: calc(0.75rem + env(safe-area-inset-top)); right: calc(0.75rem + env(safe-area-inset-right)); font-size: 1rem; }

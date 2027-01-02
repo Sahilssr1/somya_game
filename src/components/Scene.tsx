@@ -105,12 +105,3 @@ export function Scene<P>({ load, props, className = "", children }: Props<P>) {
     </div>
   );
 }
-
-export function Toggle3d() {
-  const on = use3d();
-  return (
-    <button type="button" className="icon-btn toggle-3d" aria-pressed={on} onClick={() => set3d(!on)} aria-label="3D scenes">
-      3D
-    </button>
-  );
-}

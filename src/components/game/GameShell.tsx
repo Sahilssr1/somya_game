@@ -8,10 +8,10 @@ import { play } from "@/lib/sound";
 import { DIFFICULTIES, type DetectiveView, type Difficulty, type ExplorerView, type Kind, type LostView, type Mode, type Move, type SessionView, type WordView } from "@/lib/types";
 import { ArrowRight, Help } from "../icons";
 import { FullscreenButton } from "../Fullscreen";
-import { Toggle3d } from "../Scene";
 import { Level, LoadError } from "../ui";
 import { DetectiveGame } from "./DetectiveGame";
 import { ExplorerGame } from "./ExplorerGame";
+import { GameMenu } from "./GameMenu";
 import { LostGame } from "./LostGame";
 import { Result } from "./Result";
 import { FLIP, WordGame } from "./WordGame";
@@ -145,11 +145,11 @@ export function GameShell({ mode, kind, day, level }: Props) {
           </p>
         </div>
         <div className="game__tools">
-        <Toggle3d />
-        <FullscreenButton target={root} />
-        <button type="button" className="icon-btn" onClick={() => help.current?.showModal()} aria-label="Rules">
-          <Help size={24} />
-        </button>
+          <GameMenu target={root} onRules={() => help.current?.showModal()} timed={mode === "phrase-detective" && session?.status === "active"} />
+          <FullscreenButton target={root} />
+          <button type="button" className="icon-btn" onClick={() => help.current?.showModal()} aria-label="Rules">
+            <Help size={24} />
+          </button>
         </div>
       </header>
 

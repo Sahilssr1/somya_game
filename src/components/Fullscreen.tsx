@@ -10,15 +10,21 @@ export function useFullscreen(target: RefObject<HTMLElement | null>) {
   const [on, setOn] = useState(false);
   useEffect(() => {
     const change = () => setOn(document.fullscreenElement !== null && document.fullscreenElement === target.current);
+    // A button and a menu can both show this state, so pinning is announced as well.
+    const pinned = () => setOn(target.current?.classList.contains("is-pinned") ?? false);
     document.addEventListener("fullscreenchange", change);
-    return () => document.removeEventListener("fullscreenchange", change);
+    window.addEventListener("lq-pinned", pinned);
+    return () => {
+      document.removeEventListener("fullscreenchange", change);
+      window.removeEventListener("lq-pinned", pinned);
+    };
   }, [target]);
 
   const pin = useCallback(
     (pinned: boolean) => {
       target.current?.classList.toggle("is-pinned", pinned);
       document.documentElement.classList.toggle("has-pinned", pinned);
-      setOn(pinned);
+      window.dispatchEvent(new Event("lq-pinned"));
     },
     [target],
   );

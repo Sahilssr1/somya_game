@@ -332,6 +332,24 @@ const scenarios = {
     await audit(page, "404");
   },
 
+  async "Menu: sound, full screen, rules and the way out of a puzzle"() {
+    for (const size of [DESKTOP, PHONE]) {
+      const c = await context(size);
+      const page = await open(c, "/play/lingoword/practice");
+      await page.getByRole("button", { name: "Menu and settings" }).click();
+      await audit(page, `game menu at ${size.width}`);
+      await shot(page, `game-menu-${size.width}`, false);
+      await page.getByRole("switch", { name: "Sound" }).uncheck();
+      check((await page.evaluate(() => localStorage.getItem("lq-sound"))) === "off", "sound goes off from the menu");
+      await page.getByRole("dialog").getByRole("button", { name: "Rules" }).click();
+      await page.getByRole("button", { name: "Back to the puzzle" }).click();
+      await page.getByRole("button", { name: "Menu and settings" }).click();
+      await page.getByRole("link", { name: "Save and exit" }).click();
+      await page.getByRole("heading", { name: "The games" }).waitFor();
+      await page.close();
+    }
+  },
+
   async "Full screen: real, and pinned where the browser has none"() {
     const page = await open(await context(DESKTOP), "/play/phrase-detective");
     await page.getByRole("button", { name: "Full screen" }).click();

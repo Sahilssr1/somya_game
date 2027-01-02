@@ -145,6 +145,17 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--royal); }
 .segmented input:focus-visible + span { outline: 3px solid var(--royal); outline-offset: 2px; }
 
 .sheet { width: min(100% - 2rem, 34rem); max-height: min(100dvh - 2rem, 48rem); padding: 0; border: 0; border-radius: 14px; background: var(--ivory); color: var(--body); overscroll-behavior: contain; }
+.menu-btn { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; padding: 0 1rem 0 0.75rem; border: 1.5px solid var(--line-strong); border-radius: 1.4rem; background: transparent; color: var(--navy); font: 600 0.9688rem/1 var(--sans); cursor: pointer; }
+@media (max-width: 479px) { .menu-btn { width: 2.75rem; justify-content: center; padding: 0; } .menu-btn span { display: none; } }
+@media (hover: hover) { .menu-btn:hover { border-color: var(--navy); background: var(--paper); } }
+.switches { width: 100%; border-top: 1px solid var(--line); }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 3.5rem; border-bottom: 1px solid var(--line); color: var(--navy); font-weight: 500; cursor: pointer; }
+.switch small { display: block; color: var(--muted); font-weight: 400; font-size: 0.9063rem; }
+.switch input { appearance: none; flex: none; position: relative; width: 3rem; height: 1.75rem; margin: 0; border-radius: 1rem; background: var(--absent); cursor: pointer; transition: background 0.2s; }
+.switch input::after { content: ""; position: absolute; top: 0.2rem; left: 0.2rem; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: #fff; transition: translate 0.25s var(--out); }
+.switch input:checked { background: var(--royal); }
+.switch input:checked::after { translate: 1.25rem 0; }
+.game-menu__exit { display: grid; gap: 0.2rem; justify-items: start; }
 .sheet--wide { width: min(100% - 2rem, 48rem); }
 .sheet::backdrop, .menu::backdrop { background: rgba(16, 29, 50, 0.6); }
 .sheet[open] { animation: rise 0.4s var(--out); }

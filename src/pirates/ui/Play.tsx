@@ -10,8 +10,8 @@ import type { Save } from "../shared/protocol";
 import { QUESTS } from "../shared/quests";
 import { Book, type Tab } from "./Book";
 import { Hud } from "./Hud";
-import { Crew, Cutlass, Dodge, Heavy, Leap, Pause, Quill2, Shield, Target } from "./icons";
-import { SettingsForm } from "./Settings";
+import { Cog, Crew, Cutlass, Dodge, Heavy, Leap, Quill2, Shield, Target } from "./icons";
+import { SettingsForm, Slider, Switch } from "./Settings";
 import { Sheet } from "./Sheet";
 import { CaptureView } from "./Capture";
 import { LetterSheet, ShopSheet, Slain, SpeechSheet, Victory } from "./Talk";
@@ -225,6 +225,16 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
   const drag = useRef<{ id: number; x: number; y: number; moved: number } | null>(null);
   const grab = (e: Touch) => {
     if (film) return;
+    if (e.pointerType === "mouse" && e.button !== 0) {
+      // With a free cursor the other buttons do what they do when the mouse is held.
+      if (locked) return;
+      const a = session.adventure;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      if (e.button === 1) a?.toggleLock();
+      else if (mode === "ship") a?.fire("starboard");
+      else if (a) a.keys.block = true;
+      return;
+    }
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -238,10 +248,14 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
     d.y = e.clientY;
   };
   const up = (e: Touch) => {
+    if (e.pointerType === "mouse" && e.button === 2 && !locked && session.adventure) session.adventure.keys.block = false;
     const d = drag.current;
     drag.current = null;
-    // A plain click captures the mouse.
-    if (d && d.moved < 6 && e.pointerType === "mouse" && e.button === 0 && !locked) void Promise.resolve(host.current?.requestPointerLock?.()).catch(() => {});
+    if (!d || d.moved >= 6 || e.pointerType !== "mouse" || e.button !== 0 || locked) return;
+    // A plain click strikes. Whoever prefers it can have the click take hold of the mouse instead.
+    if (settings.capture) return void Promise.resolve(host.current?.requestPointerLock?.()).catch(() => {});
+    if (mode === "ship") session.adventure?.fire("port");
+    else session.adventure?.slash(e.shiftKey);
   };
 
   if (stage === "failed")
@@ -295,8 +309,9 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
       ) : (
         <>
           <div className="p-tools">
-            <button type="button" className="p-tool" onClick={() => setOpen("pause")} aria-label="Pause and menu">
-              <Pause />
+            <button type="button" className="p-tool p-tool--menu" onClick={() => setOpen("pause")} aria-label="Menu and settings">
+              <Cog size={24} />
+              <span aria-hidden="true">Menu</span>
             </button>
             <button type="button" className="p-tool" aria-pressed={!settings.mute} onClick={() => onSettings({ ...settings, mute: !settings.mute })} aria-label="Sound">
               {settings.mute ? <SoundOff size={20} /> : <SoundOn size={20} />}
@@ -312,7 +327,7 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
           </div>
           {touch && !paper && !view.slain ? <TouchControls session={session} ship={mode === "ship"} lock={Boolean(hud?.lock)} lefty={settings.lefty} size={settings.controls} /> : null}
           <Chat view={view} open={talking} onClose={() => setTalking(false)} send={(text) => session.send({ t: "chat", text })} />
-          {!touch && !locked && !paper && !view.slain && !hud?.capturing ? <p className="p-hint">Click to look with the mouse. WASD to move, {mode === "ship" ? "Q and R to fire" : "click or F to strike"}, Esc for the menu.</p> : null}
+          {!touch && !locked && !paper && !view.slain && !hud?.capturing ? <p className="p-hint">{settings.capture ? "Click to look with the mouse" : "Drag to look round"}. WASD to move, {mode === "ship" ? "Q and R to fire" : settings.capture ? "click or F to strike" : "click to strike"}. Press P for the menu.</p> : null}
         </>
       )}
       {view.slain ? <Slain session={session} slain={view.slain} sea={mode === "ship"} /> : null}
@@ -322,9 +337,14 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
       {view.letter ? <LetterSheet session={session} text={view.letter} /> : null}
       {view.victory && save ? <Victory session={session} save={save} /> : null}
       {open === "pause" ? (
-        <Sheet title={view.room?.solo ? "Hove to" : (view.room?.name ?? "Hove to")} onClose={() => setOpen(null)} kind="p-pause">
+        <Sheet title={view.room?.solo ? "Menu" : (view.room?.name ?? "Menu")} onClose={() => setOpen(null)} kind="p-pause">
           <p className="p-kind">{view.room?.solo ? "The islands do not stop for you, so rest somewhere quiet." : `Crew code ${view.room?.code}. The game goes on while this is open.`}</p>
-          <nav className="p-menu" aria-label="Pause">
+          <div className="p-quick">
+            <Switch label="Sound" on={!settings.mute} onTurn={(on) => onSettings({ ...settings, mute: !on })} />
+            <Slider label="Volume" value={settings.master} onSlide={(master) => onSettings({ ...settings, master, mute: false })} />
+            <Switch label="Full screen" on={full} onTurn={() => void toggle()} />
+          </div>
+          <nav className="p-menu" aria-label="Menu">
             <button type="button" autoFocus onClick={() => setOpen(null)}>
               Carry on
             </button>
@@ -337,7 +357,7 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
               </button>
             ) : null}
             <button type="button" onClick={() => setOpen("settings")}>
-              Settings
+              All settings
             </button>
             <button type="button" onClick={() => setOpen("help")}>
               Controls
@@ -349,7 +369,7 @@ function Table({ session, host, root, settings, onSettings, onLeave, onLight }: 
                 onLeave();
               }}
             >
-              Save and leave
+              Save and exit the game
             </button>
           </nav>
         </Sheet>
@@ -433,7 +453,7 @@ export function Invite({ code }: { code: string }) {
 export function Controls() {
   const rows: [string, string, string][] = [
     ["Move", "W A S D", "Left thumb"],
-    ["Look around", "Mouse, or arrow keys", "Drag the picture"],
+    ["Look around", "Drag with the mouse, or arrow keys", "Drag the picture"],
     ["Run", "Hold Shift", "Push the stick to its edge"],
     ["Jump", "Space", "Jump"],
     ["Quick strike. Lean left, right or forwards for a different cut", "Left click, or F", "Sword"],
@@ -448,6 +468,7 @@ export function Controls() {
     ["At sea: fire port or starboard", "Q and R, or the mouse buttons", "Tap a cannon"],
     ["Chart, quests, satchel, words", "M, J, I, K", "Pause, then Captain’s book"],
     ["Speak to the crew", "Enter", "Speech button"],
+    ["Menu, sound, settings and exit", "P, Esc, or the Menu button", "Menu button"],
   ];
   return (
     <table className="p-table-plain">

@@ -23,7 +23,7 @@ export function Choices<T extends string>({ legend, name, value, options, onPick
     </fieldset>
   );
 }
-function Slider({ label, value, max = 1, min = 0, onSlide }: { label: string; value: number; max?: number; min?: number; onSlide: (v: number) => void }) {
+export function Slider({ label, value, max = 1, min = 0, onSlide }: { label: string; value: number; max?: number; min?: number; onSlide: (v: number) => void }) {
   return (
     <label className="p-slider">
       <span>{label}</span>
@@ -31,7 +31,7 @@ function Slider({ label, value, max = 1, min = 0, onSlide }: { label: string; va
     </label>
   );
 }
-function Switch({ label, on, onTurn }: { label: string; on: boolean; onTurn: (on: boolean) => void }) {
+export function Switch({ label, on, onTurn }: { label: string; on: boolean; onTurn: (on: boolean) => void }) {
   return (
     <label className="p-switch">
       <input type="checkbox" checked={on} onChange={(e) => onTurn(e.target.checked)} />
@@ -116,6 +116,7 @@ export function SettingsForm({ settings: s, onChange, save, onPrefs, chosen }: {
       <fieldset>
         <legend>View</legend>
         <Slider label="How fast you look around" value={s.sensitivity} min={0.3} max={2.5} onSlide={(sensitivity) => set({ sensitivity })} />
+        <Switch label="Hold the mouse inside the game, so that moving it looks round. Esc lets it go" on={s.capture} onTurn={(capture) => set({ capture })} />
         <Switch label="Invert up and down" on={s.invert} onTurn={(invert) => set({ invert })} />
         <Switch label="Steady camera, no opening film" on={s.still} onTurn={(still) => set({ still })} />
       </fieldset>

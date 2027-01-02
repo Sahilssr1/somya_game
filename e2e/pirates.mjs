@@ -127,7 +127,15 @@ const tag = Math.random().toString(36).slice(2, 6);
 async function win(page, how = "click") {
   // The pieces float a little, so they are met where they are, as a hand would.
   const press = async (piece) => {
-    const b = await piece.boundingBox();
+    let b = await piece.boundingBox();
+    // It is pressed once it has come to rest.
+    for (let i = 0; i < 40; i++) {
+      await page.waitForTimeout(120);
+      const c = await piece.boundingBox();
+      const still = c && b && Math.hypot(c.x - b.x, c.y - b.y) < 3 && Math.abs(c.width - b.width) < 2;
+      b = c;
+      if (still) break;
+    }
     await (how === "tap" ? page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2) : page.mouse.click(b.x + b.width / 2, b.y + b.height / 2));
   };
   await page.waitForSelector(".p-capture.is-ready", { timeout: 20_000 });
@@ -138,7 +146,10 @@ async function win(page, how = "click") {
     for (const c of word) {
       const letters = await page.evaluate(() => window.pirates.view.value.puzzle.puzzle.letters);
       const n = await page.evaluate(([c]) => [...document.querySelectorAll(".p-piece")].findIndex((b) => b.textContent.toLowerCase() === c.toLowerCase()), [c, letters]);
+      const placed = await page.locator(".p-piece", { hasText: "Take back" }).count();
       await press(page.locator(".p-piece").nth(n));
+      // The next letter is looked for only once this one has gone to its place.
+      await page.waitForFunction((k) => document.querySelector(".p-capture__won") || [...document.querySelectorAll(".p-piece")].filter((b) => b.textContent.startsWith("Take back")).length > k, placed, { polling: 50, timeout: 5000 });
       await page.waitForTimeout(120);
     }
   await page.waitForSelector(".p-capture__won", { timeout: 15_000 });
@@ -165,7 +176,7 @@ const scenarios = {
     check(true, "talking to Mara moves the main quest on");
     // Leave, then come back as a crew.
     await a.keyboard.press("KeyP");
-    await a.getByRole("button", { name: "Save and leave" }).click();
+    await a.getByRole("button", { name: "Save and exit the game" }).click();
     await a.getByRole("button", { name: /^Continue/ }).waitFor();
     await a.getByRole("button", { name: /Sail with a crew/ }).click();
     await a.getByLabel("Crew name").fill(`Crew ${tag}`);
@@ -236,7 +247,7 @@ const scenarios = {
     await picture(b, "crew-b");
     // Leaving.
     await b.keyboard.press("KeyP");
-    await b.getByRole("button", { name: "Save and leave" }).click();
+    await b.getByRole("button", { name: "Save and exit the game" }).click();
     await a.waitForFunction(() => window.pirates?.adventure?.others.length === 1);
     check(true, "leaving takes a player out of the world");
     await finish(a);
@@ -248,6 +259,16 @@ const scenarios = {
     await newPirate(a, BASE, "/pirates?test", `Solo ${tag}`, "Mei Tanaka");
     await a.getByRole("button", { name: "Set sail" }).click();
     await playing(a);
+    // The mouse stays free: a click strikes, and the menu is one click away.
+    await a.mouse.click(620, 300);
+    check(await a.waitForFunction(() => window.pirates.adventure.hero.fighting, null, { timeout: 3000, polling: 20 }).then(() => true, () => false), "a click on the world strikes");
+    check((await a.evaluate(() => document.pointerLockElement)) === null, "the game does not take the mouse away");
+    await a.getByRole("button", { name: "Menu and settings" }).click();
+    await a.getByRole("checkbox", { name: "Sound" }).uncheck();
+    check(await a.evaluate(() => JSON.parse(localStorage.getItem("lq-pirates")).mute === true), "sound is switched off from the menu");
+    check(await a.getByRole("button", { name: "Save and exit the game" }).isVisible(), "the way out is in the menu");
+    await a.screenshot({ path: `${OUT}pirates-menu.png` });
+    await a.getByRole("button", { name: "Carry on" }).click();
     // A word lock, opened through the interface.
     check((await walk(a, await spot(a, "lock-0-a"), 1.9, 45)) < 2.7, "reaches the word-locked chest");
     await a.waitForFunction(() => window.pirates.adventure.hud.prompt?.id === "lock-0-a");
@@ -543,7 +564,7 @@ const scenarios = {
         if (!lefty) await picture(a, `touch-${w}`);
       }
     await a.evaluate(() => document.querySelector(".p-touch").classList.remove("is-lefty"));
-    await a.getByRole("button", { name: "Pause and menu" }).tap();
+    await a.getByRole("button", { name: "Menu and settings" }).tap();
     await a.getByRole("button", { name: /Captain/ }).tap();
     await a.waitForTimeout(500);
     await picture(a, "phone-book");
