@@ -131,11 +131,11 @@ async function win(page, how = "click") {
   // The pieces float a little, so they are met where they are, as a hand would.
   const press = async (piece) => {
     let b = await piece.boundingBox();
-    // It is pressed once it has come to rest.
+    // It is pressed once it has come to rest. Before it sets out it is still as well, but a speck.
     for (let i = 0; i < 40; i++) {
       await page.waitForTimeout(120);
       const c = await piece.boundingBox();
-      const still = c && b && Math.hypot(c.x - b.x, c.y - b.y) < 3 && Math.abs(c.width - b.width) < 2;
+      const still = c && b && c.width > 20 && Math.hypot(c.x - b.x, c.y - b.y) < 3 && Math.abs(c.width - b.width) < 2;
       b = c;
       if (still) break;
     }
